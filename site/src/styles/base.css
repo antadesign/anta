@@ -206,11 +206,14 @@ hr:not(:where(a-tooltip *)),
   margin-block-end: 8px;
 }
 
-.code-tabs > a-tabpanel > .expressive-code + p {
-  margin-block-start: 0;
+.code-tabs > a-tabpanel > p {
   color: var(--text-3);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
+}
+
+.code-tabs > a-tabpanel > .expressive-code + p {
+  margin-block-start: 0;
 }
 
 /* Proximity: a paragraph that introduces a <Preview> hugs it (caption-to-
