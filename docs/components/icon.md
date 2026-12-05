@@ -106,7 +106,9 @@ pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
 **pnpm** runs the command from the Anta package installed in your app.\
 The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
-`a-icon.shapes.ts` to the current directory.
+`a-icon.shapes.ts` to the current directory.\
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
 
 ```sh frame="none"
 npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
@@ -116,7 +118,9 @@ npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
 is missing.\
 The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
-`a-icon.shapes.ts` to the current directory.
+`a-icon.shapes.ts` to the current directory.\
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
 
 ```sh frame="none"
 node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
@@ -126,7 +130,9 @@ node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --ou
 `node_modules`.\
 The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
-`a-icon.shapes.ts` to the current directory.
+`a-icon.shapes.ts` to the current directory.\
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
 
 ```js frame="none"
 import { generate } from '@antadesign/anta/generate-icons.mjs'
@@ -139,9 +145,6 @@ await generate({
 ```
 
 Import `generate` from the installed Anta package in a Node.js script.
-
-Commit the generated files to keep the icons available on a fresh checkout.
-Regenerate them when the SVGs or manifest change.
 
 ### Load the generated files
 
