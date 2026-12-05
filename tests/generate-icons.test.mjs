@@ -87,6 +87,28 @@ test('icon generation batches missing IDs by collection and uses only the return
   assert.equal(await readFile(cssPath, 'utf8'), firstOutput)
 })
 
+test('a malformed batch mask reports the affected ID and preserves generated files', async t => {
+  const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
+  t.after(() => rm(input, { recursive: true, force: true }))
+  const options = { input, output: join(input, 'generated') }
+  await writeFile(join(input, 'local.svg'), svg)
+  const { cssPath, tsPath } = await generate(options)
+  const outputs = () => Promise.all([readFile(cssPath, 'utf8'), readFile(tsPath, 'utf8')])
+  const previous = await outputs()
+  await writeFile(join(input, 'iconlist.json'), '{"first":"lucide:first","second":"lucide:second"}')
+
+  let mask = 'hello'
+  t.mock.method(globalThis, 'fetch', async () => new Response(`
+.anta-iconify-first { --anta-mask: url("data:image/svg+xml,${encodeURIComponent(svg)}") }
+.anta-iconify-second { --anta-mask: url("data:image/svg+xml,${mask}") }`))
+
+  await assert.rejects(generate(options), /generate-icons:.*lucide:second.*expected an SVG response/)
+  assert.deepEqual(await outputs(), previous)
+  mask = '100%zz'
+  await assert.rejects(generate(options), /generate-icons:.*lucide:second.*invalid percent encoding/)
+  assert.deepEqual(await outputs(), previous)
+})
+
 test('unresolved or duplicate entries leave the previous stylesheet and types usable', async t => {
   const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
   t.after(() => rm(input, { recursive: true, force: true }))

@@ -69,6 +69,11 @@ function readIconlist(input) {
   return new Map(Object.entries(entries))
 }
 
+function validateSvg(svg) {
+  if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(svg)) throw new Error('expected an SVG response')
+  return svg
+}
+
 async function fetchIconifySvg(id) {
   const [collection, icon] = id.split(':')
   console.log(`generate-icons: fetching ${id} from Iconify`)
@@ -78,9 +83,7 @@ async function fetchIconifySvg(id) {
       redirect: 'error',
     })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const svg = (await response.text()).trim()
-    if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(svg)) throw new Error('expected an SVG response')
-    return svg
+    return validateSvg((await response.text()).trim())
   } catch (error) {
     throw new Error(`generate-icons: could not fetch Iconify icon "${id}": ${error.message}`, { cause: error })
   }
@@ -119,7 +122,14 @@ async function fetchIconifyBatch(collection, icons, masks) {
   for (const icon of icons) {
     const encoded = encodedSvgs.get(icon)
     if (!encoded) throw new Error(`generate-icons: Iconify did not return a mask for "${collection}:${icon}"`)
-    masks.set(`${collection}:${icon}`, encodeSvg(stripDimensions(decodeURIComponent(encoded))))
+    const id = `${collection}:${icon}`
+    try {
+      const svg = validateSvg(decodeURIComponent(encoded).trim())
+      masks.set(id, encodeSvg(stripDimensions(svg)))
+    } catch (error) {
+      const reason = error instanceof URIError ? 'invalid percent encoding in the SVG mask' : error.message
+      throw new Error(`generate-icons: could not fetch Iconify icon "${id}": ${reason}`, { cause: error })
+    }
   }
 }
 
