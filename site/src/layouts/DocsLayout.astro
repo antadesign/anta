@@ -365,7 +365,7 @@ if (hasStructuredBreadcrumbs && title) {
               <summary>Components</summary>
               {componentGroups.map(group => (
                 <>
-                  <h4>{group.title}</h4>
+                  <h4 aria-disabled="true">{group.title}</h4>
                   <menu>
                     {getNavigationTree(group.pages).map(page => (
                       <SidebarNavItem page={page} currentPath={path} />
@@ -871,7 +871,7 @@ if (hasStructuredBreadcrumbs && title) {
     font-size: 12px;
     font-weight: 600;
     line-height: 16px;
-    color: var(--text-4);
+    color: var(--text-5);
     margin: 10px 0 3px;
   }
 
