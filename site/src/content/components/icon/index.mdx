@@ -134,6 +134,9 @@ The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 
 </div>
 
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
+
 ### Load the generated files
 
 Import the generated `my-icons.css` once after Anta's styles. This full-bundle
@@ -150,9 +153,6 @@ import './icons/my-icons.css'
 <Button icon="export-report" label="Export report" />
 <Icon shape="status-diamond" label="Pending" />
 ```
-
-Commit the generated files to keep the icons available on a fresh checkout.
-Regenerate them when the SVGs or manifest change.
 
 ### Restore a former built-in shape
 
