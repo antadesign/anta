@@ -20,7 +20,7 @@ icon-only button, give the button itself an accessible name.
 Anta currently ships only the shapes used by its components and companion
 packages. The set includes shapes from Lucide. You can add or replace shapes
 in your app using SVG files or Iconify IDs. [Lucide](https://lucide.dev/) ·
-[Add or replace icons](#adding-your-own-icons) · [Iconify](https://icon-sets.iconify.design/)
+[Add or replace icons](#adding-and-replacing-icons) · [Iconify](https://icon-sets.iconify.design/)
 
 | Shape | Search synonyms |
 | --- | --- |
@@ -61,34 +61,6 @@ Use [`Loader`](./loader.md) when you need to set progress, adjust speed, or
 announce a loading status.
 
 ## Adding and replacing icons
-
-Anta prefers named shapes for controls and status indicators. Anta stores
-the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
-renders a single `<a-icon>` and takes its color from the surrounding text.
-Repeating a shape reuses the same CSS rule and avoids repeating the
-`<svg>` and its path elements in the DOM. Named shapes also give you
-autocomplete in props such as `Button.icon`.
-
-Render an inline SVG when you need to preserve multiple colors, style
-individual paths, or animate parts of the artwork. You can render it as
-standalone JSX or pass it to a prop that accepts JSX, such as
-`Input.leading` or `Input.trailing`. Give the SVG its own size and
-set `fill` or `stroke` to `currentColor` if it should follow the text color.
-Props typed as `IconShape`, such as `Button.icon`, take a shape name.
-
-```tsx
-<Input
-  label="Workspace"
-  leading={
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="6" cy="6" r="5" fill="#7655d5" />
-      <circle cx="10" cy="10" r="5" fill="#258b75" />
-    </svg>
-  }
-/>
-```
-
-## Adding your own icons
 
 Pick an input folder, such as `./svgs`. You can put local SVGs,
 an `iconlist.json` manifest, or both in that folder. Both sources produce
@@ -228,6 +200,24 @@ await generate({
   output: './src/icons',
   name: 'my-icons',
 })
+```
+
+## Inline SVG
+
+CSS masks use one color. To preserve multiple colors or animate individual
+paths, render an inline SVG directly or pass it to a JSX prop such as
+`Input.leading`.
+
+```tsx
+<Input
+  label="Workspace"
+  leading={
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="6" cy="6" r="5" fill="#7655d5" />
+      <circle cx="10" cy="10" r="5" fill="#258b75" />
+    </svg>
+  }
+/>
 ```
 
 ## The `blank` spacer
