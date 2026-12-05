@@ -10,6 +10,10 @@ changes are not listed.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
+### Changed
+
+- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
+
 ### Breaking
 
 - The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.

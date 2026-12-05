@@ -521,6 +521,20 @@ for (const engine of engines) {
       return [b.height,title.x-b.x,i.x-b.x,i.width,i.height]
     })
     assert.deepEqual(metrics,[32,24,6,16,16])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const indicatorDirection = () => page.locator('a-expander [part="indicator"]').evaluate(node => {
+      const { a, b } = new DOMMatrix(getComputedStyle(node).transform)
+      return [a, b]
+    })
+    for (const shape of ['chevron', 'triangle']) {
+      const artwork = defaultArtwork.replace('shape="chevron"', `shape="${shape}"`)
+      await mount(page, withIndicator(markup, 'end', artwork))
+      assert.deepEqual(await indicatorDirection(), [1, 0], `${shape} points right when closed`)
+      await button(page).click()
+      assert.deepEqual(await indicatorDirection(), [0, 1], `${shape} points down when open`)
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await mount(page)
     await page.locator('a-expander').evaluate(n => {n.querySelector('a-expander-indicator').remove(); n.querySelector('a-expander-details').insertAdjacentHTML('beforebegin','<a-expander-indicator data-when="closed">C</a-expander-indicator><a-expander-indicator data-when="open">O</a-expander-indicator>')})
     await frames(page)
     assert.equal(await page.locator('[data-when="closed"]').isVisible(), true)

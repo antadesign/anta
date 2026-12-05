@@ -161,11 +161,9 @@
   a-expander:has(> :is(a-expander-summary, a-expander-title) ~ a-expander-indicator) {
     --expander-gutter: 12px;
     --_expander-actions-end: var(--_expander-actions-gap);
-    --_expander-indicator-open-angle: 180deg;
   }
-  a-expander:has(> :is(a-expander-summary, a-expander-title) ~ a-expander-indicator:is([shape="chevron"], [shape="triangle"])) {
-    --_expander-indicator-closed-angle: 90deg;
-    --_expander-indicator-open-angle: 270deg;
+  a-expander:has(> :is(a-expander-summary, a-expander-title) ~ a-expander-indicator:not([shape])) {
+    --_expander-indicator-open-angle: 180deg;
   }
   a-expander:has(> a-expander-indicator:is([shape="plus"], [data-when])) {
     --_expander-indicator-closed-angle: 0deg;
