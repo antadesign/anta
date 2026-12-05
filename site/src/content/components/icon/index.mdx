@@ -57,6 +57,35 @@ an `iconlist.json` manifest, or both in that folder. Both sources produce
 the same CSS and TypeScript files. Choose a distinct shape name for each entry
 across the SVG files and the manifest.
 
+### Run the generator
+
+From your app directory, run one of these commands. Use a version of Anta
+newer than 0.3.40 for the `anta-icons` command and `iconlist.json` support.
+
+**pnpm** runs the command from the Anta package installed in your app.
+
+```sh
+pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
+```
+
+**npx** uses the installed package or fetches it into npm’s cache when it
+is missing.
+
+```sh
+npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
+```
+
+**Node.js** can run the script directly when Anta is installed in
+`node_modules`.
+
+```sh
+node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
+```
+
+Each command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
+`./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
+`a-icon.shapes.ts` to the current directory.
+
 ### Use local SVG files
 
 Save each icon as an SVG file in the input folder. Its filename without
@@ -85,54 +114,6 @@ The generator fetches missing IDs and reuses the masks in the existing
 generated stylesheet on later runs. Iconify requests happen during generation.
 At runtime, the app loads the generated CSS. Check the icon set's license
 when distributing its artwork. [Browse Iconify collections](https://icon-sets.iconify.design/)
-
-### Run the generator
-
-Use `anta-icons` from the Anta package installed in your app. In a new project,
-install Anta with `pnpm add @antadesign/anta` or `npm install @antadesign/anta`.
-If you're using Anta 0.3.40 or earlier, upgrade for the `anta-icons` command
-and `iconlist.json` support. Run the command from the app directory so the
-input and output paths resolve from there. [Install and configure](/install/#installation)
-
-```sh
-pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
-```
-
-`pnpm exec` uses the executable from the installed package. Use
-`--input` to point to the source folder, `--output` to choose where to
-write the files, and `--name` to set the shared filename. With only `--input`,
-the command writes `a-icon.shapes.css` and `a-icon.shapes.ts` to the
-current directory.
-
-<Disclosure title="Other ways to run the generator" anchor={false}>
-
-With npm, run the executable from `@antadesign/anta` using `npm exec`.
-`npx @antadesign/anta` is the shorter equivalent. Both can use an
-installed copy of Anta or fetch the package into npm's cache if it is
-missing. [npm exec documentation](https://docs.npmjs.com/cli/v11/commands/npm-exec/)
-
-```sh
-npm exec --package=@antadesign/anta -- anta-icons --input ./svgs --output ./src/icons --name my-icons
-npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
-```
-
-With a local `node_modules` install, you can run the packaged script
-directly with Node.js.
-
-```sh
-node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
-```
-
-To run the generator with pnpm before installing Anta in the app, use
-`pnpm dlx`. For repeatable generation, use the version installed in your
-app or specify a package version. The app still needs Anta to render the
-icons and use the generated types. [pnpm dlx documentation](https://pnpm.io/10.x/cli/dlx)
-
-```sh
-pnpm dlx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
-```
-
-</Disclosure>
 
 ### Load the generated files
 
