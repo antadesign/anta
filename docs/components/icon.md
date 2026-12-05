@@ -17,8 +17,8 @@ icon-only button, give the button itself an accessible name.
 
 ## Built-in shapes
 
-Anta currently ships only the shapes used by its components and companion
-packages. The set includes shapes from Lucide. You can add or replace shapes
+Anta ships a small set of shapes for its components, companion packages, and
+common controls such as date pickers. The set includes shapes from Lucide. You can add or replace shapes
 in your app using SVG files or Iconify IDs. [Lucide](https://lucide.dev/) ·
 [Add or replace icons](#adding-and-replacing-icons) · [Iconify](https://icon-sets.iconify.design/)
 
@@ -29,6 +29,7 @@ in your app using SVG files or Iconify IDs. [Lucide](https://lucide.dev/) ·
 | `arrow-narrow-up` | upload, rise, up |
 | `blank` | spacer, empty, placeholder, space, none |
 | `calendar-days` |  |
+| `calendar` | date, schedule |
 | `case-sensitive` | aA, capitalize, case |
 | `check` | tick, ok, done, confirm, approve |
 | `chevron-down` | arrow, expand, open, down |

@@ -25,7 +25,6 @@
   "folder-open": ["directory", "browse"],
   "folder-close": ["directory"],
   "file": ["document", "page"],
-  "calendar": ["date", "schedule"],
   "toggle-right": ["toggle", "switch", "on", "off", "boolean"],
   "history": ["log", "past"],
   "chat": ["message", "comment", "discuss"],

@@ -10,7 +10,6 @@ export const ICON_SHAPES = [
   'book-open',
   'braces',
   'bug',
-  'calendar',
   'card',
   'chart-area',
   'chart-column-big',
@@ -114,7 +113,6 @@ export const ICON_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   'folder-open': ['directory', 'browse'],
   'folder-close': ['directory'],
   'file': ['document', 'page'],
-  'calendar': ['date', 'schedule'],
   'toggle-right': ['toggle', 'switch', 'on', 'off', 'boolean'],
   'history': ['log', 'past'],
   'chat': ['message', 'comment', 'discuss'],
@@ -137,7 +135,6 @@ declare module '@antadesign/anta' {
     'book-open': true
     'braces': true
     'bug': true
-    'calendar': true
     'card': true
     'chart-area': true
     'chart-column-big': true

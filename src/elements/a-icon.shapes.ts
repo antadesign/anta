@@ -8,6 +8,7 @@ export const ICON_SHAPES = [
   'arrow-narrow-up',
   'blank',
   'calendar-days',
+  'calendar',
   'case-sensitive',
   'check',
   'chevron-down',
@@ -37,6 +38,7 @@ export const ICON_SHAPES = [
 ] as const
 
 export const ICON_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
+  'calendar': ['date', 'schedule'],
   'columns-3-cog': ['columns', 'table', 'settings', 'configure', 'fields', 'visibility'],
   'blank': ['spacer', 'empty', 'placeholder', 'space', 'none'],
   'warning-diamond': ['error', 'invalid', 'alert', 'danger'],
@@ -73,6 +75,7 @@ declare module '@antadesign/anta' {
     'arrow-narrow-up': true
     'blank': true
     'calendar-days': true
+    'calendar': true
     'case-sensitive': true
     'check': true
     'chevron-down': true

@@ -12,7 +12,7 @@ changes are not listed.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) now contains the shapes Anta and its companion packages use. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
 
 ## 0.3.40 — December 4, 2026
 
