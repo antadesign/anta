@@ -80,6 +80,14 @@ async function productionPage(t, engine = chromium, pageOptions = {}) {
   return { page, errors }
 }
 
+async function revealSidebarLink(page, path) {
+  const anchor = `a[href="${path}"]`
+  const summary = page.locator('.sidebar details[data-sidebar-group]:not([open])')
+    .filter({ has: page.locator(anchor) }).locator('summary')
+  if (await summary.count()) await summary.click()
+  return page.locator(`.sidebar ${anchor}`)
+}
+
 for (const engine of engines) test(`${engine.name()}: the neutral theme button displays and saves its palette`, async t => {
   const { page, errors } = await productionPage(t, engine)
   await page.goto('https://anta.test/')
@@ -224,16 +232,17 @@ for (const engine of engines) test(`${engine.name()}: stickers retain their requ
       await page.locator('.sidebar a[href="/"]').click()
       await page.waitForURL('https://anta.test/')
       await page.locator('.mobile-menu-toggle').click()
-      await page.locator('.sidebar a[href="/stickers/"]').click()
+      await (await revealSidebarLink(page, '/stickers/')).click()
       await page.waitForURL('https://anta.test/stickers/')
     }
   }
   assert.deepEqual(errors, [])
 })
 
-for (const engine of engines) test(`${engine.name()}: package TypeScript references are linked and styled`, async t => {
+for (const engine of engines) test(`${engine.name()}: TypeScript references are linked and styled`, async t => {
   const { page, errors } = await productionPage(t, engine)
   for (const { label, path, name, symbol } of [
+    { label: 'Anta components', path: 'reference', name: '@antadesign/anta', symbol: 'Button' },
     { label: 'Plot package', path: 'plot/reference', name: '@antadesign/plot', symbol: 'Plot' },
     { label: 'Table package', path: 'table/reference', name: '@antadesign/table', symbol: 'Table' },
     { label: 'Virtual Scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
@@ -241,7 +250,7 @@ for (const engine of engines) test(`${engine.name()}: package TypeScript referen
     await page.goto('https://anta.test/')
     // The sidebar remembers being opened, so open it only when it is not already docked.
     if (await page.evaluate(() => document.body.dataset.menuPinned !== 'true')) await page.locator('.mobile-menu-toggle').click()
-    const link = page.locator(`.sidebar a[href="/${path}/index.html"]`)
+    const link = await revealSidebarLink(page, `/${path}/index.html`)
     assert.equal((await link.textContent()).trim(), label)
     assert.equal(await link.getAttribute('href'), `/${path}/index.html`)
     assert.equal(await link.getAttribute('data-astro-reload'), '')
@@ -367,7 +376,7 @@ for (const engine of engines) {
     await page.goto('https://anta.test/')
     assert.equal(await page.locator('main h1 .doc-review-marker').count(), 0)
     await page.locator('.mobile-menu-toggle').click()
-    await page.locator(`.sidebar a[href="${unreviewed.path}"]`).click()
+    await (await revealSidebarLink(page, unreviewed.path)).click()
     await page.waitForURL(`https://anta.test${unreviewed.path}`)
     await page.locator('main h1 .doc-review-marker').waitFor()
     assert.equal(await page.locator('main h1 > a-tooltip').count(), 1)
@@ -385,6 +394,10 @@ for (const engine of engines) {
     assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('tone'), null)
     await page.goto('https://anta.test/install/')
     assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 214)
+    await page.goto('https://anta.test/plot/scatter/')
+    const dataGroup = page.locator('.sidebar details[data-sidebar-group="data"][open]')
+    await dataGroup.locator('a[href="/plot/scatter/"][aria-current="page"]').waitFor()
+    assert.equal(await dataGroup.locator('a[href="/plot/"]').getAttribute('data-active-parent'), '')
   })
 
   test(`${engine.name()}: page sidebar defaults yield to explicit docking choices`, async t => {
@@ -650,7 +663,7 @@ for (const engine of engines) {
           }, { once: true })
         })
       })
-      await page.locator(`.sidebar a[href="${path}"]`).click()
+      await (await revealSidebarLink(page, path)).click()
       await page.waitForURL(`https://anta.test${path}`)
       const frames = await page.evaluate(() => window.sidebarSwapFrames)
       assert.ok(frames.every(frame => frame.left === 0 && frame.transitions === 0), `${path}: ${JSON.stringify(frames)}`)
@@ -714,7 +727,7 @@ for (const engine of engines) {
     ), open)
     const contentLeft = () => page.locator('main').evaluate(element => element.getBoundingClientRect().left)
     const navigate = async path => {
-      await sidebar.locator(`a[href="${path}"]`).click()
+      await (await revealSidebarLink(page, path)).click()
       await page.waitForURL(`https://anta.test${path}`)
       // The URL changes during the swap. Resizing can still abort the view transition.
       await page.locator('html[data-astro-transition]').waitFor({ state: 'detached' })
@@ -802,7 +815,7 @@ for (const engine of engines) {
       await ready
       await route.fallback()
     })
-    const destination = page.locator('.sidebar a[href="/text/"]')
+    const destination = await revealSidebarLink(page, '/text/')
     try {
       await destination.click()
       await page.waitForFunction(() => {
@@ -826,6 +839,37 @@ for (const engine of engines) {
     assert.deepEqual(errors, [])
   })
 
+  test(`${engine.name()}: sidebar groups respond to keyboard input and page history`, async t => {
+    const { page, errors } = await productionPage(t, engine)
+    await page.goto('https://anta.test/')
+    const sidebar = page.locator('.sidebar')
+    assert.equal(await sidebar.locator('details[open]').count(), 0)
+    await sidebar.evaluate(element => { element.dataset.testPersist = 'true' })
+    await page.getByRole('button', { name: 'Explore components' }).click()
+    const actions = sidebar.locator('details[data-sidebar-group="actions"]')
+    const button = actions.locator('a[href="/button/"][aria-current="page"]')
+    await button.waitFor()
+    assert.equal(await sidebar.getAttribute('data-test-persist'), 'true')
+
+    const content = sidebar.locator('details[data-sidebar-group="content"]')
+    const text = content.getByRole('link', { name: 'Text', exact: true })
+    await content.locator('summary').press('Enter')
+    await text.waitFor()
+    await content.locator('summary').press('Space')
+    await text.waitFor({ state: 'hidden' })
+    await content.locator('summary').press('Enter')
+    await actions.locator('summary').click()
+    await button.waitFor({ state: 'hidden' })
+
+    await page.goBack()
+    await page.waitForURL('https://anta.test/')
+    await page.goForward()
+    await button.waitFor()
+    assert.equal(await text.isVisible(), true)
+    assert.equal(await sidebar.getAttribute('data-test-persist'), 'true')
+    assert.deepEqual(errors, [])
+  })
+
   test(`${engine.name()}: Plot navigation expands, persists, and follows page history`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/button/')
@@ -833,7 +877,7 @@ for (const engine of engines) {
     const children = sidebar.getByRole('list', { name: 'Plot documentation', includeHidden: true })
     assert.equal(await children.isVisible(), false)
     await sidebar.evaluate(element => { element.dataset.testPersist = 'true' })
-    await sidebar.locator('a[href="/plot/"]').click()
+    await (await revealSidebarLink(page, '/plot/')).click()
     await page.waitForURL('https://anta.test/plot/')
     await children.waitFor({ state: 'visible' })
     assert.equal(await children.isVisible(), true)

@@ -53,6 +53,7 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/'
 const catalog = await getAstroPageCatalog()
 const navigationGroups = getNavigationGroups(catalog)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
+const activeGroup = navigationGroups.find(group => group.pages.some(page => page.key === currentPage?.key))
 const parentPages = []
 for (let parentKey = currentPage?.parentKey; parentKey;) {
   const parent = catalog.find((page) => page.key === parentKey)
@@ -347,23 +348,35 @@ if (hasStructuredBreadcrumbs && title) {
           re-pointed on astro:page-load below. */}
       <div class="sidebar-slot">
         <aside id="site-navigation" class="sidebar" transition:persist="sidebar">
-          {navigationGroups.map((group) => (
-            <>
-              {group.title && <h4>{group.title}</h4>}
+          <nav aria-label="Documentation">
+            {navigationGroups.filter(group => !group.title).map(group => (
               <menu>
-                {getNavigationTree(group.pages).map((page) => (
+                {getNavigationTree(group.pages).map(page => (
                   <SidebarNavItem page={page} currentPath={path} />
                 ))}
               </menu>
-            </>
-          ))}
-          <h4>TypeScript reference</h4>
-          <menu>
-            <li><a href="/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Anta components</a></li>
-            <li><a href="/plot/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Plot package</a></li>
-            <li><a href="/table/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Table package</a></li>
-            <li><a href="/virtual-scroll/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Virtual Scroll</a></li>
-          </menu>
+            ))}
+            <h4>Components</h4>
+            {navigationGroups.filter(group => group.title).map(group => (
+              <details data-sidebar-group={group.id} open={group === activeGroup}>
+                <summary>{group.title}</summary>
+                <menu>
+                  {getNavigationTree(group.pages).map(page => (
+                    <SidebarNavItem page={page} currentPath={path} />
+                  ))}
+                </menu>
+              </details>
+            ))}
+            <details data-sidebar-group="reference">
+              <summary>TypeScript reference</summary>
+              <menu>
+                <li><a href="/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Anta components</a></li>
+                <li><a href="/plot/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Plot package</a></li>
+                <li><a href="/table/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Table package</a></li>
+                <li><a href="/virtual-scroll/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Virtual Scroll</a></li>
+              </menu>
+            </details>
+          </nav>
         </aside>
       </div>
       <div transition:persist="search-dialog"><SearchDialog client:load /></div>
@@ -621,6 +634,9 @@ if (hasStructuredBreadcrumbs && title) {
           children.hidden = !active
           link.toggleAttribute('data-active-parent', Boolean(active && active !== link))
         }
+        for (const group of document.querySelectorAll<HTMLDetailsElement>('.sidebar [data-sidebar-group]')) {
+          if (group.querySelector('a[aria-current="page"]')) group.open = true
+        }
       }
       document.addEventListener('astro:page-load', () => {
         syncSidebarNavigation()
@@ -836,7 +852,7 @@ if (hasStructuredBreadcrumbs && title) {
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-2-brand);
-    margin: 24px 0 8px;
+    margin: 24px 0 4px;
   }
 
   .sidebar menu {
@@ -847,6 +863,30 @@ if (hasStructuredBreadcrumbs && title) {
   }
 
   .sidebar menu + menu {
+    margin-block-start: 12px;
+  }
+
+  .sidebar [data-sidebar-group] > summary {
+    min-height: 30px;
+    margin-inline: -8px;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm, 4px);
+    color: var(--text-3);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.03ch;
+  }
+
+  .sidebar [data-sidebar-group]:has(a[aria-current="page"]) > summary {
+    color: var(--text-2-brand);
+  }
+
+  .sidebar [data-sidebar-group] > menu {
+    margin-block: 1px 6px;
+    padding-inline-start: 16px;
+  }
+
+  .sidebar [data-sidebar-group="reference"] {
     margin-block-start: 12px;
   }
 
@@ -878,7 +918,9 @@ if (hasStructuredBreadcrumbs && title) {
     flex-shrink: 0;
   }
   .sidebar :global(menu li a:hover),
-  .sidebar :global(menu li a:focus-visible) {
+  .sidebar :global(menu li a:focus-visible),
+  .sidebar summary:hover,
+  .sidebar summary:focus-visible {
     color: var(--text-2);
     background: light-dark(
       color-mix(in oklch, currentColor 5%, transparent),
@@ -912,7 +954,8 @@ if (hasStructuredBreadcrumbs && title) {
   .sidebar :global(menu li a[data-navigation-target] > a-icon) {
     color: inherit;
   }
-  .sidebar :global(a:focus-visible) {
+  .sidebar :global(a:focus-visible),
+  .sidebar summary:focus-visible {
     outline: 1px solid var(--focus-ring);
     outline-offset: 2px;
   }
