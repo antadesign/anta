@@ -92,11 +92,12 @@ SVG files and the manifest.
    At runtime, the app loads the generated CSS. Check the icon set's license
    when distributing its artwork.
 
-From your app directory, run one of these commands.
+Use one of these options to run the generator from your app directory.
 
   pnpm
   npx
   Node.js
+  Programmatic
 
 ```sh frame="none"
 pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
@@ -127,6 +128,18 @@ The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
 `a-icon.shapes.ts` to the current directory.
 
+```js frame="none"
+import { generate } from '@antadesign/anta/generate-icons.mjs'
+
+await generate({
+  input: './svgs',
+  output: './src/icons',
+  name: 'my-icons',
+})
+```
+
+Import `generate` from the installed Anta package in a Node.js script.
+
 Commit the generated files to keep the icons available on a fresh checkout.
 Regenerate them when the SVGs or manifest change.
 
@@ -147,18 +160,6 @@ import './icons/my-icons.css'
 <Icon shape="status-diamond" label="Pending" />
 ```
 
-### Restore a former built-in shape
-
-Save the migration manifest in your input folder as `iconlist.json`, or
-copy the entries you use into your existing manifest. Run the same
-generator command and keep using your existing `icon` and `shape` values.
-[Download the migration iconlist.json](https://anta.design/downloads/legacy-icons/iconlist.json)
-
-Some Lucide replacements differ from the original artwork, including
-`history-tree`. To preserve the original artwork, copy its SVG to the
-input folder and remove that shape's entry from `iconlist.json`.
-[Original SVGs](https://github.com/antadesign/anta/tree/7cf2da7bc8578a1ec35ed60fd1f65b7d4324f22f/src/elements/icons)
-
 ### SVG conventions
 
 - Use a `viewBox` to define the artwork's coordinate system. A square
@@ -168,26 +169,6 @@ input folder and remove that shape's entry from `iconlist.json`.
   background fills the entire box.
 - The generator removes `width` and `height` from the root SVG. Set the
   displayed size through Anta's `size` prop or CSS.
-
-### Conflicting shape names
-
-The generator warns when a custom shape shares a name with a built-in.
-Load the generated CSS after Anta's styles to override that built-in
-everywhere. Choose a different name to use both shapes in the same app.
-
-### Programmatic use
-
-In a Node.js script, import `generate` from the installed package.
-
-```js
-import { generate } from '@antadesign/anta/generate-icons.mjs'
-
-await generate({
-  input: './svgs',
-  output: './src/icons',
-  name: 'my-icons',
-})
-```
 
 ## Inline SVG
 
