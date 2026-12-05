@@ -1,5 +1,6 @@
 ---
 title: Icon
+author: "Vlad Korobov"
 nav:
   icon: bug
   group: media
@@ -14,9 +15,10 @@ import { Button, Icon } from '@antadesign/anta'
 
 # Icon
 
-Use a named shape for a single-color interface icon. Pass the name to a
-component's `icon` prop or render a standalone `<Icon>` with `shape`. Both use
-the same built-in and generated shapes.
+Anta provides the icons its components use and lets you add or replace shapes
+in your app. The [icon generator](#run-the-generator) takes SVG files or
+[Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
+in CSS as masks.
 
 <Preview gap="16px">
   <Button icon="download" label="Download" />
@@ -33,6 +35,9 @@ label beside text that already conveys the meaning. For an icon-only button,
 give the button itself an accessible name.
 
 ## Choose a shape or inline SVG
+
+Pass a named shape to a component's `icon` prop or use `shape` on a
+standalone `<Icon>`.
 
 Anta prefers named shapes for controls and status indicators. Anta stores
 the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
