@@ -174,8 +174,9 @@ import './icons/my-icons.css'
 - Use filled or stroked artwork on a transparent background. A CSS mask
   preserves opacity and paints the whole shape in one color. An opaque
   background fills the entire box.
-- The generator removes `width` and `height` from the root SVG. Set the
-  displayed size through Anta's `size` prop or CSS.
+- The generator removes `width` and `height` from the root SVG so Anta's
+  `size` prop or CSS sets the displayed size. The `viewBox` keeps the
+  artwork in proportion as it scales, including its stroke widths.
 
 ## Inline SVG
 
