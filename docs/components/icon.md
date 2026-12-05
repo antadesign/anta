@@ -69,8 +69,7 @@ across the SVG files and the manifest.
 
 ### Run the generator
 
-From your app directory, run one of these commands. Use a version of Anta
-newer than 0.3.40 for the `anta-icons` command and `iconlist.json` support.
+From your app directory, run one of these commands.
 
   pnpm
   npx
@@ -78,21 +77,21 @@ newer than 0.3.40 for the `anta-icons` command and `iconlist.json` support.
 
 **pnpm** runs the command from the Anta package installed in your app.
 
-```sh
+```sh frame="none"
 pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
 ```
 
 **npx** uses the installed package or fetches it into npm’s cache when it
 is missing.
 
-```sh
+```sh frame="none"
 npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
 ```
 
 **Node.js** can run the script directly when Anta is installed in
 `node_modules`.
 
-```sh
+```sh frame="none"
 node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
 ```
 
