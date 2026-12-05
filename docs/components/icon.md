@@ -15,39 +15,12 @@ for a standalone icon and give it a `label` when it conveys meaning on its
 own. Omit the label when nearby text already conveys that meaning. For an
 icon-only button, give the button itself an accessible name.
 
-## Choose a shape or inline SVG
-
-Anta prefers named shapes for controls and status indicators. Anta stores
-the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
-renders a single `<a-icon>` and takes its color from the surrounding text.
-Repeating a shape reuses the same CSS rule and avoids repeating the
-`<svg>` and its path elements in the DOM. Named shapes also give you
-autocomplete in props such as `Button.icon`.
-
-Render an inline SVG when you need to preserve multiple colors, style
-individual paths, or animate parts of the artwork. You can render it as
-standalone JSX or pass it to a prop that accepts JSX, such as
-`Input.leading` or `Input.trailing`. Give the SVG its own size and
-set `fill` or `stroke` to `currentColor` if it should follow the text color.
-Props typed as `IconShape`, such as `Button.icon`, take a shape name.
-
-```tsx
-<Input
-  label="Workspace"
-  leading={
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx="6" cy="6" r="5" fill="#7655d5" />
-      <circle cx="10" cy="10" r="5" fill="#258b75" />
-    </svg>
-  }
-/>
-```
-
 ## Built-in shapes
 
-Anta ships the shapes its components and companion packages use. Add other
-shapes with the generator. The documentation site loads its own extra
-shapes for demos and navigation.
+Anta currently ships only the shapes used by its components and companion
+packages. The set includes shapes from Lucide. You can add or replace shapes
+in your app using SVG files or Iconify IDs. [Lucide](https://lucide.dev/) ·
+[Add or replace icons](#adding-your-own-icons) · [Iconify](https://icon-sets.iconify.design/)
 
 | Shape | Search synonyms |
 | --- | --- |
@@ -86,6 +59,34 @@ shapes for demos and navigation.
 Use `loader` to show an animated loading indicator in an icon prop.
 Use `Loader` when you need to set progress, adjust speed, or announce a
 loading status. [Loader](./loader.md)
+
+## Choose a shape or inline SVG
+
+Anta prefers named shapes for controls and status indicators. Anta stores
+the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
+renders a single `<a-icon>` and takes its color from the surrounding text.
+Repeating a shape reuses the same CSS rule and avoids repeating the
+`<svg>` and its path elements in the DOM. Named shapes also give you
+autocomplete in props such as `Button.icon`.
+
+Render an inline SVG when you need to preserve multiple colors, style
+individual paths, or animate parts of the artwork. You can render it as
+standalone JSX or pass it to a prop that accepts JSX, such as
+`Input.leading` or `Input.trailing`. Give the SVG its own size and
+set `fill` or `stroke` to `currentColor` if it should follow the text color.
+Props typed as `IconShape`, such as `Button.icon`, take a shape name.
+
+```tsx
+<Input
+  label="Workspace"
+  leading={
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="6" cy="6" r="5" fill="#7655d5" />
+      <circle cx="10" cy="10" r="5" fill="#258b75" />
+    </svg>
+  }
+/>
+```
 
 ## Adding your own icons
 
