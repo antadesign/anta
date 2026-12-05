@@ -53,6 +53,7 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/'
 const catalog = await getAstroPageCatalog()
 const navigationGroups = getNavigationGroups(catalog)
 const guideGroups = navigationGroups.filter(group => !group.title)
+const componentGroups = navigationGroups.filter(group => group.title)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
 const activeGroup = navigationGroups.find(group => group.pages.some(page => page.key === currentPage?.key))
 const parentPages = []
@@ -346,7 +347,7 @@ if (hasStructuredBreadcrumbs && title) {
     <div class="layout">
       {/* ClientRouter persists the aside so sidebar scroll survives
           navigation. The stale aria-current is
-          re-pointed on astro:page-load below. */}
+          re-pointed after each swap. */}
       <div class="sidebar-slot">
         <aside id="site-navigation" class="sidebar" transition:persist="sidebar">
           <nav aria-label="Documentation">
@@ -360,19 +361,21 @@ if (hasStructuredBreadcrumbs && title) {
                 </menu>
               ))}
             </details>
-            <h4>Components</h4>
-            {navigationGroups.filter(group => group.title).map(group => (
-              <details data-sidebar-group={group.id} open={group === activeGroup}>
-                <summary>{group.title}</summary>
-                <menu>
-                  {getNavigationTree(group.pages).map(page => (
-                    <SidebarNavItem page={page} currentPath={path} />
-                  ))}
-                </menu>
-              </details>
-            ))}
+            <details data-sidebar-group="components" open={componentGroups.some(group => group === activeGroup)}>
+              <summary>Components</summary>
+              {componentGroups.map(group => (
+                <>
+                  <h4>{group.title}</h4>
+                  <menu>
+                    {getNavigationTree(group.pages).map(page => (
+                      <SidebarNavItem page={page} currentPath={path} />
+                    ))}
+                  </menu>
+                </>
+              ))}
+            </details>
             <details data-sidebar-group="reference">
-              <summary>TypeScript reference</summary>
+              <summary>TS reference</summary>
               <menu>
                 <li><a href="/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Anta components</a></li>
                 <li><a href="/plot/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Plot package</a></li>
@@ -617,13 +620,26 @@ if (hasStructuredBreadcrumbs && title) {
         const sidebar = document.querySelector<HTMLElement>('.sidebar')
         if (sidebar) {
           sidebar.scrollTop = sidebarScroll
+          revealSidebarCurrent(sidebar)
           sidebar.getBoundingClientRect()
           sidebar.style.removeProperty('transition')
         }
       })
 
-      // The persisted sidebar keeps the previous page's aria-current:
-      // re-point it at the new URL. Idempotent on the initial load.
+      function revealSidebarCurrent(sidebar: HTMLElement) {
+        const current = sidebar.querySelector('a[aria-current="page"]')
+        if (!current) return
+        const viewport = sidebar.getBoundingClientRect()
+        const link = current.getBoundingClientRect()
+        if (link.top < viewport.top) {
+          sidebar.scrollTop += link.top - viewport.top
+        } else if (link.bottom > viewport.bottom) {
+          sidebar.scrollTop += link.bottom - viewport.bottom
+        }
+      }
+
+      // The persisted sidebar keeps the previous page's aria-current.
+      // Update it for the new URL when the page swaps.
       function syncSidebarNavigation() {
         const here = location.pathname.replace(/\/+$/, '') || '/'
         for (const a of document.querySelectorAll<HTMLAnchorElement>('.sidebar menu a')) {
@@ -642,10 +658,11 @@ if (hasStructuredBreadcrumbs && title) {
           if (group.querySelector('a[aria-current="page"]')) group.open = true
         }
       }
+      document.addEventListener('astro:page-load', syncSidebarSearch)
       document.addEventListener('astro:page-load', () => {
-        syncSidebarNavigation()
-        syncSidebarSearch()
-      })
+        const sidebar = document.querySelector<HTMLElement>('.sidebar')
+        if (sidebar) revealSidebarCurrent(sidebar)
+      }, { once: true })
       syncSidebarSearch()
 
       startSearchHighlighting()
@@ -852,11 +869,11 @@ if (hasStructuredBreadcrumbs && title) {
 
   .sidebar h4 {
     font-size: 12px;
+    font-weight: 600;
     line-height: 16px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-2-brand);
-    margin: 16px 0 4px;
+    color: var(--text-4);
+    margin: 10px 0 3px;
+    padding-inline-start: 16px;
   }
 
   .sidebar menu {
@@ -872,9 +889,15 @@ if (hasStructuredBreadcrumbs && title) {
     padding: 3px 8px;
     border-radius: var(--radius-sm, 4px);
     color: var(--text-3);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.03ch;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .sidebar [data-sidebar-group] > summary::before {
+    order: 1;
+    margin-inline-start: auto;
   }
 
   .sidebar [data-sidebar-group]:has(a[aria-current="page"]) > summary {
@@ -890,8 +913,8 @@ if (hasStructuredBreadcrumbs && title) {
     margin-block-start: 8px;
   }
 
-  .sidebar [data-sidebar-group="reference"] {
-    margin-block-start: 12px;
+  .sidebar [data-sidebar-group] + [data-sidebar-group] {
+    margin-block-start: 8px;
   }
 
   /* Anta's global stylesheet already strips list-style, padding, and

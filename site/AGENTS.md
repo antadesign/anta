@@ -314,9 +314,9 @@ nav:
 
 Groups are `content`, `media`, `controls`, `inputs`, `feedback`, and `layout`. `nav.label` is optional when the sidebar needs a shorter title. The catalog generates navigation, breadcrumbs, component classification, LLM indexes, and packaged Markdown exports from this metadata.
 
-The sidebar groups components and add-ons by use in `lib/content/catalog.mjs`.
-Most groups sort by sidebar label. Guides appear under Get started. Guides and
-Data display use `nav.order`.
+The Components disclosure shows headings for the groups of components and
+add-ons defined in `lib/content/catalog.mjs`. Most groups sort by sidebar label.
+Guides appear under Get started. Guides and Data display use `nav.order`.
 
 After changing the group enum in `lib/content/schema.mjs`, restart the root
 development server. Astro can retain the old collection schema after HMR and
