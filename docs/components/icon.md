@@ -148,7 +148,9 @@ generated stylesheet on later runs. [Iconify](https://icon-sets.iconify.design/)
 requests happen during generation.
 At runtime, the app loads the generated CSS.
 
-### Load the generated files
+<a id="load-the-generated-files"></a>
+
+### Load the generated shapes
 
 Import the generated `my-icons.css` once after Anta's styles. This full-bundle
 example assumes your app entry file is in `src/`. Include `my-icons.ts`
