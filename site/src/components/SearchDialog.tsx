@@ -305,7 +305,9 @@ export default function SearchDialog() {
             dimActions
             autoFocus
             placeholder="Search or ask"
-            leading={searching ? <Loader size={16} label="Searching documentation" /> : undefined}
+            leading={searching
+              ? <Loader size={16} label="Searching documentation" />
+              : <Icon shape="search" data-docs-icon="site-search" />}
             value={query}
             onInput={(event) => setQuery((event.target as { value: string }).value)}
             onKeyDown={(event) => {

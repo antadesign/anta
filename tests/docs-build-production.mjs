@@ -94,6 +94,13 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   assert.equal(await trigger.getAttribute('priority'), 'tertiary')
   assert.equal(await trigger.getAttribute('tone'), null)
   await page.locator('.theming-switcher astro-island:not([ssr])').waitFor({ state: 'attached' })
+  const navIcon = '.sidebar a[href="/button/"] a-icon'
+  const searchIcon = '[data-sidebar-search-input] a-icon[data-docs-icon="site-search"]'
+  const selectors = [navIcon, searchIcon]
+  const masks = () => Promise.all(selectors.map(selector => page.locator(selector)
+    .evaluate(icon => getComputedStyle(icon).maskImage)))
+  const antithesisMasks = await masks()
+  assert.ok(antithesisMasks.every(mask => mask.startsWith('url(')))
 
   await trigger.click()
   await menu.waitFor()
@@ -103,6 +110,11 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   await page.getByRole('button', { name: 'Theme: Antune', exact: true }).waitFor()
   assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/antune.css')
   assert.equal(await page.locator('#palette-fonts-link').getAttribute('href'), '/themes/fonts-antune.css')
+  await page.waitForFunction(({ selectors, antithesisMasks }) => selectors.every((selector, index) => {
+    const mask = getComputedStyle(document.querySelector(selector)).maskImage
+    return mask.startsWith('url(') && mask !== antithesisMasks[index]
+  }), { selectors, antithesisMasks })
+  const antuneMasks = await masks()
 
   await page.reload()
   await page.getByRole('button', { name: 'Theme: Antune', exact: true }).waitFor()
@@ -112,6 +124,7 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   await page.keyboard.press('Enter')
   await page.getByRole('button', { name: 'Theme: None', exact: true }).waitFor()
   assert.equal(await page.locator('#palette-link').getAttribute('href'), '/themes/default.css')
+  assert.deepEqual(await masks(), antuneMasks)
 
   await page.setViewportSize({ width: 320, height: 790 })
   await trigger.locator('a-icon[shape="theme"]').waitFor()

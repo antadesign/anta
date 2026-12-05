@@ -100,6 +100,7 @@ watch('CHANGELOG.md', () => {
 watch('site/src/icons', (_event, filename) => {
   if (filename === 'docs-icons.css' || filename === 'docs-icons.ts') schedule('docs')
 })
+watch('site/src/icons/antithesis', () => schedule('docs'))
 
 const playgroundRuntimeFiles = new Set([
   'Playground.tsx',

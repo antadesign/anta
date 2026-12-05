@@ -178,6 +178,19 @@ import './icons/my-icons.css'
   `size` prop or CSS sets the displayed size. The `viewBox` keeps the
   artwork in proportion as it scales, including its stroke widths.
 
+### Switch icon sets with a theme
+
+Use the same shape names in both icon sets. For example, put a
+`status-diamond.svg` in each theme's input folder, or map `status-diamond`
+to a different Iconify ID in each theme's `iconlist.json`. Generate each set
+with a different `--name` so the output files have distinct names.
+
+Load the matching icon stylesheet after Anta's styles when you apply the
+theme. When the theme changes, replace the icon stylesheet along with it.
+`<Icon shape="status-diamond" />` can keep the same shape name in both themes.
+Keep one generated TypeScript file in your project if both sets use the same
+names.
+
 ## Inline SVG
 
 Anta's CSS masks use the SVG's opacity to control how much of the current

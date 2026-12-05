@@ -30,7 +30,7 @@ export default function SidebarSearch() {
         priority="tertiary"
         dimActions
         clearable
-        leading={<Icon shape="search" />}
+        leading={<Icon shape="search" data-docs-icon="site-search" />}
         placeholder="Search or ask"
         aria-label="Search documentation"
         aria-keyshortcuts="Meta+K Control+K /"
@@ -58,7 +58,7 @@ export default function SidebarSearch() {
         aria-controls="docs-search-dialog"
         data-search-trigger
       >
-        <Icon shape="search" size={16} />
+        <Icon shape="search" size={16} data-docs-icon="site-search" />
       </Button>
     </>
   )

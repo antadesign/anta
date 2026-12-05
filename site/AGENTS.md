@@ -133,6 +133,11 @@ MDX from retaining the client-only component's CSS in both page and island build
 ## CSS
 
 - Keep icons used only by docs navigation and demos in `site/src/icons/svgs/`.
+  Use `iconlist.json` there for matching Iconify artwork and SVGs for custom artwork.
+  Run `pnpm --filter anta-site icons` after changing those inputs.
+- Keep Antithesis navigation and search artwork in `site/src/icons/antithesis/`.
+  `scripts/copy-themes.mjs` generates its masks and adds them to the docs palette,
+  targeting `data-docs-icon` so Anta component examples retain their own icons.
   Run `pnpm --filter anta-site icons` to regenerate their stylesheet and types.
 - Keep `Features.IsSelector` excluded in `vite.css.lightningcss`: Lightning CSS
   can wrap grouped `::part()` selectors in invalid `:is(...)` selectors, hiding
