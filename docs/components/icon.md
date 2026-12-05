@@ -75,25 +75,25 @@ From your app directory, run one of these commands.
   npx
   Node.js
 
+```sh frame="none"
+pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
+```
+
 **pnpm** runs the command from the Anta package installed in your app.
 
 ```sh frame="none"
-pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
+npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
 ```
 
 **npx** uses the installed package or fetches it into npm’s cache when it
 is missing.
 
 ```sh frame="none"
-npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
+node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
 ```
 
 **Node.js** can run the script directly when Anta is installed in
 `node_modules`.
-
-```sh frame="none"
-node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
-```
 
 Each command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and

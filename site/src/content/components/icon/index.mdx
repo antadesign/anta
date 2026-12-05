@@ -70,33 +70,33 @@ From your app directory, run one of these commands.
 
 <a-tabpanel id="icon-command-panel-pnpm" role="tabpanel" value="pnpm" aria-labelledby="icon-command-pnpm" tabindex="0">
 
-**pnpm** runs the command from the Anta package installed in your app.
-
 ```sh frame="none"
 pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
 ```
+
+**pnpm** runs the command from the Anta package installed in your app.
 
 </a-tabpanel>
 
 <a-tabpanel id="icon-command-panel-npx" role="tabpanel" value="npx" aria-labelledby="icon-command-npx" tabindex="0">
 
-**npx** uses the installed package or fetches it into npm’s cache when it
-is missing.
-
 ```sh frame="none"
 npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
 ```
+
+**npx** uses the installed package or fetches it into npm’s cache when it
+is missing.
 
 </a-tabpanel>
 
 <a-tabpanel id="icon-command-panel-node" role="tabpanel" value="node" aria-labelledby="icon-command-node" tabindex="0">
 
-**Node.js** can run the script directly when Anta is installed in
-`node_modules`.
-
 ```sh frame="none"
 node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
 ```
+
+**Node.js** can run the script directly when Anta is installed in
+`node_modules`.
 
 </a-tabpanel>
 
