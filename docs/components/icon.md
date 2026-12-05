@@ -11,11 +11,9 @@ in CSS as masks.
 ```
 
 In most cases, pass the shape name to a component’s `icon` prop. Use `<Icon>`
-when you need a standalone icon.
-
-Give a standalone icon a `label` when it conveys meaning on its own. Omit the
-label beside text that already conveys the meaning. For an icon-only button,
-give the button itself an accessible name.
+for a standalone icon and give it a `label` when it conveys meaning on its
+own. Omit the label when nearby text already conveys that meaning. For an
+icon-only button, give the button itself an accessible name.
 
 ## Choose a shape or inline SVG
 
