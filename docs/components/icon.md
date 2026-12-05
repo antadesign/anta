@@ -60,7 +60,7 @@ Use `loader` to show an animated loading indicator in an icon prop.
 Use [`Loader`](./loader.md) when you need to set progress, adjust speed, or
 announce a loading status.
 
-## Choose a shape or inline SVG
+## Adding and replacing icons
 
 Anta prefers named shapes for controls and status indicators. Anta stores
 the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
