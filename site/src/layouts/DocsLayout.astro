@@ -52,6 +52,7 @@ const colorModes = {
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/'
 const catalog = await getAstroPageCatalog()
 const navigationGroups = getNavigationGroups(catalog)
+const guideGroups = navigationGroups.filter(group => !group.title)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
 const activeGroup = navigationGroups.find(group => group.pages.some(page => page.key === currentPage?.key))
 const parentPages = []
@@ -349,13 +350,16 @@ if (hasStructuredBreadcrumbs && title) {
       <div class="sidebar-slot">
         <aside id="site-navigation" class="sidebar" transition:persist="sidebar">
           <nav aria-label="Documentation">
-            {navigationGroups.filter(group => !group.title).map(group => (
-              <menu>
-                {getNavigationTree(group.pages).map(page => (
-                  <SidebarNavItem page={page} currentPath={path} />
-                ))}
-              </menu>
-            ))}
+            <details data-sidebar-group="get-started" open={guideGroups.some(group => group === activeGroup)}>
+              <summary>Get started</summary>
+              {guideGroups.map(group => (
+                <menu>
+                  {getNavigationTree(group.pages).map(page => (
+                    <SidebarNavItem page={page} currentPath={path} />
+                  ))}
+                </menu>
+              ))}
+            </details>
             <h4>Components</h4>
             {navigationGroups.filter(group => group.title).map(group => (
               <details data-sidebar-group={group.id} open={group === activeGroup}>
@@ -852,7 +856,7 @@ if (hasStructuredBreadcrumbs && title) {
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-2-brand);
-    margin: 24px 0 4px;
+    margin: 16px 0 4px;
   }
 
   .sidebar menu {
@@ -860,10 +864,6 @@ if (hasStructuredBreadcrumbs && title) {
     flex-direction: column;
     gap: 1px;
     margin-inline: -8px;
-  }
-
-  .sidebar menu + menu {
-    margin-block-start: 12px;
   }
 
   .sidebar [data-sidebar-group] > summary {
@@ -884,6 +884,10 @@ if (hasStructuredBreadcrumbs && title) {
   .sidebar [data-sidebar-group] > menu {
     margin-block: 1px 6px;
     padding-inline-start: 16px;
+  }
+
+  .sidebar [data-sidebar-group] > menu + menu {
+    margin-block-start: 8px;
   }
 
   .sidebar [data-sidebar-group="reference"] {

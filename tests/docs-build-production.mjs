@@ -229,7 +229,7 @@ for (const engine of engines) test(`${engine.name()}: stickers retain their requ
       assert.deepEqual(dimensions, { host: [174, 174], container: [174, 174] })
     }
     if (visit === 0) {
-      await page.locator('.sidebar a[href="/"]').click()
+      await (await revealSidebarLink(page, '/')).click()
       await page.waitForURL('https://anta.test/')
       await page.locator('.mobile-menu-toggle').click()
       await (await revealSidebarLink(page, '/stickers/')).click()
@@ -394,7 +394,14 @@ for (const engine of engines) {
     assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('tone'), null)
     await page.goto('https://anta.test/install/')
     assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 214)
+    const guides = page.locator('.sidebar details[data-sidebar-group="get-started"]')
+    await guides.locator('a[href="/install/"][aria-current="page"]').waitFor()
+    assert.deepEqual((await guides.locator('a').allTextContents()).map(label => label.trim()), [
+      'Overview', 'Comparison', 'Install and configure', 'Normalization',
+      'Theming', 'Colors', 'Accessibility', 'Credits',
+    ])
     await page.goto('https://anta.test/plot/scatter/')
+    assert.equal(await guides.getAttribute('open'), null)
     const dataGroup = page.locator('.sidebar details[data-sidebar-group="data"][open]')
     await dataGroup.locator('a[href="/plot/scatter/"][aria-current="page"]').waitFor()
     assert.equal(await dataGroup.locator('a[href="/plot/"]').getAttribute('data-active-parent'), '')
@@ -843,7 +850,8 @@ for (const engine of engines) {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/')
     const sidebar = page.locator('.sidebar')
-    assert.equal(await sidebar.locator('details[open]').count(), 0)
+    const guides = sidebar.locator('details[data-sidebar-group="get-started"]')
+    assert.deepEqual(await sidebar.locator('details[open] > summary').allTextContents(), ['Get started'])
     await sidebar.evaluate(element => { element.dataset.testPersist = 'true' })
     await page.getByRole('button', { name: 'Explore components' }).click()
     const actions = sidebar.locator('details[data-sidebar-group="actions"]')
@@ -860,9 +868,12 @@ for (const engine of engines) {
     await content.locator('summary').press('Enter')
     await actions.locator('summary').click()
     await button.waitFor({ state: 'hidden' })
+    await guides.locator('summary').click()
+    assert.equal(await guides.getAttribute('open'), null)
 
     await page.goBack()
     await page.waitForURL('https://anta.test/')
+    await guides.locator('a[href="/"][aria-current="page"]').waitFor()
     await page.goForward()
     await button.waitFor()
     assert.equal(await text.isVisible(), true)
