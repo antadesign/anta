@@ -198,6 +198,14 @@ hr:not(:where(a-tooltip *)),
   margin-block-end: -1px;
 }
 
+.code-tabs > a-tabpanel > .expressive-code:has(+ p) {
+  margin-block-end: 8px;
+}
+
+.code-tabs > a-tabpanel > .expressive-code + p {
+  margin-block-start: 0;
+}
+
 /* Proximity: a paragraph that introduces a <Preview> hugs it (caption-to-
    figure), so the prose groups with the example it describes rather than the
    block above — the symmetric complement to the Preview→code fusing below. */
