@@ -87,9 +87,10 @@ SVG files and the manifest.
    ```
 
    The generator fetches missing IDs and reuses the masks in the existing
-   generated stylesheet on later runs. Iconify requests happen during generation.
+   generated stylesheet on later runs. [Iconify](https://icon-sets.iconify.design/)
+   requests happen during generation.
    At runtime, the app loads the generated CSS. Check the icon set's license
-   when distributing its artwork. [Browse Iconify collections](https://icon-sets.iconify.design/)
+   when distributing its artwork.
 
 From your app directory, run one of these commands.
 
