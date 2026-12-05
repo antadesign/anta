@@ -72,6 +72,10 @@ across the SVG files and the manifest.
 From your app directory, run one of these commands. Use a version of Anta
 newer than 0.3.40 for the `anta-icons` command and `iconlist.json` support.
 
+  pnpm
+  npx
+  Node.js
+
 **pnpm** runs the command from the Anta package installed in your app.
 
 ```sh

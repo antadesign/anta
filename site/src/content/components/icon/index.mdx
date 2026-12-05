@@ -62,11 +62,24 @@ across the SVG files and the manifest.
 From your app directory, run one of these commands. Use a version of Anta
 newer than 0.3.40 for the `anta-icons` command and `iconlist.json` support.
 
+<div>
+<a-tabs role="tablist" aria-label="Generator commands" default-state="pnpm" priority="secondary">
+  <a-tab id="icon-command-pnpm" role="tab" value="pnpm" aria-controls="icon-command-panel-pnpm" tabindex="0"><a-tab-label>pnpm</a-tab-label></a-tab>
+  <a-tab id="icon-command-npx" role="tab" value="npx" aria-controls="icon-command-panel-npx" tabindex="-1"><a-tab-label>npx</a-tab-label></a-tab>
+  <a-tab id="icon-command-node" role="tab" value="node" aria-controls="icon-command-panel-node" tabindex="-1"><a-tab-label>Node.js</a-tab-label></a-tab>
+</a-tabs>
+
+<a-tabpanel id="icon-command-panel-pnpm" role="tabpanel" value="pnpm" aria-labelledby="icon-command-pnpm" tabindex="0">
+
 **pnpm** runs the command from the Anta package installed in your app.
 
 ```sh
 pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
 ```
+
+</a-tabpanel>
+
+<a-tabpanel id="icon-command-panel-npx" role="tabpanel" value="npx" aria-labelledby="icon-command-npx" tabindex="0">
 
 **npx** uses the installed package or fetches it into npm’s cache when it
 is missing.
@@ -75,12 +88,20 @@ is missing.
 npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
 ```
 
+</a-tabpanel>
+
+<a-tabpanel id="icon-command-panel-node" role="tabpanel" value="node" aria-labelledby="icon-command-node" tabindex="0">
+
 **Node.js** can run the script directly when Anta is installed in
 `node_modules`.
 
 ```sh
 node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
 ```
+
+</a-tabpanel>
+
+</div>
 
 Each command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
