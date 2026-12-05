@@ -86,12 +86,6 @@ SVG files and the manifest.
    }
    ```
 
-   The generator fetches missing IDs and reuses the masks in the existing
-   generated stylesheet on later runs. [Iconify](https://icon-sets.iconify.design/)
-   requests happen during generation.
-   At runtime, the app loads the generated CSS. Check the icon set's license
-   when distributing its artwork.
-
 Use one of these options to run the generator from your app directory.
 
   pnpm
@@ -145,6 +139,12 @@ await generate({
 ```
 
 Import `generate` from the installed Anta package in a Node.js script.
+
+The generator fetches missing IDs and reuses the masks in the existing
+generated stylesheet on later runs. [Iconify](https://icon-sets.iconify.design/)
+requests happen during generation.
+At runtime, the app loads the generated CSS. Check the icon set's license
+when distributing its artwork.
 
 ### Load the generated files
 
