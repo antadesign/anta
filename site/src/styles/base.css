@@ -191,6 +191,10 @@ details:not([data-anta])[open] > summary:not(.summary)::before {
 hr:not(:where(a-tooltip *)),
 .expressive-code { margin: 0 0 1.5em; }
 
+.code-tabs {
+  margin-block-end: 1.5em;
+}
+
 .code-tabs > a-tabs {
   position: relative;
   z-index: 1;
