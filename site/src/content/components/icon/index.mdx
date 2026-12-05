@@ -16,7 +16,7 @@ import { Button, Icon } from '@antadesign/anta'
 # Icon
 
 Anta provides the icons its components use and lets you add or replace shapes
-in your app. The [icon generator](#run-the-generator) takes SVG files or
+in your app. The [icon generator](#adding-and-replacing-icons) takes SVG files or
 [Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
 in CSS as masks.
 
@@ -57,11 +57,9 @@ an `iconlist.json` manifest, or both in that folder. Both sources produce
 the same CSS and TypeScript files. Choose a distinct shape name for each entry
 across the SVG files and the manifest.
 
-### Run the generator
-
 From your app directory, run one of these commands.
 
-<div class="code-tabs">
+<div class="code-tabs" id="run-the-generator">
 <a-tabs role="tablist" aria-label="Generator commands" default-state="pnpm" priority="tertiary">
   <a-tab id="icon-command-pnpm" role="tab" value="pnpm" aria-controls="icon-command-panel-pnpm" tabindex="0"><a-tab-label>pnpm</a-tab-label></a-tab>
   <a-tab id="icon-command-npx" role="tab" value="npx" aria-controls="icon-command-panel-npx" tabindex="-1"><a-tab-label>npx</a-tab-label></a-tab>

@@ -1,7 +1,7 @@
 # Icon
 
 Anta provides the icons its components use and lets you add or replace shapes
-in your app. The [icon generator](#run-the-generator) takes SVG files or
+in your app. The [icon generator](#adding-and-replacing-icons) takes SVG files or
 [Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
 in CSS as masks.
 
@@ -66,8 +66,6 @@ Pick an input folder, such as `./svgs`. You can put local SVGs,
 an `iconlist.json` manifest, or both in that folder. Both sources produce
 the same CSS and TypeScript files. Choose a distinct shape name for each entry
 across the SVG files and the manifest.
-
-### Run the generator
 
 From your app directory, run one of these commands.
 
