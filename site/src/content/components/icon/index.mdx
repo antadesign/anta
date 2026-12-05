@@ -20,6 +20,9 @@ in your app. The [icon generator](#run-the-generator) takes SVG files or
 [Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
 in CSS as masks.
 
+In most cases, pass the shape name to a component’s `icon` prop. Use `<Icon>`
+when you need a standalone icon.
+
 <Preview gap="16px">
   <Button icon="download" label="Download" />
   <Icon shape="warning-triangle" label="Warning" />
@@ -35,9 +38,6 @@ label beside text that already conveys the meaning. For an icon-only button,
 give the button itself an accessible name.
 
 ## Choose a shape or inline SVG
-
-Pass a named shape to a component's `icon` prop or use `shape` on a
-standalone `<Icon>`.
 
 Anta prefers named shapes for controls and status indicators. Anta stores
 the SVG artwork in a stylesheet and uses it as a CSS mask. Each instance
