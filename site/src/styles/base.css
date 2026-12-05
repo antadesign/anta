@@ -191,6 +191,31 @@ details:not([data-anta])[open] > summary:not(.summary)::before {
 hr:not(:where(a-tooltip *)),
 .expressive-code { margin: 0 0 1.5em; }
 
+.code-tabs {
+  margin-block-end: 1.5em;
+}
+
+.code-tabs > a-tabs {
+  position: relative;
+  z-index: 1;
+  margin-inline-start: 8px;
+  margin-block-end: -1px;
+}
+
+.code-tabs > a-tabpanel > .expressive-code:has(+ p) {
+  margin-block-end: 8px;
+}
+
+.code-tabs > a-tabpanel > p {
+  color: var(--text-3);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.code-tabs > a-tabpanel > .expressive-code + p {
+  margin-block-start: 0;
+}
+
 /* Proximity: a paragraph that introduces a <Preview> hugs it (caption-to-
    figure), so the prose groups with the example it describes rather than the
    block above — the symmetric complement to the Preview→code fusing below. */

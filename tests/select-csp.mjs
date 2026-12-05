@@ -26,7 +26,7 @@ const fixture = `
   // App-authored tooltips keep SSR text independent of the platform isolate hint.
   const options=[{value:1,label:'Alpha',hint:'Design',team:'Studio',tooltip:''}, {label:'People',options:[{value:false,label:'Beta',hint:'Engineering',tooltip:''}, {label:'More',submenu:[{value:'gamma',label:'Gamma',tooltip:''}, {value:'locked',label:'Locked',disabled:true}]}]}];
   const app=({customIndicator=false,...props}={})=>h(Select, {id:'trigger',label:h('strong',null,'Team'),hint:h('em',null,'Choose teams'),leading:'Team:',status:'critical',selection:'multiple',defaultValue:[1],options,filter:true,clearable:true,
-    renderIndicator:customIndicator?state=>h(Icon,{shape:state.selected?'check':'minus'}):undefined,
+  renderIndicator:customIndicator?state=>h(Icon,{shape:state.selected?'check':'x'}):undefined,
     renderOption:customIndicator?undefined:(option,state)=>h('span',{'data-option':String(option.value),'data-selected':String(state.selected)},option.label,option.team?h('small',null,' '+option.team):null),...props});
   const facetOptions=[...options,{value:0,label:'Zero',tooltip:''}];
   // Lowercase onclick requests a native listener on React custom tags.
@@ -87,7 +87,7 @@ before(async () => {
         window.customSelection=state.value;
         return h(Input,{key:'legacy',id:'trigger',button:true,label:'Custom team',defaultValue:'Choose a team','aria-haspopup':'dialog','aria-expanded':String(state.open)});
       }});
-      window.customIndicator=()=>updateSelect({renderIndicator:state=>h(Icon,{shape:state.selected?'check':'minus'})});
+      window.customIndicator=()=>updateSelect({renderIndicator:state=>h(Icon,{shape:state.selected?'check':'x'})});
       window.renderHooks=()=>{customIndicator();updateSelect({renderSummary:selected=>selected.map(o=>o.label).join(' / '),renderEmpty:({query})=>h('span',{'data-empty':''},'No '+query)})};
       window.faceted=()=>{configure(h,React.Fragment,React);commit(h(SelectFaceted,{label:'Filters',searchable:true,defaultValue:{owner:[false]},onValueChange:(value,attrs)=>reports.push({value,attrs}),facets:['owner','assignee'].map(key=>({key,label:key,kind:'multiple',filter:true,options,renderOption:(option,state)=>h('span',{'data-facet':key,'data-option':String(option.value),'data-selected':String(state.selected)},option.label)}))}))};
       window.textFacet=()=>{configure(h,React.Fragment,React);commit(h(SelectFaceted,{label:'Filters',onValueChange:(value,attrs)=>reports.push({value,attrs}),facets:[{key:'title',label:'Title',kind:'text'}]}))};
@@ -410,7 +410,7 @@ for (const engine of engines) for (const mode of ['granular', 'bundle']) {
       await row.focus();await page.keyboard.press('Enter')
       await page.waitForFunction(()=>reports.length===2)
       assert.deepEqual(await page.evaluate(()=>reports[1].value),[1])
-      await indicator.locator('a-icon[shape="minus"]').waitFor()
+      await indicator.locator('a-icon[shape="x"]').waitFor()
       assert.equal(await menu(page).locator('[data-indicator][style]').count(),0)
       assert.deepEqual(await page.evaluate(()=>recoverableErrors),[])
     })

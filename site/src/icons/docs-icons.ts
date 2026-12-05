@@ -3,8 +3,13 @@
 import type { IconShapes } from '@antadesign/anta'
 
 export const ICON_SHAPES = [
+  'arrow-right',
+  'asterisk',
   'banner',
   'book-a',
+  'book-open',
+  'braces',
+  'bug',
   'card',
   'chart-area',
   'chart-column-big',
@@ -13,38 +18,124 @@ export const ICON_SHAPES = [
   'chart-pie',
   'chart-scatter',
   'chart-spline',
+  'chat',
   'chevrons-right',
   'chevrons-up-down-square',
+  'circle-dot',
   'circle-pause',
   'circle-play',
+  'circle-user',
   'clipboard-paste',
+  'cloud-upload',
+  'cube',
   'dialog',
+  'dollar-sign',
+  'dots-vertical',
+  'edit',
+  'external-link',
+  'file',
+  'folder-close',
+  'folder-open',
   'footprints',
   'github-logo',
   'grid-lines-offset',
+  'hat-glasses',
+  'heart-handshake',
+  'heart',
+  'history',
+  'home',
+  'hourglass',
   'inspection-panel',
   'layout-freeform',
+  'link',
+  'list-collapse',
   'loader-docs',
+  'menu',
+  'minus',
+  'moon',
   'octagon-pause',
+  'plus',
+  'pointer',
+  'refresh-ccw-dot',
+  'refresh',
+  'rotate-ccw',
+  'scroll-text',
   'search-slash',
+  'send',
   'settings-2',
+  'settings',
+  'share',
+  'sparkles',
+  'square-check-big',
   'square-chevron-down',
   'square-chevron-right',
   'square-dashed',
+  'square-menu',
   'sticker',
+  'sun-moon',
+  'sun',
+  'swatch-book',
   'tabs',
+  'tag',
+  'text-cursor-input',
+  'text-initial',
   'theme',
   'toaster',
+  'toggle-right',
+  'trash',
   'vector-square',
+  'workflow',
 ] as const
 
 export const ICON_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
+  'swatch-book': ['palette', 'color', 'swatch', 'paint', 'design'],
+  'hat-glasses': ['accessibility', 'vision', 'disguise', 'person'],
+  'heart-handshake': ['credits', 'thanks', 'agreement', 'deal', 'partnership'],
+  'heart': ['like', 'favorite', 'love', 'wishlist'],
+  'hourglass': ['progress', 'time', 'wait', 'loading', 'timer'],
+  'text-initial': ['text', 'typography', 'letter', 'a'],
+  'chevrons-right': ['skip', 'fast forward'],
+  'arrow-right': ['forward', 'next'],
+  'external-link': ['open', 'link', 'share', 'outbound'],
+  'dollar-sign': ['currency', 'money', 'payment'],
+  'circle-user': ['avatar', 'person', 'account', 'contact', 'profile'],
+  'plus': ['add', 'new', 'create'],
+  'minus': ['remove', 'subtract'],
+  'sun-moon': ['system theme', 'color scheme'],
+  'menu': ['hamburger', 'list', 'more'],
+  'dots-vertical': ['more', 'kebab', 'options'],
+  'trash': ['delete', 'remove', 'bin'],
+  'edit': ['pencil', 'modify', 'rename'],
+  'send': ['submit', 'share', 'deliver'],
+  'refresh': ['reload', 'sync', 'update'],
+  'bug': ['defect', 'issue', 'error'],
+  'asterisk': ['star', 'wildcard'],
+  'braces': ['code', 'brackets', 'json'],
+  'folder-open': ['directory', 'browse'],
+  'folder-close': ['directory'],
+  'file': ['document', 'page'],
+  'toggle-right': ['toggle', 'switch', 'on', 'off', 'boolean'],
+  'history': ['log', 'past'],
+  'chat': ['message', 'comment', 'discuss'],
+  'book-open': ['read', 'docs', 'documentation'],
+  'sparkles': ['ai', 'magic', 'generate'],
+  'cube': ['box', 'package'],
+  'scroll-text': ['log', 'output', 'console'],
+  'workflow': ['pipeline', 'process', 'flow'],
+  'cloud-upload': ['save', 'sync', 'upload', 'send', 'export'],
+  'link': ['url', 'href', 'anchor'],
+  'tag': ['label', 'badge', 'chip'],
 }
 
 declare module '@antadesign/anta' {
   interface IconShapes {
+    'arrow-right': true
+    'asterisk': true
     'banner': true
     'book-a': true
+    'book-open': true
+    'braces': true
+    'bug': true
     'card': true
     'chart-area': true
     'chart-column-big': true
@@ -53,29 +144,73 @@ declare module '@antadesign/anta' {
     'chart-pie': true
     'chart-scatter': true
     'chart-spline': true
+    'chat': true
     'chevrons-right': true
     'chevrons-up-down-square': true
+    'circle-dot': true
     'circle-pause': true
     'circle-play': true
+    'circle-user': true
     'clipboard-paste': true
+    'cloud-upload': true
+    'cube': true
     'dialog': true
+    'dollar-sign': true
+    'dots-vertical': true
+    'edit': true
+    'external-link': true
+    'file': true
+    'folder-close': true
+    'folder-open': true
     'footprints': true
     'github-logo': true
     'grid-lines-offset': true
+    'hat-glasses': true
+    'heart-handshake': true
+    'heart': true
+    'history': true
+    'home': true
+    'hourglass': true
     'inspection-panel': true
     'layout-freeform': true
+    'link': true
+    'list-collapse': true
     'loader-docs': true
+    'menu': true
+    'minus': true
+    'moon': true
     'octagon-pause': true
+    'plus': true
+    'pointer': true
+    'refresh-ccw-dot': true
+    'refresh': true
+    'rotate-ccw': true
+    'scroll-text': true
     'search-slash': true
+    'send': true
     'settings-2': true
+    'settings': true
+    'share': true
+    'sparkles': true
+    'square-check-big': true
     'square-chevron-down': true
     'square-chevron-right': true
     'square-dashed': true
+    'square-menu': true
     'sticker': true
+    'sun-moon': true
+    'sun': true
+    'swatch-book': true
     'tabs': true
+    'tag': true
+    'text-cursor-input': true
+    'text-initial': true
     'theme': true
     'toaster': true
+    'toggle-right': true
+    'trash': true
     'vector-square': true
+    'workflow': true
   }
 }
 

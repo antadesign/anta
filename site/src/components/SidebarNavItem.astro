@@ -16,14 +16,18 @@ const { page, currentPath } = Astro.props
 const normalizePath = (path: string) => path.replace(/\/+$/, '') || '/'
 const isActive = (item: NavigationItem): boolean =>
   normalizePath(item.path) === currentPath || item.children.some(isActive)
-const current = normalizePath(page.path) === currentPath
+const itemPath = normalizePath(page.path)
+const current = itemPath === currentPath
 const active = isActive(page)
 const hasChildren = page.children.length > 0
+const iconKey = itemPath === '/' ? 'overview'
+  : itemPath === '/install' ? 'install-and-configure'
+  : itemPath.slice(1).replaceAll('/', '-')
 ---
 
 <li data-nav-branch={hasChildren ? '' : undefined}>
   <a href={page.path} aria-current={current ? 'page' : undefined} data-active-parent={active && !current ? '' : undefined}>
-    <Icon shape={page.nav.icon} size={18} />{page.label}
+    <Icon shape={page.nav.icon} size={18} data-docs-icon={iconKey} />{page.label}
   </a>
   {hasChildren && (
     <ul class="nav-children" aria-label={`${page.label} documentation`} hidden={!active}>

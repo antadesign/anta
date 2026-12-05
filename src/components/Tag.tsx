@@ -46,7 +46,7 @@ export interface TagProps extends BaseProps {
  * @example Basic usage
  * ```tsx
  * <Tag tone="success" label="Passed" />
- * <Tag tone="info" icon="hourglass" label="Build" value="2m 14s" />
+ * <Tag tone="info" icon="clock" label="Build" value="2m 14s" />
  * <Tag size="small" allcaps label="Running" />
  * ```
  */
