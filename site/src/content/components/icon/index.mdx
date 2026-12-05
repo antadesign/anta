@@ -100,11 +100,10 @@ solid square.
 
 ## Adding your own icons
 
-Anta ships a generator script at `dist/generate-icons.mjs`. Drop your
-SVGs in a folder, point the script at it, and it emits a CSS file plus
-a TypeScript declaration that augments Anta's `IconShapes` interface —
-your shapes become valid `<Icon shape="…" />` values automatically,
-with autocomplete.
+Anta ships a generator script at `dist/generate-icons.mjs`. Point it at a
+folder containing SVGs, `iconlist.json`, or both. The script emits CSS and a
+TypeScript file that augments Anta's `IconShapes` interface so your shapes
+appear in autocomplete.
 
 ```sh
 node ./node_modules/@antadesign/anta/dist/generate-icons.mjs \
@@ -113,18 +112,35 @@ node ./node_modules/@antadesign/anta/dist/generate-icons.mjs \
   --name my-icons
 ```
 
-`--input` and `--output` are arbitrary paths in your project — pick
-whatever fits your layout. The example above writes
-`./src/icons/my-icons.css` and `./src/icons/my-icons.d.ts`. Import
-the CSS once at runtime; the `.d.ts` only needs to be in your
-TypeScript include path (the same `tsconfig.json` `include` that
-already covers your other source files), nothing else.
+Choose `--input` and `--output` folders in your project. The example writes
+`./src/icons/my-icons.css` and `./src/icons/my-icons.ts`. Import the CSS once
+and keep the TypeScript file within your `tsconfig.json` include paths.
 
 ```ts
 import './icons/my-icons.css'   // runtime: registers shape rules on <a-icon>
 ```
 
 You can now use `<Icon shape="my-shape" />` with full type safety.
+
+### Fetch icons from Iconify
+
+Add `iconlist.json` to the `--input` folder. Each key is a shape name you can
+use in Anta, and each value is an Iconify ID in `collection:icon-name` form.
+
+```json
+{
+  "export-report": "lucide:download"
+}
+```
+
+Run the same generator command, then use `<Icon shape="export-report" />` or
+pass `icon="export-report"` to a component. Give each entry a distinct name
+across the manifest and the local SVG files.
+
+The generator fetches Iconify SVGs when their IDs are missing from the existing
+generated stylesheet. Commit the generated files to use them offline from a
+fresh checkout. Refer to each icon set's license when distributing its artwork.
+[Browse Iconify collections](https://icon-sets.iconify.design/)
 
 ### SVG conventions
 

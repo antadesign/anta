@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { generate } from '../scripts/generate-icons.mjs'
+
+const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect width="8" height="8"/></svg>'
+
+test('icon generation fetches each missing source ID and reuses it across runs and aliases', async t => {
+  const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
+  t.after(() => rm(input, { recursive: true, force: true }))
+  const options = { input, output: join(input, 'generated') }
+  const manifest = entries => writeFile(join(input, 'iconlist.json'), JSON.stringify(entries))
+  const fetchSvg = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(svg)))
+  const requested = () => fetchSvg.mock.calls.map(call => call.arguments[0])
+
+  await manifest({ export: 'lucide:file-down', save: 'lucide:file-down' })
+  const { shapes, cssPath, tsPath } = await generate(options)
+  assert.deepEqual(shapes, ['export', 'save'])
+  assert.deepEqual(requested(), ['https://api.iconify.design/lucide/file-down.svg'])
+  const css = await readFile(cssPath, 'utf8')
+  assert.match(css, /a-icon\[shape="export"\]/)
+  assert.doesNotMatch(css, /(?:width|height)='24'/)
+  assert.match(css, /viewBox='0 0 24 24'/)
+  assert.match(css, /width='8' height='8'/)
+  assert.match(await readFile(tsPath, 'utf8'), /'export': true/)
+
+  await generate(options)
+  assert.deepEqual(requested(), ['https://api.iconify.design/lucide/file-down.svg'])
+  assert.equal(await readFile(cssPath, 'utf8'), css)
+
+  await writeFile(join(input, 'local.svg'), svg)
+  await manifest({ download: 'lucide:file-down', more: 'lucide:download' })
+  assert.deepEqual((await generate(options)).shapes, ['download', 'local', 'more'])
+  assert.deepEqual(requested(), [
+    'https://api.iconify.design/lucide/file-down.svg',
+    'https://api.iconify.design/lucide/download.svg',
+  ])
+  assert.doesNotMatch(await readFile(cssPath, 'utf8'), /a-icon\[shape="(?:export|save)"\]/)
+  assert.doesNotMatch(await readFile(tsPath, 'utf8'), /'(?:export|save)': true/)
+})
+
+test('unresolved or duplicate entries leave the previous stylesheet and types usable', async t => {
+  const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
+  t.after(() => rm(input, { recursive: true, force: true }))
+  const options = { input, output: join(input, 'generated') }
+  const manifest = entries => writeFile(join(input, 'iconlist.json'), JSON.stringify(entries))
+  const fetchSvg = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(null, { status: 404 })))
+
+  await writeFile(join(input, 'local.svg'), svg)
+  const { cssPath, tsPath } = await generate(options)
+  const outputs = () => Promise.all([readFile(cssPath, 'utf8'), readFile(tsPath, 'utf8')])
+  const previous = await outputs()
+  assert.equal(fetchSvg.mock.callCount(), 0)
+
+  await manifest({ missing: 'lucide:missing' })
+  await assert.rejects(generate(options), /lucide:missing.*HTTP 404/)
+  assert.deepEqual(await outputs(), previous)
+
+  await manifest({ local: 'lucide:file-down' })
+  await assert.rejects(generate(options), /defined in both iconlist\.json and local\.svg/)
+  assert.equal(fetchSvg.mock.callCount(), 1)
+  assert.deepEqual(await outputs(), previous)
+})

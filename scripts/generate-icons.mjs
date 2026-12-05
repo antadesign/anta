@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * generate-icons.mjs — read a folder of SVGs, emit a CSS file with one
- * `a-icon[shape="…"]` rule per icon and a `.d.ts` file that augments
- * Anta's `IconShapes` interface so the new shapes flow into `IconShape`.
+ * generate-icons.mjs — read SVGs and an optional iconlist.json from a folder.
+ * Emit one `a-icon[shape="…"]` CSS rule per icon and a TypeScript file
+ * that augments Anta's `IconShapes` interface.
  *
  * Run from CLI:
  *   node scripts/generate-icons.mjs --input <svg-folder> --output <out-folder> --name <basename>
  *
  * Or import programmatically:
  *   import { generate } from '@antadesign/anta/generate-icons.mjs'
- *   await generate({ input, output, name, builtInShapes })
+ *   await generate({ input, output, name })
  *
  * Defaults:
  *   --name = "a-icon.shapes"
@@ -45,19 +45,76 @@ function stripDimensions(svg) {
   )
 }
 
+function readIconlist(input) {
+  const file = path.join(input, 'iconlist.json')
+  if (!fs.existsSync(file)) return new Map()
+
+  let entries
+  try {
+    entries = JSON.parse(fs.readFileSync(file, 'utf8'))
+  } catch (error) {
+    throw new Error(`generate-icons: could not read ${file}: ${error.message}`, { cause: error })
+  }
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
+    throw new Error(`generate-icons: ${file} must map shape names to Iconify IDs`)
+  }
+  for (const [shape, id] of Object.entries(entries)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(shape)) {
+      throw new Error(`generate-icons: invalid shape name "${shape}" in ${file}`)
+    }
+    if (typeof id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) {
+      throw new Error(`generate-icons: "${shape}" in ${file} must use an Iconify ID such as "lucide:download"`)
+    }
+  }
+  return new Map(Object.entries(entries))
+}
+
+async function fetchIconifySvg(id) {
+  const [collection, icon] = id.split(':')
+  console.log(`generate-icons: fetching ${id} from Iconify`)
+  try {
+    const response = await fetch(`https://api.iconify.design/${collection}/${icon}.svg`, {
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const svg = (await response.text()).trim()
+    if (!/^<svg[\s>][\s\S]*<\/svg>$/.test(svg)) throw new Error('expected an SVG response')
+    return svg
+  } catch (error) {
+    throw new Error(`generate-icons: could not fetch Iconify icon "${id}": ${error.message}`, { cause: error })
+  }
+}
+
 export async function generate({ input, output = '.', name = 'a-icon.shapes', internal = false } = {}) {
   if (!input) throw new Error('generate-icons: --input is required')
   const inDir = path.resolve(input)
   const outDir = path.resolve(output)
   if (!fs.existsSync(inDir)) throw new Error(`generate-icons: input folder not found: ${inDir}`)
-  fs.mkdirSync(outDir, { recursive: true })
 
-  const files = fs.readdirSync(inDir).filter((f) => f.endsWith('.svg')).sort()
-  if (files.length === 0) {
-    console.warn(`generate-icons: no .svg files in ${inDir}`)
+  const files = new Set(fs.readdirSync(inDir).filter(file => file.endsWith('.svg')))
+  const iconlist = readIconlist(inDir)
+  for (const shape of iconlist.keys()) {
+    const file = `${shape}.svg`
+    if (files.has(file)) {
+      throw new Error(`generate-icons: "${shape}" is defined in both iconlist.json and ${file}`)
+    }
+    files.add(file)
   }
-
+  const orderedFiles = [...files].sort()
+  if (orderedFiles.length === 0) console.warn(`generate-icons: no .svg files or iconlist.json entries in ${inDir}`)
   const shapes = []
+
+  const cssPath = path.join(outDir, `${name}.css`)
+  const tsPath = path.join(outDir, `${name}.ts`)
+  const previousCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : ''
+  const previousTs = fs.existsSync(tsPath) ? fs.readFileSync(tsPath, 'utf8') : ''
+  // The generated stylesheet records each remote source beside its mask. Reuse
+  // the mask by source ID, so renaming an alias needs no download.
+  const iconifyMasks = new Map(Array.from(previousCss.matchAll(
+    /^    --icon: url\("data:image\/svg\+xml,([^"\r\n]+)"\); \/\* Iconify: ([a-z0-9-]+:[a-z0-9-]+) \*\/\r?$/gm,
+  ), ([, encoded, id]) => [id, encoded]))
+
   // Anta's per-element CSS lives in `@layer anta.components`. Consumer-generated
   // icon sets default to the same so they sort alongside Anta's
   // built-ins; consumers who want their icons unlayered can post-
@@ -77,17 +134,28 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
   const builtInSet = internal ? new Set() : new Set(DEFAULT_BUILT_IN)
   const collisions = []
 
-  for (const file of files) {
+  for (const file of orderedFiles) {
     const shape = path.parse(file).name
     if (shapes.includes(shape)) {
       console.warn(`generate-icons: duplicate shape name "${shape}" — skipping`)
       continue
     }
     if (builtInSet.has(shape)) collisions.push(shape)
-    const raw = fs.readFileSync(path.join(inDir, file), 'utf8')
-    const encoded = encodeSvg(stripDimensions(raw)).trim()
+    const id = iconlist.get(shape)
+    let encoded
+    if (id) {
+      encoded = iconifyMasks.get(id)
+      if (!encoded) {
+        encoded = encodeSvg(stripDimensions(await fetchIconifySvg(id)))
+        iconifyMasks.set(id, encoded)
+      }
+    } else {
+      const raw = fs.readFileSync(path.join(inDir, file), 'utf8')
+      encoded = encodeSvg(stripDimensions(raw)).trim()
+    }
+    const source = id ? ` /* Iconify: ${id} */` : ''
     cssLines.push(`  a-icon[shape="${shape}"] {`)
-    cssLines.push(`    --icon: url("data:image/svg+xml,${encoded}");`)
+    cssLines.push(`    --icon: url("data:image/svg+xml,${encoded}");${source}`)
     cssLines.push('  }')
     cssLines.push('')
     shapes.push(shape)
@@ -127,11 +195,7 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
   }
 
   // Close the `@layer anta.components {` block opened at the top of cssLines.
-  cssLines.push('}')
-
-  const cssPath = path.join(outDir, `${name}.css`)
-  const tsPath = path.join(outDir, `${name}.ts`)
-  fs.writeFileSync(cssPath, cssLines.join('\n'))
+  cssLines.push('}', '')
 
   const synonymsEntries = Object.entries(synonyms)
   const tsLines = [
@@ -158,9 +222,13 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
     'export type IconShape = keyof IconShapes',
     '',
   ]
-  fs.writeFileSync(tsPath, tsLines.join('\n'))
+  const css = cssLines.join('\n')
+  const ts = tsLines.join('\n')
+  fs.mkdirSync(outDir, { recursive: true })
+  if (css !== previousCss) fs.writeFileSync(cssPath, css)
+  if (ts !== previousTs) fs.writeFileSync(tsPath, ts)
 
-  console.log(`generate-icons: wrote ${shapes.length} shape${shapes.length === 1 ? '' : 's'} to ${cssPath} and ${tsPath}`)
+  console.log(`generate-icons: ${shapes.length} shape${shapes.length === 1 ? '' : 's'} in ${cssPath} and ${tsPath}`)
   return { shapes, cssPath, tsPath }
 }
 
