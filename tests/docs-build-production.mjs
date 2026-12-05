@@ -140,6 +140,8 @@ for (const engine of engines) test(`${engine.name()}: color mode menu saves manu
   }
 
   await page.goto('https://anta.test/install/')
+  const buttonNavIcon = page.locator('.sidebar a[href="/button/"] a-icon[shape="pointer"]')
+  assert.match(await buttonNavIcon.evaluate(node => getComputedStyle(node).maskImage), /^url\(/)
   await expectTheme('System', 'sun-moon', true)
   await page.emulateMedia({ colorScheme: 'light' })
   await expectTheme('System', 'sun-moon', false)

@@ -55,6 +55,7 @@ export const ICON_SHAPES = [
   'moon',
   'octagon-pause',
   'plus',
+  'pointer',
   'refresh-ccw-dot',
   'refresh',
   'rotate-ccw',
@@ -181,6 +182,7 @@ declare module '@antadesign/anta' {
     'moon': true
     'octagon-pause': true
     'plus': true
+    'pointer': true
     'refresh-ccw-dot': true
     'refresh': true
     'rotate-ccw': true
