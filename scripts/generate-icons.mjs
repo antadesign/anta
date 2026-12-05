@@ -19,16 +19,16 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { pathToFileURL } from 'node:url'
 
-// SVGs whose names match these get a "collision" warning so consumers
-// know they're shadowing a built-in. Anta passes its own list when
-// generating its own shapes; for consumers, we include the canonical
-// built-in names so generating a same-named shape is flagged.
-const DEFAULT_BUILT_IN = [
-  'chevron-down', 'chevron-up', 'chevron-left', 'chevron-right',
-  'check', 'x', 'info', 'warning-triangle', 'plus', 'minus', 'menu', 'copy',
-]
+async function builtInShapes() {
+  const catalog = [
+    new URL('./elements/a-icon.shapes.js', import.meta.url),
+    new URL('../src/elements/a-icon.shapes.ts', import.meta.url),
+  ].find(file => fs.existsSync(file))
+  const shapes = catalog ? (await import(catalog.href)).ICON_SHAPES : []
+  return new Set(['loader', ...shapes])
+}
 
 function encodeSvg(svg) {
   return svg
@@ -131,7 +131,7 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
   // Built-in collision detection is for consumer runs only. Anta's own
   // build passes --internal so it doesn't warn about every one of its
   // own shapes "colliding" with itself.
-  const builtInSet = internal ? new Set() : new Set(DEFAULT_BUILT_IN)
+  const builtInSet = internal ? new Set() : await builtInShapes()
   const collisions = []
 
   for (const file of orderedFiles) {
@@ -250,9 +250,8 @@ function parseArgs(argv) {
   return out
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}` ||
-               import.meta.url === fileURLToPath(import.meta.url + '')
-if (isMain || process.argv[1]?.endsWith('generate-icons.mjs')) {
+const invokedFile = process.argv[1]
+if (invokedFile && fs.existsSync(invokedFile) && pathToFileURL(fs.realpathSync(invokedFile)).href === import.meta.url) {
   const args = parseArgs(process.argv.slice(2))
   generate({
     input: args.input,

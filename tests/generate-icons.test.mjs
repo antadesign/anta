@@ -15,30 +15,30 @@ test('icon generation fetches each missing source ID and reuses it across runs a
   const fetchSvg = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response(svg)))
   const requested = () => fetchSvg.mock.calls.map(call => call.arguments[0])
 
-  await manifest({ export: 'lucide:file-down', save: 'lucide:file-down' })
+  await manifest({ 'file-down': 'lucide:file-down', save: 'lucide:file-down' })
   const { shapes, cssPath, tsPath } = await generate(options)
-  assert.deepEqual(shapes, ['export', 'save'])
+  assert.deepEqual(shapes, ['file-down', 'save'])
   assert.deepEqual(requested(), ['https://api.iconify.design/lucide/file-down.svg'])
   const css = await readFile(cssPath, 'utf8')
-  assert.match(css, /a-icon\[shape="export"\]/)
+  assert.match(css, /a-icon\[shape="file-down"\]/)
   assert.doesNotMatch(css, /(?:width|height)='24'/)
   assert.match(css, /viewBox='0 0 24 24'/)
   assert.match(css, /width='8' height='8'/)
-  assert.match(await readFile(tsPath, 'utf8'), /'export': true/)
+  assert.match(await readFile(tsPath, 'utf8'), /'file-down': true/)
 
   await generate(options)
   assert.deepEqual(requested(), ['https://api.iconify.design/lucide/file-down.svg'])
   assert.equal(await readFile(cssPath, 'utf8'), css)
 
   await writeFile(join(input, 'local.svg'), svg)
-  await manifest({ download: 'lucide:file-down', more: 'lucide:download' })
-  assert.deepEqual((await generate(options)).shapes, ['download', 'local', 'more'])
+  await manifest({ 'download-report': 'lucide:file-down', 'export-file': 'lucide:download' })
+  assert.deepEqual((await generate(options)).shapes, ['download-report', 'export-file', 'local'])
   assert.deepEqual(requested(), [
     'https://api.iconify.design/lucide/file-down.svg',
     'https://api.iconify.design/lucide/download.svg',
   ])
-  assert.doesNotMatch(await readFile(cssPath, 'utf8'), /a-icon\[shape="(?:export|save)"\]/)
-  assert.doesNotMatch(await readFile(tsPath, 'utf8'), /'(?:export|save)': true/)
+  assert.doesNotMatch(await readFile(cssPath, 'utf8'), /a-icon\[shape="(?:file-down|save)"\]/)
+  assert.doesNotMatch(await readFile(tsPath, 'utf8'), /'(?:file-down|save)': true/)
 })
 
 test('unresolved or duplicate entries leave the previous stylesheet and types usable', async t => {

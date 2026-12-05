@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
+    "icons": "node ../scripts/generate-icons.mjs --input src/icons/svgs --output src/icons --name docs-icons",
     "docs:api": "node scripts/prepare.mjs api",
     "docs:reference": "node scripts/prepare.mjs reference",
     "docs:pages": "node scripts/gen-pages.mjs",

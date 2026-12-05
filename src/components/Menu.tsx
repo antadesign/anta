@@ -107,9 +107,9 @@ type StateChangeEvent =
  * ```tsx
  * <a-button>Actions</a-button>
  * <Menu>
- *   <MenuItem icon="edit" label="Edit" kbd="⌘E" onSelect={onEdit} />
+ *   <MenuItem label="Edit" kbd="⌘E" onSelect={onEdit} />
  *   <MenuSeparator />
- *   <MenuItem tone="critical" icon="trash" label="Delete" onSelect={onDelete} />
+ *   <MenuItem tone="critical" label="Delete" onSelect={onDelete} />
  * </Menu>
  * ```
  */

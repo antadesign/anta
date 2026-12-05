@@ -50,7 +50,7 @@ async function rebuild(changes) {
     packages.length > 0
       ? `[dev-watch] ${packages.join(', ')} changed: rebuilding those packages and docs`
       : changes.has('docs')
-        ? '[dev-watch] CHANGELOG.md changed: rebuilding docs'
+        ? '[dev-watch] Documentation changed: rebuilding docs'
         : '[dev-watch] Playground source changed: rebuilding Playground runtime',
   )
   for (const task of tasks) {
@@ -97,6 +97,10 @@ watch('CHANGELOG.md', () => {
   schedule('docs')
 })
 
+watch('site/src/icons', (_event, filename) => {
+  if (filename === 'docs-icons.css' || filename === 'docs-icons.ts') schedule('docs')
+})
+
 const playgroundRuntimeFiles = new Set([
   'Playground.tsx',
   'Playground.module.css',
@@ -111,4 +115,4 @@ watch('site/src/components', { recursive: true }, (_event, filename) => {
 })
 watch('site/lib/sandbox', { recursive: true }, () => schedule('playground'))
 
-console.log('[dev-watch] watching package sources, Playground sources, and CHANGELOG.md')
+console.log('[dev-watch] watching package sources, Playground sources, docs icons, and CHANGELOG.md')

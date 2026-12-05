@@ -28,6 +28,10 @@ accessible loading status.
 
 ## Built-in shapes
 
+Anta includes the shapes its components use for controls, status indicators,
+and affordances. The documentation site also has its own icon set for examples
+and navigation. Use the generator to add those shapes to your app.
+
 <IconDemo client:load />
 
 <Disclosure title="Component props">
@@ -100,13 +104,13 @@ solid square.
 
 ## Adding your own icons
 
-Anta ships a generator script at `dist/generate-icons.mjs`. Point it at a
-folder containing SVGs, `iconlist.json`, or both. The script emits CSS and a
+Run `anta-icons` from a project with Anta installed. Point it at a folder
+containing SVGs, `iconlist.json`, or both. The command emits CSS and a
 TypeScript file that augments Anta's `IconShapes` interface so your shapes
 appear in autocomplete.
 
 ```sh
-node ./node_modules/@antadesign/anta/dist/generate-icons.mjs \
+pnpm exec anta-icons \
   --input ./svgs \
   --output ./src/icons \
   --name my-icons
@@ -141,6 +145,10 @@ The generator fetches Iconify SVGs when their IDs are missing from the existing
 generated stylesheet. Commit the generated files to use them offline from a
 fresh checkout. Refer to each icon set's license when distributing its artwork.
 [Browse Iconify collections](https://icon-sets.iconify.design/)
+
+To restore a shape from an older Anta release, use its old name as the key.
+For example, map `file-down` to `lucide:file-down`. For custom artwork, add an
+SVG file with the old name to the input folder.
 
 ### SVG conventions
 

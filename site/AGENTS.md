@@ -132,6 +132,8 @@ MDX from retaining the client-only component's CSS in both page and island build
 
 ## CSS
 
+- Keep icons used only by docs navigation and demos in `site/src/icons/svgs/`.
+  Run `pnpm --filter anta-site icons` to regenerate their stylesheet and types.
 - Keep `Features.IsSelector` excluded in `vite.css.lightningcss`: Lightning CSS
   can wrap grouped `::part()` selectors in invalid `:is(...)` selectors, hiding
   Input adornments in production. The cold-home-page theme-chevron test covers this path.

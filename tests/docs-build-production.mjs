@@ -128,6 +128,7 @@ for (const engine of engines) test(`${engine.name()}: color mode menu saves manu
     await page.getByRole('button', { name: `Color mode: ${mode}`, exact: true }).waitFor()
     await page.waitForFunction(dark => document.documentElement.classList.contains('dark') === dark, dark)
     assert.deepEqual(await trigger.locator('a-icon').evaluateAll(icons => icons.map(node => node.getAttribute('shape'))), [icon, 'chevron-down'])
+    assert.match(await trigger.locator(`a-icon[shape="${icon}"]`).evaluate(node => getComputedStyle(node).maskImage), /^url\(/)
     await trigger.locator('a-icon[shape="chevron-down"]').waitFor({ state: 'visible' })
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), dark ? '#0e0d0f' : '#fbfafb')
   }
@@ -453,6 +454,7 @@ for (const engine of engines) {
     const code = playground.locator('code')
     const preview = playground.getByRole('button', { name: 'Preview button', exact: true })
     assert.match(await code.textContent(), /tone="neutral".*size="medium".*icon="send"/)
+    assert.match(await preview.locator('a-icon[shape="send"]').evaluate(node => getComputedStyle(node).maskImage), /^url\(/)
     for (const name of ['Button priority', 'Button size']) {
       const tabs = playground.getByRole('tablist', { name })
       assert.equal(await tabs.getAttribute('size'), 'small')
@@ -465,13 +467,14 @@ for (const engine of engines) {
       })
       assert.equal(height, 24)
       assert.ok(Math.abs(width - availableWidth) < 1)
+      const clippedLabels = await tabs.locator('a-tab-label').evaluateAll(labels => labels
+        .filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent))
+      assert.deepEqual(clippedLabels, [], `${name} labels fit in the wide layout`)
     }
 
     await playground.getByRole('button', { name: 'success', exact: true }).click()
     const secondary = playground.getByRole('tab', { name: 'secondary' })
     await secondary.click()
-    assert.ok(await secondary.locator('a-tab-label').evaluate(label => label.scrollWidth > label.clientWidth
-      && getComputedStyle(label).textOverflow === 'ellipsis'))
     await playground.getByRole('tab', { name: 'small' }).click()
     const download = playground.getByRole('button', { name: 'Download', exact: true })
     await download.click()
@@ -1271,11 +1274,13 @@ test('compiled Playground works after client-side navigation', async t => {
   await page.keyboard.press('ControlOrMeta+A')
   await page.keyboard.insertText(
     'import { Button } from "@antadesign/anta"\n' +
-    'function Demo() { return <Button label="Updated production preview" /> }',
+    'function Demo() { return <Button icon="send" label="Updated production preview" /> }',
   )
-  await page.frameLocator('iframe').first().getByRole('button', {
+  const previewButton = page.frameLocator('iframe').first().getByRole('button', {
     name: 'Updated production preview', exact: true,
-  }).waitFor()
+  })
+  await previewButton.waitFor()
+  assert.match(await previewButton.locator('a-icon[shape="send"]').evaluate(node => getComputedStyle(node).maskImage), /^url\(/)
   const theme = page.locator('.theming-switcher')
   for (const palette of ['antithesis', 'none', 'antithesis']) {
     await theme.getByRole('button').click()

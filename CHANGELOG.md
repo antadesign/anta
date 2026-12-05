@@ -10,6 +10,10 @@ changes are not listed.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
+### Breaking
+
+- The [built-in icon catalog](/icon/#built-in-shapes) now contains the shapes Anta and its companion packages use. Restore other shape names with [`anta-icons`](/icon/#fetch-icons-from-iconify) using Iconify IDs or local SVGs.
+
 ## 0.3.40 — December 4, 2026
 
 ### Added
