@@ -56,15 +56,16 @@ function normalizedRoute(route: string) {
   return route.replace(/\/+$/, '') || '/'
 }
 
-function sidebarIcon(route: string): IconShape | undefined {
+function sidebarIcon(route: string) {
   if (typeof document === 'undefined') return undefined
 
   const targetRoute = normalizedRoute(route)
   const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('.sidebar menu a[href]'))
     .find((item) => normalizedRoute(item.pathname) === targetRoute)
-  const shape = link?.querySelector('a-icon[shape]')?.getAttribute('shape')
-
-  return shape as IconShape | undefined
+  const icon = link?.querySelector('a-icon[shape]')
+  const shape = icon?.getAttribute('shape') as IconShape | null | undefined
+  if (!shape) return undefined
+  return { shape, 'data-docs-icon': icon?.getAttribute('data-docs-icon') ?? undefined }
 }
 
 function resultTitleLevel(result: SearchResult): TitleLevel {
@@ -378,7 +379,7 @@ export default function SearchDialog() {
                   }}
                 >
                   <Text className={styles.path} priority="tertiary" size="small">
-                    {icon && <Icon shape={icon} size={14} />}
+                    {icon && <Icon {...icon} size={14} />}
                     {pathLabel(result.route)}
                   </Text>
                   <Title level={resultTitleLevel(result)}>
