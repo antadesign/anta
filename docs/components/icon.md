@@ -67,6 +67,33 @@ an `iconlist.json` manifest, or both in that folder. Both sources produce
 the same CSS and TypeScript files. Choose a distinct shape name for each entry
 across the SVG files and the manifest.
 
+Save each icon as an SVG file in the input folder. Its filename without
+`.svg` becomes its shape name. For example, save this file as
+`svgs/status-diamond.svg` to use `shape="status-diamond"`.
+
+```html
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <path fill="currentColor" d="M8 2 14 8 8 14 2 8Z" />
+</svg>
+```
+
+<a id="fetch-icons-from-iconify"></a>
+
+Create `svgs/iconlist.json`. Each key is the shape name your app uses.
+Each value is an Iconify ID in `collection:icon-name` form. This entry lets
+you use `icon="export-report"` and swap its artwork later by changing the ID.
+
+```json
+{
+  "export-report": "lucide:download"
+}
+```
+
+The generator fetches missing IDs and reuses the masks in the existing
+generated stylesheet on later runs. Iconify requests happen during generation.
+At runtime, the app loads the generated CSS. Check the icon set's license
+when distributing its artwork. [Browse Iconify collections](https://icon-sets.iconify.design/)
+
 From your app directory, run one of these commands.
 
   pnpm
@@ -101,35 +128,6 @@ node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --ou
 The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
 `./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
 `a-icon.shapes.ts` to the current directory.
-
-### Use local SVG files
-
-Save each icon as an SVG file in the input folder. Its filename without
-`.svg` becomes its shape name. For example, save this file as
-`svgs/status-diamond.svg` to use `shape="status-diamond"`.
-
-```html
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-  <path fill="currentColor" d="M8 2 14 8 8 14 2 8Z" />
-</svg>
-```
-
-### Fetch icons from Iconify
-
-Create `svgs/iconlist.json`. Each key is the shape name your app uses.
-Each value is an Iconify ID in `collection:icon-name` form. This entry lets
-you use `icon="export-report"` and swap its artwork later by changing the ID.
-
-```json
-{
-  "export-report": "lucide:download"
-}
-```
-
-The generator fetches missing IDs and reuses the masks in the existing
-generated stylesheet on later runs. Iconify requests happen during generation.
-At runtime, the app loads the generated CSS. Check the icon set's license
-when distributing its artwork. [Browse Iconify collections](https://icon-sets.iconify.design/)
 
 ### Load the generated files
 
