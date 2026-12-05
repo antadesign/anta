@@ -1,5 +1,6 @@
 ---
 title: Icon
+author: "Vlad Korobov"
 nav:
   icon: bug
   group: media
@@ -9,26 +10,235 @@ import IconDemo from '../../../components/IconDemo'
 import Preview from '../../../components/Preview.astro'
 import PropsTable from '../../../components/PropsTable.astro'
 import Disclosure from '../../../components/Disclosure.astro'
+import InlineSvgDemo from './InlineSvgDemo'
+import { Button, Icon } from '@antadesign/anta'
 
 # Icon
 
-Use Icon for standalone symbols, such as a warning beside a message. Pass a
-`shape` from Anta's built-in set or your generated icons. Color follows the
-surrounding text, and the default size is 16×16 pixels.
+Anta provides the icons its components use and lets you add or replace shapes
+in your app. The [icon generator](#adding-and-replacing-icons) takes SVG files or
+[Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
+in CSS as masks.
 
-`shape="loader"` is the exception: it is Anta's animated loading alias for
-string-only icon props. Use `Loader` when you need a progress value, speed, or
-accessible loading status.
+<Preview gap="16px">
+  <Button icon="download" label="Download" />
+  <Icon shape="warning-triangle" label="Warning" />
+</Preview>
 
-> In practice you'll rarely reach for `<Icon>` directly. Most Anta
-> components that need an icon expose an `icon` prop that's typed
-> against `IconShape` — autocomplete and type-checking work the same
-> way without the wrapping element. Use `<Icon>` when you need a
-> standalone icon outside of any other component.
+```tsx folded
+<Button icon="download" label="Download" />
+<Icon shape="warning-triangle" label="Warning" />
+```
 
-## Built-in shapes
+In most cases, pass the shape name to a component’s `icon` prop. Use `<Icon>`
+for a standalone icon and give it a `label` when it conveys meaning on its
+own. Omit the label when nearby text already conveys that meaning. For an
+icon-only button, give the button itself an accessible name.
+
+<Disclosure title="Built-in shapes">
+
+Anta ships a small set of shapes for its components, companion packages, and
+common controls such as date pickers. The set includes shapes from Lucide. You can add or replace shapes
+in your app using SVG files or Iconify IDs. [Lucide](https://lucide.dev/) ·
+[Add or replace icons](#adding-and-replacing-icons) · [Iconify](https://icon-sets.iconify.design/)
 
 <IconDemo client:load />
+
+Use `loader` to show an animated loading indicator in an icon prop.
+Use [`Loader`](/loader/) when you need to set progress, adjust speed, or
+announce a loading status.
+
+</Disclosure>
+
+## Adding and replacing icons
+
+Pick an input folder, such as `./svgs`. You can add icons in two ways and
+use both in the same folder. Give each shape a distinct name across the
+SVG files and the manifest.
+
+1. **Local SVG files.** Save each icon as an SVG file in the input folder. Its filename without
+   `.svg` becomes its shape name. For example, save this file as
+   `svgs/status-diamond.svg` to use `shape="status-diamond"`.
+
+   ```html
+   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+     <path fill="currentColor" d="M8 2 14 8 8 14 2 8Z" />
+   </svg>
+   ```
+
+2. **Iconify IDs.** <span id="fetch-icons-from-iconify"></span> Create `svgs/iconlist.json`. Each key is the shape name your app uses.
+   Each value is an Iconify ID in `collection:icon-name` form. This entry lets
+   you use `icon="export-report"` and swap its artwork later by changing the ID.
+
+   ```json
+   {
+     "export-report": "lucide:download"
+   }
+   ```
+
+Use one of these options to run the generator from your app directory.
+
+<div class="code-tabs" id="run-the-generator">
+<a-tabs role="tablist" aria-label="Generator commands" default-state="pnpm" priority="tertiary">
+  <a-tab id="icon-command-pnpm" role="tab" value="pnpm" aria-controls="icon-command-panel-pnpm" tabindex="0"><a-tab-label>pnpm</a-tab-label></a-tab>
+  <a-tab id="icon-command-npx" role="tab" value="npx" aria-controls="icon-command-panel-npx" tabindex="-1"><a-tab-label>npx</a-tab-label></a-tab>
+  <a-tab id="icon-command-node" role="tab" value="node" aria-controls="icon-command-panel-node" tabindex="-1"><a-tab-label>Node.js</a-tab-label></a-tab>
+  <a-tab id="icon-command-api" role="tab" value="api" aria-controls="icon-command-panel-api" tabindex="-1"><a-tab-label>Programmatic</a-tab-label></a-tab>
+</a-tabs>
+
+<a-tabpanel id="icon-command-panel-pnpm" role="tabpanel" value="pnpm" aria-labelledby="icon-command-pnpm" tabindex="0">
+
+```sh frame="none"
+pnpm exec anta-icons --input ./svgs --output ./src/icons --name my-icons
+```
+
+**pnpm** runs the command from the Anta package installed in your app.\
+The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
+`./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
+`a-icon.shapes.ts` to the current directory.
+
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
+
+</a-tabpanel>
+
+<a-tabpanel id="icon-command-panel-npx" role="tabpanel" value="npx" aria-labelledby="icon-command-npx" tabindex="0">
+
+```sh frame="none"
+npx @antadesign/anta --input ./svgs --output ./src/icons --name my-icons
+```
+
+**npx** uses the installed package or fetches it into npm’s cache when it
+is missing.\
+The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
+`./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
+`a-icon.shapes.ts` to the current directory.
+
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
+
+</a-tabpanel>
+
+<a-tabpanel id="icon-command-panel-node" role="tabpanel" value="node" aria-labelledby="icon-command-node" tabindex="0">
+
+```sh frame="none"
+node ./node_modules/@antadesign/anta/dist/generate-icons.mjs --input ./svgs --output ./src/icons --name my-icons
+```
+
+**Node.js** can run the script directly when Anta is installed in
+`node_modules`.\
+The command reads `./svgs` and writes `my-icons.css` and `my-icons.ts` to
+`./src/icons`. With only `--input`, it writes `a-icon.shapes.css` and
+`a-icon.shapes.ts` to the current directory.
+
+Commit the generated files to keep the icons available on a fresh checkout.
+Regenerate them when the SVGs or manifest change.
+
+</a-tabpanel>
+
+<a-tabpanel id="icon-command-panel-api" role="tabpanel" value="api" aria-labelledby="icon-command-api" tabindex="0">
+
+```js frame="none"
+import { generate } from '@antadesign/anta/generate-icons.mjs'
+
+await generate({
+  input: './svgs',
+  output: './src/icons',
+  name: 'my-icons',
+})
+```
+
+Import `generate` from the installed Anta package in a Node.js script.
+
+</a-tabpanel>
+
+</div>
+
+The generator fetches missing IDs and reuses the masks in the existing
+generated stylesheet on later runs. [Iconify](https://icon-sets.iconify.design/)
+requests happen during generation.
+At runtime, the app loads the generated CSS.
+
+<span id="load-the-generated-files"></span>
+
+### Load the generated shapes
+
+Import the generated `my-icons.css` once after Anta's styles. This full-bundle
+example assumes your app entry file is in `src/`. Include `my-icons.ts`
+in your TypeScript project so custom names appear in autocomplete wherever
+Anta accepts an icon shape.
+If you used both examples, you can now use both names in your components.
+
+```tsx
+import { Button, Icon } from '@antadesign/anta/bundle'
+import '@antadesign/anta/bundle.css'
+import './icons/my-icons.css'
+
+<Button icon="export-report" label="Export report" />
+<Icon shape="status-diamond" label="Pending" />
+```
+
+<Disclosure title="SVG conventions" level={3}>
+
+- Use a `viewBox` to define the artwork's coordinate system. A square
+  `viewBox` aligns with Anta's square icon box.
+- Use filled or stroked artwork on a transparent background. A CSS mask
+  preserves opacity and paints the whole shape in one color. An opaque
+  background fills the entire box.
+- The generator removes `width` and `height` from the root SVG so Anta's
+  `size` prop or CSS sets the displayed size. The `viewBox` keeps the
+  artwork in proportion as it scales, including its stroke widths.
+
+</Disclosure>
+
+### Switch icon sets with a theme
+
+Use the same shape names in both icon sets. For example, put a
+`status-diamond.svg` in each theme's input folder, or map `status-diamond`
+to a different Iconify ID in each theme's `iconlist.json`. Generate each set
+with a different `--name` so the output files have distinct names.
+
+Load the matching icon stylesheet after Anta's styles when you apply the
+theme. When the theme changes, replace the icon stylesheet along with it.
+`<Icon shape="status-diamond" />` can keep the same shape name in both themes.
+Keep one generated TypeScript file in your project if both sets use the same
+names.
+
+## Inline SVG
+
+Anta's CSS masks use the SVG's opacity to control how much of the current
+text color shows through at each point. To preserve multiple colors or animate
+individual paths, render an inline SVG directly or pass it to a JSX prop such as
+`Input.leading`.
+
+<Preview>
+  <InlineSvgDemo />
+</Preview>
+
+```tsx folded
+<Input
+  label="Workspace"
+  leading={
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="6" cy="6" r="5" fill="#7655d5" />
+      <circle cx="10" cy="10" r="5" fill="#258b75" />
+    </svg>
+  }
+/>
+```
+
+## The `blank` spacer
+
+Use `blank` to reserve a leading-icon column. It occupies an icon box at
+the current size so labels align in a list where only some items have an icon.
+
+```tsx
+<Icon shape="blank" />
+<MenuItem icon="blank" label="No icon, but aligned" />
+```
+
+Omit a component's optional `icon` prop when you want the label to start
+without the reserved icon space.
 
 <Disclosure title="Component props">
 
@@ -38,17 +248,15 @@ accessible loading status.
 
 <Disclosure title="Web Component">
 
-Use the web component directly when you are not using React or Preact and a native control does not fit.
-
-Icon needs its stylesheet without JavaScript registration. Set an accessible
-name when the icon conveys meaning, or `aria-hidden="true"` when decorative.
-Use `--icon-size` for custom dimensions.
+Use `<a-icon>` directly in HTML. It needs Anta's icon stylesheet and
+works without JavaScript registration. Use `role="img"` and `aria-label`
+when the icon conveys meaning, or `aria-hidden="true"` when it is decorative.
 
 <Preview>
   <a-icon shape="warning-triangle" role="img" aria-label="Warning" style={{ '--icon-size': '24px' }}></a-icon>
 </Preview>
 
-```html
+```html folded
 <a-icon
   shape="warning-triangle"
   role="img"
@@ -59,105 +267,35 @@ Use `--icon-size` for custom dimensions.
 
 </Disclosure>
 
-## Sizing and color
+<Disclosure title="Styling">
 
-Pass `size` (a number, in pixels) to control width and height
-together. Default is `16`. Color always follows `currentColor`.
+### Sizing and color
 
-```tsx
-<Icon shape="chevron-down" />                                  {/* 16×16, current color */}
-<Icon shape="check" size={24} />                               {/* 24×24 */}
-<Text tone="critical"><Icon shape="warning-triangle" /></Text> {/* tinted */}
+An icon is 16×16 pixels by default. Pass a number to `size` to set
+both dimensions in pixels. The artwork uses the element's text color
+through `currentColor`.
+
+<Preview gap="16px">
+  <Icon shape="check" />
+  <Icon shape="check" size={24} />
+</Preview>
+
+```tsx folded
+<Icon shape="check" />
+<Icon shape="check" size={24} />
 ```
 
-Set `--icon-size` on a container to size its icons together:
+To style a group of icons, set `--icon-size` on the `a-icon` elements.
+Set `color` on the container or on individual icons.
 
 ```css
-.toolbar { --icon-size: 18px; }
+.toolbar a-icon {
+  --icon-size: 18px;
+}
 ```
 
-For a raw `<a-icon>`, use `--icon-size` for custom dimensions. Its `size`
-attribute requires typed CSS `attr()` support. See
-[Content Security Policy](/install/#content-security-policy) when your policy
-blocks inline styles from custom size props.
+The raw `<a-icon>` `size` attribute uses typed CSS `attr()`.
+Use `--icon-size` in a stylesheet when you need to avoid inline styles
+from the JSX `size` prop. [Content Security Policy](/install/#content-security-policy)
 
-## The `blank` spacer
-
-`shape="blank"` renders nothing but still occupies a full icon box at the
-current `size`. Use it to reserve a leading-icon column so labels line up when
-only some rows carry an icon — a menu or list where a few items have a leading
-glyph and the rest shouldn't shift.
-
-```tsx
-<Icon shape="blank" />                    {/* invisible 16×16 spacer */}
-<MenuItem icon="blank" label="No icon, but aligned" />
-```
-
-Note this differs from omitting the icon: leaving `shape` (or `MenuItem`'s
-`icon`) unset renders **no element**, while `blank` renders an invisible sized
-box. A bare `<Icon>` with no shape is *not* a spacer — with no mask it paints a
-solid square.
-
-## Adding your own icons
-
-Anta ships a generator script at `dist/generate-icons.mjs`. Drop your
-SVGs in a folder, point the script at it, and it emits a CSS file plus
-a TypeScript declaration that augments Anta's `IconShapes` interface —
-your shapes become valid `<Icon shape="…" />` values automatically,
-with autocomplete.
-
-```sh
-node ./node_modules/@antadesign/anta/dist/generate-icons.mjs \
-  --input ./svgs \
-  --output ./src/icons \
-  --name my-icons
-```
-
-`--input` and `--output` are arbitrary paths in your project — pick
-whatever fits your layout. The example above writes
-`./src/icons/my-icons.css` and `./src/icons/my-icons.d.ts`. Import
-the CSS once at runtime; the `.d.ts` only needs to be in your
-TypeScript include path (the same `tsconfig.json` `include` that
-already covers your other source files), nothing else.
-
-```ts
-import './icons/my-icons.css'   // runtime: registers shape rules on <a-icon>
-```
-
-You can now use `<Icon shape="my-shape" />` with full type safety.
-
-### SVG conventions
-
-The generator strips `width=` and `height=` from the root `<svg>` so
-size is fully under the host element's CSS. For best results:
-
-- Use `viewBox="0 0 16 16"` (or any square viewBox).
-- Use `stroke="currentColor"` (or `fill="currentColor"`) — the icon is
-  recolored via CSS `background-color: currentColor` masked through the
-  SVG's alpha. Black/colored fills work too, but only the alpha
-  matters; the shape is always rendered in the current text color.
-- Single-color icons only. Multi-color SVGs collapse to one color
-  because the entire shape is masked through `currentColor`.
-
-### Conflicting shape names
-
-If a generated shape has the same name as one of Anta's built-ins
-(e.g. `chevron-down`), the generator prints a warning. At runtime, the
-CSS file imported **last** wins — so importing your generated CSS
-after `@antadesign/anta/elements` overrides the matching built-ins.
-TypeScript silently merges the duplicate keys; both names remain valid
-at the type level.
-
-### Programmatic use
-
-```ts
-import { generate } from '@antadesign/anta/generate-icons.mjs'
-
-await generate({
-  input:  './svgs',
-  output: './src/icons',
-  name:   'my-icons',
-})
-```
-
-Useful for wiring icon generation into a build script.
+</Disclosure>

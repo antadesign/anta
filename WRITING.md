@@ -200,6 +200,8 @@ the public API as part of a writing task.
   punctuation. Name the state or outcome in text as well.
 - Write descriptive link text that tells readers where the link goes or what it
   does. Avoid “here,” “this,” and a bare URL as the link text.
+- Link the relevant words inline when you mention the destination. Avoid
+  repeating those words as a separate link at the end of the sentence.
 - Give meaningful images and diagrams concise alternative text. Decorative
   images need no explanatory prose. Explain information in surrounding text when
   the image alone cannot carry it.

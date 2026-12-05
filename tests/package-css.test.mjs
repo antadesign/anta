@@ -130,6 +130,17 @@ test('Title and Tag element entries include only their CSS and no registration c
   assert.match(css, /a-tag/)
 })
 
+test('the default stylesheet keeps component masks and omits app-specific shapes', async () => {
+  const result = await bundleImports(['@antadesign/anta/bundle.css'])
+  const css = result.outputFiles.find(file => file.path.endsWith('.css')).text
+  for (const shape of ['check', 'calendar-days', 'chevron-right', 'columns-3-cog', 'warning-diamond']) {
+    assert.match(css, new RegExp(`a-icon\\[shape=["']?${shape}["']?\\]`))
+  }
+  for (const shape of ['file-down', 'send', 'sun-moon']) {
+    assert.doesNotMatch(css, new RegExp(`a-icon\\[shape=["']?${shape}["']?\\]`))
+  }
+})
+
 for (const [name, expectedStyles] of Object.entries({
   icon: ['a-icon.css', 'a-icon.shapes.css', 'a-loader.css'],
   loader: ['a-loader.css'],
