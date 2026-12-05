@@ -12,7 +12,7 @@ changes are not listed.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) now contains the shapes Anta and its companion packages use. Restore other shape names with [`anta-icons`](/icon/#fetch-icons-from-iconify) using Iconify IDs or local SVGs.
+- The [built-in icon catalog](/icon/#built-in-shapes) now contains the shapes Anta and its companion packages use. The [migration icon list](/icon/#restore-a-former-built-in-shape) restores other shape names with `anta-icons`.
 
 ## 0.3.40 — December 4, 2026
 

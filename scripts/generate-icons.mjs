@@ -86,6 +86,43 @@ async function fetchIconifySvg(id) {
   }
 }
 
+async function fetchIconifyBatch(collection, icons, masks) {
+  const id = `${collection}:${icons[0]}`
+  if (icons.length === 1) {
+    masks.set(id, encodeSvg(stripDimensions(await fetchIconifySvg(id))))
+    return
+  }
+
+  const options = new URLSearchParams({
+    icons: icons.join(','),
+    selector: '.anta-iconify-{name}',
+    mode: 'mask',
+    var: 'anta-mask',
+  })
+  console.log(`generate-icons: fetching ${icons.length} ${collection} icons from Iconify`)
+  let css
+  try {
+    const response = await fetch(`https://api.iconify.design/${collection}.css?${options}`, {
+      signal: AbortSignal.timeout(10000),
+      redirect: 'error',
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    css = await response.text()
+  } catch (error) {
+    throw new Error(`generate-icons: could not fetch Iconify icons from "${collection}": ${error.message}`, { cause: error })
+  }
+
+  // Read the requested mask variable and rebuild it in Anta's own CSS format.
+  const encodedSvgs = new Map(Array.from(css.matchAll(
+    /^\s*\.anta-iconify-([a-z0-9-]+)\s*\{[^{}]*?--anta-mask:\s*url\("data:image\/svg\+xml,([^"\r\n]+)"\)/gm,
+  ), ([, icon, encoded]) => [icon, encoded]))
+  for (const icon of icons) {
+    const encoded = encodedSvgs.get(icon)
+    if (!encoded) throw new Error(`generate-icons: Iconify did not return a mask for "${collection}:${icon}"`)
+    masks.set(`${collection}:${icon}`, encodeSvg(stripDimensions(decodeURIComponent(encoded))))
+  }
+}
+
 export async function generate({ input, output = '.', name = 'a-icon.shapes', internal = false } = {}) {
   if (!input) throw new Error('generate-icons: --input is required')
   const inDir = path.resolve(input)
@@ -114,6 +151,19 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
   const iconifyMasks = new Map(Array.from(previousCss.matchAll(
     /^    --icon: url\("data:image\/svg\+xml,([^"\r\n]+)"\); \/\* Iconify: ([a-z0-9-]+:[a-z0-9-]+) \*\/\r?$/gm,
   ), ([, encoded, id]) => [id, encoded]))
+  const missingByCollection = new Map()
+  for (const id of new Set(iconlist.values())) {
+    if (iconifyMasks.has(id)) continue
+    const [collection, icon] = id.split(':')
+    if (!missingByCollection.has(collection)) missingByCollection.set(collection, [])
+    missingByCollection.get(collection).push(icon)
+  }
+  for (const [collection, icons] of missingByCollection) {
+    // Limit request URLs even when a manifest contains a large collection.
+    for (let offset = 0; offset < icons.length; offset += 40) {
+      await fetchIconifyBatch(collection, icons.slice(offset, offset + 40), iconifyMasks)
+    }
+  }
 
   // Anta's per-element CSS lives in `@layer anta.components`. Consumer-generated
   // icon sets default to the same so they sort alongside Anta's
@@ -145,10 +195,6 @@ export async function generate({ input, output = '.', name = 'a-icon.shapes', in
     let encoded
     if (id) {
       encoded = iconifyMasks.get(id)
-      if (!encoded) {
-        encoded = encodeSvg(stripDimensions(await fetchIconifySvg(id)))
-        iconifyMasks.set(id, encoded)
-      }
     } else {
       const raw = fs.readFileSync(path.join(inDir, file), 'utf8')
       encoded = encodeSvg(stripDimensions(raw)).trim()

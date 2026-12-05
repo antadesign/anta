@@ -41,6 +41,42 @@ test('icon generation fetches each missing source ID and reuses it across runs a
   assert.doesNotMatch(await readFile(tsPath, 'utf8'), /'(?:file-down|save)': true/)
 })
 
+test('icon generation batches missing IDs by collection and uses only the returned masks', async t => {
+  const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
+  t.after(() => rm(input, { recursive: true, force: true }))
+  const options = { input, output: join(input, 'generated') }
+  const manifest = entries => writeFile(join(input, 'iconlist.json'), JSON.stringify(entries))
+  const css = ['arrow-up-right', 'ellipsis-vertical'].map(icon => `
+.anta-iconify-${icon} {
+  --anta-mask: url("data:image/svg+xml,${encodeURIComponent(svg)}");
+  color: hotpink;
+}`).join('\n')
+  const fetchIcons = t.mock.method(globalThis, 'fetch', url => {
+    return Promise.resolve(new Response(url.includes('.css?') ? css : svg))
+  })
+
+  await manifest({ 'arrow-top-right': 'lucide:arrow-up-right', 'dots-vertical': 'lucide:ellipsis-vertical',
+    more: 'lucide:ellipsis-vertical', home: 'tabler:home' })
+  const { cssPath, shapes } = await generate({ ...options, internal: true })
+  assert.deepEqual(shapes, ['arrow-top-right', 'dots-vertical', 'home', 'more'])
+  assert.equal(fetchIcons.mock.callCount(), 2)
+  const batch = new URL(fetchIcons.mock.calls[0].arguments[0])
+  assert.equal(batch.origin + batch.pathname, 'https://api.iconify.design/lucide.css')
+  assert.equal(batch.searchParams.get('icons'), 'arrow-up-right,ellipsis-vertical')
+  assert.equal(fetchIcons.mock.calls[1].arguments[0], 'https://api.iconify.design/tabler/home.svg')
+
+  const firstOutput = await readFile(cssPath, 'utf8')
+  assert.equal(firstOutput.match(/\/\* Iconify: lucide:ellipsis-vertical \*\//g)?.length, 2)
+  assert.doesNotMatch(firstOutput, /hotpink|(?:width|height)='24'/)
+  await generate({ ...options, internal: true })
+  assert.equal(fetchIcons.mock.callCount(), 2)
+  assert.equal(await readFile(cssPath, 'utf8'), firstOutput)
+
+  await manifest({ first: 'lucide:missing-first', second: 'lucide:missing-second' })
+  await assert.rejects(generate(options), /did not return a mask for "lucide:missing-first"/)
+  assert.equal(await readFile(cssPath, 'utf8'), firstOutput)
+})
+
 test('unresolved or duplicate entries leave the previous stylesheet and types usable', async t => {
   const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
   t.after(() => rm(input, { recursive: true, force: true }))

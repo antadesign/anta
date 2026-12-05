@@ -146,9 +146,18 @@ generated stylesheet. Commit the generated files to use them offline from a
 fresh checkout. Refer to each icon set's license when distributing its artwork.
 [Browse Iconify collections](https://icon-sets.iconify.design/)
 
-To restore a shape from an older Anta release, use its old name as the key.
-For example, map `file-down` to `lucide:file-down`. For custom artwork, add an
-SVG file with the old name to the input folder.
+### Restore a former built-in shape
+
+Save the [migration iconlist.json](https://anta.design/downloads/legacy-icons/iconlist.json)
+in your `--input` folder, or copy the entries you use into an existing manifest.
+Run the same generator command and keep using your existing `icon` and `shape`
+values. The keys are the old Anta names. The values are Lucide IDs, which you
+can change to swap the artwork without editing your components.
+
+Some Lucide replacements differ from the original art, including `history-tree`.
+To restore the original art for a shape, copy its SVG into the input folder
+and remove that shape's entry from `iconlist.json`.
+[Original SVGs](https://github.com/antadesign/anta/tree/7cf2da7bc8578a1ec35ed60fd1f65b7d4324f22f/src/elements/icons)
 
 ### SVG conventions
 
