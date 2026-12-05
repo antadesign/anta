@@ -5,13 +5,13 @@ in your app. The [icon generator](#run-the-generator) takes SVG files or
 [Iconify](https://icon-sets.iconify.design/) IDs and stores the named shapes
 in CSS as masks.
 
-In most cases, pass the shape name to a component’s `icon` prop. Use `<Icon>`
-when you need a standalone icon.
-
 ```tsx
 <Button icon="download" label="Download" />
 <Icon shape="warning-triangle" label="Warning" />
 ```
+
+In most cases, pass the shape name to a component’s `icon` prop. Use `<Icon>`
+when you need a standalone icon.
 
 Give a standalone icon a `label` when it conveys meaning on its own. Omit the
 label beside text that already conveys the meaning. For an icon-only button,
