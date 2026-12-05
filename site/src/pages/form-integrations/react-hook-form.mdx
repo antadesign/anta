@@ -1,0 +1,64 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: React Hook Form
+---
+
+import { Code } from 'astro-expressive-code/components'
+import Preview from '../../components/Preview.astro'
+import FormReactHookFormPreview from '../../components/FormReactHookFormPreview'
+import source from '../../components/FormReactHookFormPreview.tsx?raw'
+
+# React Hook Form
+
+This page runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.0. React Hook Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+
+## Test launcher
+
+<Preview>
+  <FormReactHookFormPreview client:only="preact" />
+</Preview>
+
+<Code code={source} lang="tsx" meta="folded" />
+
+Launch the run with **Config image** empty. React Hook Form's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+
+## Field connection
+
+Wrap each field in `Controller`, and spread `valueProps(field)` or `stateProps(field)` onto it. `Controller`'s `field` already has the `name`, `value`, `onChange`, and `onBlur` the two functions take.
+
+```tsx
+<Controller name="image" control={control} render={({ field }) => (
+  <Input label="Config image" {...valueProps(field)} />
+)} />
+<Controller name="hidden" control={control} render={({ field }) => (
+  <Checkbox label="Hide from findings history" {...stateProps(field)} />
+)} />
+```
+
+Use `Controller`, not `register`. `register` returns props for a native input: it listens for `change` and reads the value from `event.target`. With `register` on Anta's fields, `Input`, `InputTime`, and `InputAutocomplete` updated only when focus left the field. `Select`, `Slider`, `RadioGroup`, `InputDate`, `Checkbox`, and `Switch` never updated.
+
+## Submit, errors, and reset
+
+- Set `noValidate` on the `Form`, so React Hook Form hears every submit.
+- To show a message, set `status="critical"` and pass `fieldState.error.message` as the `hint`.
+- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on `formState.submitCount` and `formState.isSubmitting`.
+- Call `reset()` from the form's `onReset`.
+
+```tsx
+const { formState: { isSubmitting, submitCount } } = useForm()
+
+useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, isSubmitting])
+```
+
+## What works
+
+- The nine field components show the form's default values, report each edit as it happens, and follow `setValue` and `reset`.
+- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- `useFieldArray` adds and removes rows. The remaining rows keep their text.
+- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on.
+- `setError` puts the server's message on a field, and an edit to that field clears it.
+- `formState.isSubmitting` sets `loading` on the submit `Button`.
+
+## How this was checked
+
+Real keys and clicks ran 24 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from all three browsers on React 19.3.0.

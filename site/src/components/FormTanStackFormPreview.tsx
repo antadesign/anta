@@ -1,6 +1,7 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { useForm, useStore, type AnyFieldApi } from '@tanstack/react-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
+import { focusFirstError, stateProps, valueProps } from './formFieldProps'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -53,20 +54,18 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
   setTimeout(() => resolve(run.image.includes('missing') ? 'No image with that name was found' : null), 600)
 })
 
-// Input, InputTime, and Slider report (event, { value }).
-const typed = (field: AnyFieldApi) => ({ name: field.name, value: field.state.value, onValueChange: (_event: unknown, attrs: { value: unknown }) => field.handleChange(attrs.value), onBlur: field.handleBlur })
-// Select, InputDate, and InputAutocomplete report the value itself.
-const picked = (field: AnyFieldApi) => ({ name: field.name, value: field.state.value, onValueChange: (value: unknown) => field.handleChange(value), onBlur: field.handleBlur })
-// Checkbox and Switch ask before they change. The form answers by storing the next state.
-const toggled = (field: AnyFieldApi) => ({ name: field.name, checked: field.state.value, onStateChange: (_event: unknown, detail: { next: unknown }) => field.handleChange(detail.next === true), onBlur: field.handleBlur })
+const FORM_ID = 'launch-tanstack-form'
+
+// What TanStack Form holds for one field, in the shape `valueProps` and `stateProps` take.
+const held = (field: AnyFieldApi) => ({ name: field.name, value: field.state.value, onChange: field.handleChange, onBlur: field.handleBlur })
 // A critical status shows the field's first message in place of the hint, once the field was visited.
 const feedback = (field: AnyFieldApi, hint?: string) => field.state.meta.isTouched && field.state.meta.errors.length ? { status: 'critical' as const, hint: String(field.state.meta.errors[0]) } : { hint }
 
 /**
- * Hydrated island for the TanStack Form lab: a test launcher whose values,
- * validation, repeated rows, and submission belong to TanStack Form.
+ * Hydrated island for the TanStack Form integration page: a test launcher
+ * whose values, validation, repeated rows, and submission belong to TanStack Form.
  */
-export default function LabTanStackForm() {
+export default function FormTanStackFormPreview() {
   useElements()
   const [launched, setLaunched] = useState<Run | null>(null)
   const form = useForm({
@@ -82,41 +81,46 @@ export default function LabTanStackForm() {
   })
   const emailReport = useStore(form.store, state => state.values.emailReport)
   const isSubmitting = useStore(form.store, state => state.isSubmitting)
+  const attempts = useStore(form.store, state => state.submissionAttempts)
+
+  // When a submit ends with an error on the page, focus moves to the first one.
+  useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [attempts, isSubmitting])
 
   return (
     <Box display="grid" gap={16} style={{ inlineSize: 'min(100%, 560px)' }}>
       <Form
+        id={FORM_ID}
         noValidate
         labelWidth="100%"
         onSubmit={(event: Event) => { event.preventDefault(); setLaunched(null); form.handleSubmit() }}
         onReset={(event: Event) => { event.preventDefault(); form.reset(); setLaunched(null) }}
       >
         <form.Field name="image" validators={{ onChange: ({ value }) => (value ? undefined : 'Enter a config image') }}>
-          {field => <Input label="Config image" placeholder="<repository>/<image name>:<tag>" {...typed(field)} {...feedback(field, 'An image with the orchestration and config files for your software.')} />}
+          {field => <Input label="Config image" placeholder="<repository>/<image name>:<tag>" {...valueProps(held(field))} {...feedback(field, 'An image with the orchestration and config files for your software.')} />}
         </form.Field>
         <form.Field name="tier">
-          {field => <Select label="Performance tier" options={TIERS} {...picked(field)} />}
+          {field => <Select label="Performance tier" options={TIERS} {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="faults">
-          {field => <Select label="Faults" selection="multiple" options={FAULTS} {...picked(field)} />}
+          {field => <Select label="Faults" selection="multiple" options={FAULTS} {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="duration" validators={{ onChange: ({ value }) => (Number(value) >= 1 ? undefined : 'Enter at least 1 minute') }}>
-          {field => <Input label="Duration" type="number" {...typed(field)} {...feedback(field, 'The longest the run explores, in minutes.')} />}
+          {field => <Input label="Duration" type="number" {...valueProps(held(field))} {...feedback(field, 'The longest the run explores, in minutes.')} />}
         </form.Field>
         <form.Field name="workers">
-          {field => <Slider label="Parallel workers" min={1} max={16} {...typed(field)} />}
+          {field => <Slider label="Parallel workers" min={1} max={16} {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="report">
-          {field => <RadioGroup label="Report" orientation="horizontal" options={REPORTS} name={field.name} value={field.state.value} onStateChange={(_event, { next }) => { if (next !== null) field.handleChange(next) }} onBlur={field.handleBlur} />}
+          {field => <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...stateProps(held(field))} />}
         </form.Field>
         <form.Field name="startDate">
-          {field => <InputDate label="Start date" hint="Leave the date empty to start now." {...picked(field)} />}
+          {field => <InputDate label="Start date" hint="Leave the date empty to start now." {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="startTime">
-          {field => <InputTime label="Start time" {...typed(field)} />}
+          {field => <InputTime label="Start time" {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="team">
-          {field => <InputAutocomplete label="Team" suggestions={TEAMS} {...picked(field)} />}
+          {field => <InputAutocomplete label="Team" suggestions={TEAMS} {...valueProps(held(field))} />}
         </form.Field>
 
         <form.Field name="attributes" mode="array">
@@ -126,7 +130,7 @@ export default function LabTanStackForm() {
               {rows.state.value.map((_row, index) => (
                 <Box key={index} display="grid" gap={8} style={ROW}>
                   <form.Field name={`attributes[${index}].key`}>
-                    {field => <Input aria-label={`Key ${index + 1}`} placeholder="key" {...typed(field)} />}
+                    {field => <Input aria-label={`Key ${index + 1}`} placeholder="key" {...valueProps(held(field))} />}
                   </form.Field>
                   <form.Field
                     name={`attributes[${index}].value`}
@@ -135,7 +139,7 @@ export default function LabTanStackForm() {
                       onChange: ({ value, fieldApi }) => (fieldApi.form.getFieldValue(`attributes[${index}].key`) && !value ? 'Value is required' : undefined),
                     }}
                   >
-                    {field => <Input aria-label={`Value ${index + 1}`} placeholder="value" {...typed(field)} {...feedback(field)} />}
+                    {field => <Input aria-label={`Value ${index + 1}`} placeholder="value" {...valueProps(held(field))} {...feedback(field)} />}
                   </form.Field>
                   {rows.state.value.length > 1 && <Button icon="x" priority="tertiary" aria-label={`Remove attribute ${index + 1}`} onClick={() => rows.removeValue(index)} />}
                 </Box>
@@ -148,10 +152,10 @@ export default function LabTanStackForm() {
         </form.Field>
 
         <form.Field name="hidden">
-          {field => <Checkbox label="Hide from findings history" {...toggled(field)} />}
+          {field => <Checkbox label="Hide from findings history" {...stateProps(held(field))} />}
         </form.Field>
         <form.Field name="emailReport">
-          {field => <Switch label="Email the report" {...toggled(field)} />}
+          {field => <Switch label="Email the report" {...stateProps(held(field))} />}
         </form.Field>
         <form.Field
           name="recipient"
@@ -160,7 +164,7 @@ export default function LabTanStackForm() {
             onChange: ({ value, fieldApi }) => (fieldApi.form.getFieldValue('emailReport') && !value ? 'Enter an email address' : undefined),
           }}
         >
-          {field => <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...typed(field)} {...feedback(field, 'The address the report goes to when the run finishes.')} />}
+          {field => <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...valueProps(held(field))} {...feedback(field, 'The address the report goes to when the run finishes.')} />}
         </form.Field>
 
         <Box display="flex" gap={8}>
