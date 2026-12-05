@@ -7,6 +7,16 @@ import { generate } from '../scripts/generate-icons.mjs'
 
 const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><rect width="8" height="8"/></svg>'
 
+test('icon generation accepts a UTF-8 BOM at the start of iconlist.json', async t => {
+  const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
+  t.after(() => rm(input, { recursive: true, force: true }))
+  t.mock.method(globalThis, 'fetch', async () => new Response(svg))
+  await writeFile(join(input, 'iconlist.json'), '\uFEFF{"export-report":"lucide:download"}')
+
+  const { shapes } = await generate({ input, output: join(input, 'generated') })
+  assert.deepEqual(shapes, ['export-report'])
+})
+
 test('icon generation fetches each missing source ID and reuses it across runs and aliases', async t => {
   const input = await mkdtemp(join(tmpdir(), 'anta-icons-'))
   t.after(() => rm(input, { recursive: true, force: true }))

@@ -51,7 +51,7 @@ function readIconlist(input) {
 
   let entries
   try {
-    entries = JSON.parse(fs.readFileSync(file, 'utf8'))
+    entries = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
   } catch (error) {
     throw new Error(`generate-icons: could not read ${file}: ${error.message}`, { cause: error })
   }
