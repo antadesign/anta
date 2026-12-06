@@ -1,18 +1,18 @@
 export default `import { Icon, Menu, MenuItem, Tree } from '@antadesign/anta'
 
 function Demo() {
-  const file = name => ({ id: name, label: name.split('/').pop(), indicator: <Icon shape="file" /> })
+  const file = label => ({ label, indicator: <Icon shape="file" /> })
   const items = [
     {
-      id: 'src', label: 'src',
+      label: 'src',
       actions: [{ icon: 'more', label: 'More actions', opensMenu: true }],
       children: [
-        file('src/index.ts'),
-        { id: 'src/ledger', label: 'ledger', children: [file('src/ledger/transfer.ts'), file('src/ledger/balance.ts')] },
-        { id: 'src/fixtures', label: 'fixtures', children: [] },
+        file('index.ts'),
+        { label: 'ledger', children: [file('transfer.ts'), file('balance.ts')] },
+        { label: 'fixtures', children: [] },
       ],
     },
-    { id: 'workload', label: 'workload', children: [file('workload/driver.ts')] },
+    { label: 'workload', children: [file('driver.ts')] },
     file('README.md'),
   ]
   return (

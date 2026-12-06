@@ -8,14 +8,16 @@ import type { ATreeItemStateChangeDetail, BaseProps, OptionPresentationProps } f
 import type { IconShape } from "../elements/a-icon.shapes"
 import { useId, useMemo, useState } from "../jsx-runtime"
 import { useNativeEventProps } from "../native-event-props"
+import { resolveTreeItems, type TreeNode } from "../tree-items"
 import { Button } from "./Button"
 import { Tooltip } from "./Tooltip"
 
 /** One item in a `<Tree>`, as plain data. Tree renders every row from these. */
 export interface TreeItem extends OptionPresentationProps {
-  /** The item's identity, unique in the tree. `open`, `defaultOpen` and
-   *  `onStateChange` speak in these ids. */
-  id: string
+  /** The item's identity, unique in the tree. Omit it to generate an ID from
+   *  the parent's ID and this item's label, such as `src/index.ts`. Use IDs
+   *  with `open`, `defaultOpen`, and `onStateChange`. */
+  id?: string
   /** The row's content. A string gets the default styling; a node is rendered
    *  as given. The Tree's `renderLabel` overrides both. */
   label: React.ReactNode
@@ -37,6 +39,9 @@ export interface TreeItem extends OptionPresentationProps {
   /** Can't open or be selected; still focusable, as a disabled tab is. */
   disabled?: boolean
 }
+
+/** A Tree item with its supplied or generated ID. */
+export type TreeItemWithId = TreeItem & { id: string }
 
 /** A button in a row's actions. */
 export interface TreeAction {
@@ -104,9 +109,9 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
   indicatorPlacement?: "start" | "end"
   /** Replaces each row's label. The actions keep their own container, so this
    *  never renders them. */
-  renderLabel?: (item: TreeItem, state: TreeItemState) => React.ReactNode
+  renderLabel?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
   /** Replaces each row's mark. */
-  renderIndicator?: (item: TreeItem, state: TreeItemState) => React.ReactNode
+  renderIndicator?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
   /** Fired when a context menu opens on an item: a right-click, Shift+F10, the
    *  Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your
    *  own `<Menu context>` right after the Tree: it opens by itself, since a root
@@ -183,10 +188,10 @@ const isPaired = (indicator: TreeIndicator): indicator is { closed: React.ReactN
   indicator != null && typeof indicator === "object" && "closed" in indicator && "open" in indicator
 
 // Ids of an item and every item under it that can open and isn't disabled.
-function subtreeIds(item: TreeItem, into: string[] = []): string[] {
-  if (item.children === undefined || item.disabled) return into
+function subtreeIds({ item, children }: TreeNode, into: string[] = []): string[] {
+  if (children === undefined || item.disabled) return into
   into.push(item.id)
-  for (const child of item.children) subtreeIds(child, into)
+  for (const child of children) subtreeIds(child, into)
   return into
 }
 
@@ -207,7 +212,7 @@ function subtreeIds(item: TreeItem, into: string[] = []): string[] {
  *   aria-label="Files"
  *   defaultOpen={["src"]}
  *   indicator={{ closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }}
- *   items={[{ id: "src", label: "src", children: [{ id: "src/index.ts", label: "index.ts" }] }]}
+ *   items={[{ label: "src", children: [{ label: "index.ts" }] }]}
  * />
  * ```
  */
@@ -248,20 +253,22 @@ export const Tree = ({
   }
 
   // Ids are an item's identity, so duplicates make open state ambiguous.
-  const byId = new Map<string, TreeItem>()
+  const nodes = resolveTreeItems(items)
+  const byId = new Map<string, TreeNode>()
   const visible: string[] = []
-  const walk = (list: TreeItem[], shown: boolean) => {
-    for (const item of list) {
+  const walk = (list: TreeNode[], shown: boolean) => {
+    for (const node of list) {
+      const { item, children } = node
       if (byId.has(item.id) && !warnedDuplicateIds.has(item.id)) {
         warnedDuplicateIds.add(item.id)
         console.warn(`[anta] <Tree> duplicate item id=${JSON.stringify(item.id)}: ids must be unique.`)
       }
-      if (!byId.has(item.id)) byId.set(item.id, item)
+      if (!byId.has(item.id)) byId.set(item.id, node)
       if (shown) visible.push(item.id)
-      if (item.children) walk(item.children, shown && openSet.has(item.id))
+      if (children) walk(children, shown && openSet.has(item.id))
     }
   }
-  walk(items, true)
+  walk(nodes, true)
   const tabStop = active !== null && visible.includes(active) ? active : visible[0]
 
   // Listeners sit on the tree alone: the element reports every item's request
@@ -283,22 +290,22 @@ export const Tree = ({
     },
     onitemstatechange: (e: ElementEvent<ATreeItemStateChangeDetail>) => {
       const { event, detail, isOwn } = nativeStateChange(e)
-      const item = detail && byId.get(detail.id)
-      if (!isOwn || !detail || !item || item.children === undefined) return
+      const node = detail && byId.get(detail.id)
+      if (!isOwn || !detail || !node?.children) return
       requestOpen(event, {
-        ids: detail.scope === "subtree" ? subtreeIds(item) : [item.id],
+        ids: detail.scope === "subtree" ? subtreeIds(node) : [node.item.id],
         state: detail.next,
         scope: detail.scope,
       })
     },
     onitemactivate: (e: ElementEvent<{ id: string }>) => {
       const { event, detail, isOwn } = nativeStateChange(e)
-      const item = detail && byId.get(detail.id)
-      if (isOwn && item && item.children === undefined) item.onClick?.(event)
+      const node = detail && byId.get(detail.id)
+      if (isOwn && node && node.children === undefined) node.item.onClick?.(event)
     },
   })
 
-  const indicatorNodes = (item: TreeItem, state: TreeItemState, expandable: boolean) => {
+  const indicatorNodes = (item: TreeItemWithId, state: TreeItemState, expandable: boolean) => {
     if (renderIndicator)
       return [<a-tree-indicator key="indicator" aria-hidden="true" inert>{renderIndicator(item, state)}</a-tree-indicator>]
     const own = item.indicator
@@ -318,8 +325,8 @@ export const Tree = ({
     return [<a-tree-indicator key="indicator" aria-hidden="true" inert>{mark as React.ReactNode}</a-tree-indicator>]
   }
 
-  const renderItem = (item: TreeItem, depth: number, path: string): React.ReactNode => {
-    const expandable = item.children !== undefined
+  const renderItem = ({ item, children }: TreeNode, depth: number, path: string): React.ReactNode => {
+    const expandable = children !== undefined
     const isOpen = expandable && openSet.has(item.id)
     const state: TreeItemState = { open: isOpen, depth }
     const valueId = `${baseId}-${path}`
@@ -369,8 +376,8 @@ export const Tree = ({
             ? [value, ...marks, actions]
             : [...marks, value, actions]}
         </a-tree-row>
-        {isOpen && item.children!.length
-          ? <a-tree-group role="group">{item.children!.map((child, i) => renderItem(child, depth + 1, `${path}-${i}`))}</a-tree-group>
+        {isOpen && children?.length
+          ? <a-tree-group role="group">{children.map((child, i) => renderItem(child, depth + 1, `${path}-${i}`))}</a-tree-group>
           : null}
       </a-tree-item>
     )
@@ -389,7 +396,7 @@ export const Tree = ({
       style={style}
       {...rest}
     >
-      {items.map((item, i) => renderItem(item, 0, String(i)))}
+      {nodes.map((node, i) => renderItem(node, 0, String(i)))}
     </a-tree>
   )
   // The toolbar sits before the tree, outside role="tree"; a following

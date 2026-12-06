@@ -101,10 +101,10 @@ const jsxApp = `
     { path: 'README.md', name: 'README.md' },
   ]
   window.log = []
-  const toItems = entries => entries.map(entry => ({
-    id: entry.path,
+  const toItems = (entries, generatedIds) => entries.map(entry => ({
+    id: generatedIds ? undefined : entry.path,
     label: entry.name,
-    children: entry.entries && toItems(entry.entries),
+    children: entry.entries && toItems(entry.entries, generatedIds),
     indicator: entry.entries ? undefined : React.createElement(Icon, { shape: 'file' }),
     actions: entry.entries ? [
       { icon: 'file', label: 'New file', tooltip: 'New file', onClick: () => window.log.push('new:' + entry.path) },
@@ -139,7 +139,7 @@ const jsxApp = `
     window.dropItem = setDropped
     const tree = React.createElement(Tree, {
       'aria-label': 'Files',
-      items: toItems(files).filter(item => item.id !== dropped),
+      items: toItems(files, props.generatedIds).filter(item => item.id !== dropped),
       deferItemMenu: props.defer,
       indicator: { closed: React.createElement(Icon, { shape: 'folder-close' }), open: React.createElement(Icon, { shape: 'folder-open' }) },
       ...state,
@@ -207,7 +207,7 @@ before(async () => {
     export const app = () => h(Tree, {
       'aria-label': 'Files',
       items: [
-        { id: 'src', label: 'src', children: [{ id: 'src/index.ts', label: 'index.ts' }] },
+        { label: 'src', children: [{ label: 'index.ts' }] },
         { id: 'README.md', label: 'README.md', onClick: () => log('open:README.md') },
       ],
       onStateChange: (event, detail) => log(detail.state + ':' + detail.ids.join(',')),
@@ -758,6 +758,21 @@ for (const engine of engines) {
       assert.equal(name, 'src')
     })
   }
+
+  test.fast(`${name}: generated paths drive opening, focus, and leaf activation`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { generatedIds: true } })
+    assert.deepEqual(await shown(page), ['src', 'src/index.ts', 'src/lib', 'src/empty', 'README.md'])
+    await rowText(page, 'src/lib').click()
+    await rowText(page, 'src/lib/util.ts').waitFor()
+    assert.deepEqual((await log(page)).at(-1), { ids: ['src/lib'], state: 'open', scope: 'item', prev: ['src'], next: ['src', 'src/lib'] })
+    await page.evaluate(() => {
+      window.setCurrent('src/lib/util.ts')
+      window.requestFocus('src/lib/util.ts', 1)
+    })
+    await page.locator('a-tree-item[item-id="src/lib/util.ts"][data-current]:focus').waitFor()
+    await page.keyboard.press('Enter')
+    assert.equal((await log(page)).at(-1), 'open:src/lib/util.ts')
+  })
 
   test.fast(`${name}: uncontrolled, clicks open and close items; a veto holds; Alt+click opens a subtree`, async t => {
     const page = await pageFor(t, engine, { kind: 'jsx' })

@@ -6,29 +6,27 @@ JavaScript objects and parsed JSON in a tree.
 
 ## Show nested items
 
-Pass an array to `items`. Give every item an `id` that is unique across the tree
-and a `label` for its row. Put files and subfolders in a folder's `children`
-array. A file needs only an `id` and a `label`.
+Pass an array to `items` with a `label` for each row. Put files and subfolders
+in a folder's `children` array. A file needs only a `label`.
 
-Use `defaultOpen` to open `src` on first render.
+Tree generates `src` as the folder's ID. Pass it to `defaultOpen` to open that
+folder on first render.
 
 ```tsx
 import { Tree, type TreeItem } from '@antadesign/anta/bundle'
 
 const items: TreeItem[] = [
   {
-    id: 'src',
     label: 'src',
     children: [
-      { id: 'src/index.ts', label: 'index.ts' },
+      { label: 'index.ts' },
       {
-        id: 'src/ledger',
         label: 'ledger',
-        children: [{ id: 'src/ledger/transfer.ts', label: 'transfer.ts' }],
+        children: [{ label: 'transfer.ts' }],
       },
     ],
   },
-  { id: 'README.md', label: 'README.md' },
+  { label: 'README.md' },
 ]
 
 export function ProjectFiles() {
@@ -41,31 +39,18 @@ with a pointer, Enter, or Space calls that handler.
 
 ### Generate item IDs
 
-Tree uses each `id` to identify items in `open`, `defaultOpen`, and event
-callbacks. Use IDs from your source data when they are unique across the tree.
+When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
+In the example, `index.ts` becomes `src/index.ts`, and `transfer.ts` becomes
+`src/ledger/transfer.ts`. Use these IDs in `open`, `defaultOpen`, `current`,
+and `focusRequest`. Events and `treeSearch` return the same IDs.
 
-For a file tree, join the names along each item's path. This example gives
-two files named `index.ts` the distinct IDs `src/index.ts` and `test/index.ts`.
+A supplied `id` takes precedence and must be unique across the tree. Use one
+when a label or location can change and other code needs to keep referring to
+the same item.
 
-```js
-const project = [
-  { name: 'src', children: [{ name: 'index.ts' }] },
-  { name: 'test', children: [{ name: 'index.ts' }] },
-]
-
-function toItems(entries, parentPath = '') {
-  return entries.map(({ name, children }) => {
-    const id = parentPath ? `${parentPath}/${name}` : name
-    return {
-      id,
-      label: name,
-      children: children && toItems(children, id),
-    }
-  })
-}
-
-const items = toItems(project)
-```
+Tree escapes `/`, `%`, and `~` inside labels. An empty or non-string label uses
+its position among siblings, such as `~1` for the first item. If a generated
+path is already taken, Tree adds a suffix such as `~2`.
 
 ## Choose the mark
 
@@ -372,12 +357,12 @@ still find it.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `id` | string | — | The item's identity, unique in the tree. `open`, `defaultOpen` and `onStateChange` speak in these ids. |
 | `label` | ReactNode | — | The row's content. A string gets the default styling; a node is rendered as given. The Tree's `renderLabel` overrides both. |
 | `actions?` | TreeAction[] | — | Buttons at the end of the row, in their own container. They show on hover and on the focused row. Right from the row reaches the first one; they're never Tab stops. |
 | `children?` | TreeItem[] | — | Child items. Defined means the item can open, even when empty: pass `[]` for children that aren't loaded yet, as for a closed item whose children you only compute once it opens. Leave it out for a leaf. |
 | `className?` | string | — | CSS class on the option's rendered row. |
 | `disabled?` | boolean | — | Can't open or be selected; still focusable, as a disabled tab is. |
+| `id?` | string | — | The item's identity, unique in the tree. Omit it to generate an ID from the parent's ID and this item's label, such as `src/index.ts`. Use IDs with `open`, `defaultOpen`, and `onStateChange`. |
 | `indicator?` | TreeIndicator | — | This item's mark, overriding the Tree's `indicator`. On a leaf, only a node renders (a file icon, say); a leaf without one keeps the mark's space, so labels line up. |
 | `onClick?` | (event) => void | — | Selecting a leaf, by click, Enter, or Space. An item that can open opens instead. |
 | `style?` | CSSProperties | — | Inline styles on the option's rendered row. |
@@ -514,18 +499,18 @@ a-tree.tree-compact {
 import { Icon, Menu, MenuItem, Tree } from '@antadesign/anta'
 
 function Demo() {
-  const file = name => ({ id: name, label: name.split('/').pop(), indicator: <Icon shape="file" /> })
+  const file = label => ({ label, indicator: <Icon shape="file" /> })
   const items = [
     {
-      id: 'src', label: 'src',
+      label: 'src',
       actions: [{ icon: 'more', label: 'More actions', opensMenu: true }],
       children: [
-        file('src/index.ts'),
-        { id: 'src/ledger', label: 'ledger', children: [file('src/ledger/transfer.ts'), file('src/ledger/balance.ts')] },
-        { id: 'src/fixtures', label: 'fixtures', children: [] },
+        file('index.ts'),
+        { label: 'ledger', children: [file('transfer.ts'), file('balance.ts')] },
+        { label: 'fixtures', children: [] },
       ],
     },
-    { id: 'workload', label: 'workload', children: [file('workload/driver.ts')] },
+    { label: 'workload', children: [file('driver.ts')] },
     file('README.md'),
   ]
   return (

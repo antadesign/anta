@@ -62,6 +62,36 @@ test('each match lists the ids above it, outermost first', () => {
   assert.deepEqual(treeSearch(files, 'README')[0].ancestors, [])
 })
 
+test('items without IDs use their paths in search matches and ancestors', () => {
+  const project = [
+    { label: 'src', children: [{ label: 'index.ts' }] },
+    { label: 'test', children: [{ label: 'index.ts' }] },
+    { id: 'docs-root', label: 'docs', children: [{ label: 'index.ts' }] },
+  ]
+  assert.deepEqual(treeSearch(project, 'index.ts'), [
+    { id: 'src/index.ts', ancestors: ['src'] },
+    { id: 'test/index.ts', ancestors: ['test'] },
+    { id: 'docs-root/index.ts', ancestors: ['docs-root'] },
+  ])
+  assert.equal(project[0].children[0].id, undefined, 'the input data stays unchanged')
+})
+
+test('generated IDs preserve explicit IDs and distinguish duplicate, escaped, and non-string labels', () => {
+  const items = [
+    { label: 'src', children: [{ label: 'index.ts' }, { label: 'index.ts' }] },
+    { id: 'src/index.ts', label: 'Explicit' },
+    { label: 'src/index.ts' },
+    { label: 'src%2Findex.ts' },
+    { label: { type: 'span' } },
+    { label: '~6' },
+    { label: '' },
+  ]
+  assert.deepEqual(ids(treeSearch(items, () => true, { getText: item => item.id })), [
+    'src', 'src/index.ts~2', 'src/index.ts~3', 'src/index.ts', 'src%2Findex.ts',
+    'src%252Findex.ts', '~5', '%7E6', '~7',
+  ])
+})
+
 test('children that have not loaded are not searched, and nothing loads them', () => {
   let reads = 0
   // A getter on `children` stands in for a loader: reading it would load.

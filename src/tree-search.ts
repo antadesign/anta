@@ -1,6 +1,7 @@
 // Search over Tree items. Framework-free: `treeHighlight`, which renders hits,
 // is in components/tree-search.tsx.
-import type { TreeItem } from './components/Tree'
+import type { TreeItem, TreeItemWithId } from './components/Tree'
+import { resolveTreeItems, type TreeNode } from './tree-items'
 import { matchQueryRegex } from './match-query'
 
 /**
@@ -67,22 +68,23 @@ function nextIndex(text: string, index: number, regex: RegExp): number {
  * a string; pass `getText` for items whose label is JSX, or to search other
  * text. Only the items in `items` are searched: children that haven't loaded,
  * shown as `children: []`, have nothing to search, and searching never loads
- * them. Open a match's `ancestors` and set it as the Tree's `current` to
- * reveal it.
+ * them. Results use the same IDs as Tree. Open a match's `ancestors` and set
+ * it as the Tree's `current` to reveal it. Use `renderLabel` for highlights
+ * to keep the original labels available for ID generation.
  */
 export function treeSearch(items: readonly TreeItem[], query: TreeSearchQuery,
-  options: { getText?: (item: TreeItem) => string | undefined } = {}): TreeSearchMatch[] {
+  options: { getText?: (item: TreeItemWithId) => string | undefined } = {}): TreeSearchMatch[] {
   const test = queryTest(query)
   if (!test) return []
   const getText = options.getText ?? ((item: TreeItem) => typeof item.label === 'string' ? item.label : undefined)
   const matches: TreeSearchMatch[] = []
-  const visit = (list: readonly TreeItem[], ancestors: string[]) => {
-    for (const item of list) {
+  const visit = (list: TreeNode[], ancestors: string[]) => {
+    for (const { item, children } of list) {
       const text = getText(item)
       if (text !== undefined && test(text)) matches.push({ id: item.id, ancestors })
-      if (item.children?.length) visit(item.children, [...ancestors, item.id])
+      if (children?.length) visit(children, [...ancestors, item.id])
     }
   }
-  visit(items, [])
+  visit(resolveTreeItems(items), [])
   return matches
 }

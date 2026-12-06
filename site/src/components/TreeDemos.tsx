@@ -26,18 +26,16 @@ const folderIcons = { closed: <Icon shape="folder-close" />, open: <Icon shape="
 
 const folderItems: TreeItem[] = [
   {
-    id: 'src',
     label: 'src',
     children: [
-      { id: 'src/index.ts', label: 'index.ts' },
+      { label: 'index.ts' },
       {
-        id: 'src/ledger',
         label: 'ledger',
-        children: [{ id: 'src/ledger/transfer.ts', label: 'transfer.ts' }],
+        children: [{ label: 'transfer.ts' }],
       },
     ],
   },
-  { id: 'README.md', label: 'README.md' },
+  { label: 'README.md' },
 ]
 
 export function FolderDemo() {
