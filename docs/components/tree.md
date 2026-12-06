@@ -562,11 +562,11 @@ Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
 parts of a row. Use `--tree-action-size` to size the actions, which default to
 the row's line height, and `--tree-actions-align` to place them.
 
-The hover tint fades out more slowly than it appears. Use `--tree-row-hover`
-for the hovered or keyboard-focused row background and `--tree-row-current`
-for the current row background. Target `[data-current]`
-for the current item, `:state(open)` and `:state(closed)` for branches, or
-`:state(active)` for the active item.
+The hover tint fades out more slowly than it appears. The current row
+uses the pressed tint. Set `--tree-row-hover` for the hovered or
+keyboard-focused row background and `--tree-row-current` for the current row
+background. Target `[data-current]` for the current item, `:state(open)` and
+`:state(closed)` for branches, or `:state(active)` for the active item.
 
 Style `a-tree-item`, `a-tree-row`, `a-tree-value`, `a-tree-indicator`,
 `a-tree-actions`, `a-tree-group`, and `a-tree-toolbar` with plain CSS.

@@ -776,7 +776,7 @@ for (const engine of engines) {
     })
   }
 
-  test.fast(`${name}: row tints ease out on exit and keep the current item visible`, async t => {
+  test.fast(`${name}: row tints ease out on exit and the current row uses the pressed tint`, async t => {
     const page = await pageFor(t, engine, { kind: 'jsx' })
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     const leaf = row(page, 'README.md')
@@ -797,7 +797,8 @@ for (const engine of engines) {
     assert.notEqual(hover, rest)
     await page.mouse.down()
     assert.deepEqual(await transition(), ['0.05s', 'linear'])
-    assert.notEqual(await background(), hover)
+    const pressed = await background()
+    assert.notEqual(pressed, hover)
     await page.mouse.up()
     await page.locator('#before').hover()
     assert.deepEqual(await transition(), ['0.28s', 'ease-out'])
@@ -806,7 +807,7 @@ for (const engine of engines) {
     await page.evaluate(() => window.setCurrent('README.md'))
     await page.locator('a-tree-item[item-id="README.md"][data-current]').waitFor()
     const current = await background()
-    assert.notEqual(current, hover)
+    assert.equal(current, pressed)
     await leaf.hover()
     assert.equal(await background(), current)
 

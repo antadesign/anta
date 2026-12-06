@@ -7,8 +7,15 @@
   a-tree {
     --tree-indent: 1.25em;
     --tree-row-padding: 0.125em;
-    --tree-row-hover: color-mix(in oklch, var(--text-1) 6%, transparent);
-    --tree-row-current: color-mix(in oklch, var(--text-1-brand) 14%, transparent);
+    --tree-row-hover: light-dark(
+      color-mix(in oklch, var(--text-2) 5%, transparent),
+      color-mix(in oklch, var(--text-2) 10%, transparent)
+    );
+    --_tree-row-pressed: light-dark(
+      color-mix(in oklch, var(--text-2) 8%, transparent),
+      color-mix(in oklch, var(--text-2) 14%, transparent)
+    );
+    --tree-row-current: var(--_tree-row-pressed);
     --tree-indicator-size: 16px;
     --tree-gap: 0.25em;
     /* The same chevron mask Expander uses. */
@@ -75,7 +82,7 @@
   }
 
   a-tree-row:where(a-tree-item:not([disabled]) > :active:not(:has(> a-tree-actions :active))) {
-    background-color: color-mix(in oklch, var(--text-1) 10%, transparent);
+    background-color: var(--_tree-row-pressed);
     transition-duration: 50ms;
     transition-timing-function: linear;
   }
