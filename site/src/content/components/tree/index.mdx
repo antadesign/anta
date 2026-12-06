@@ -79,33 +79,10 @@ export function ReleaseSteps() {
 
 ## Item indicators
 
-Tree uses a chevron to show whether a branch is open. Set `indicator` to
-`triangle` or `plus` to change its shape. Use `indicatorPlacement="end"` to
-place it after the label. Leaves reserve space for an indicator so their labels
-line up with branch labels at the same depth.
-
-<Preview direction="column" align="stretch">
-  <IndicatorDemo client:load />
-</Preview>
-
-```tsx folded
-<>
-  <Tree aria-label="Chevron" items={checks} defaultOpen={['safety']} />
-  <Tree aria-label="Triangle" items={checks} defaultOpen={['safety']} indicator="triangle" />
-  <Tree
-    aria-label="Plus after the label"
-    items={checks}
-    defaultOpen={['safety']}
-    indicator="plus"
-    indicatorPlacement="end"
-  />
-</>
-```
-
-Pass `closed` and `open` icons to the tree's `indicator` to distinguish the two
-branch states. Set an item's `indicator` to give it an icon of its own. This
-file browser uses folder icons on branches and file icons on leaves. Load
-these shapes from a custom icon stylesheet. [Add custom icons](/icon/#adding-and-replacing-icons)
+For a file browser, use folder icons on branches and document icons on leaves.
+Pass the `closed` and `open` folder icons to the tree's `indicator`. Give each
+document its own `indicator`. Load these shapes from a custom icon stylesheet.
+[Add custom icons](/icon/#adding-and-replacing-icons)
 
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
@@ -128,6 +105,29 @@ const items: TreeItem[] = [
 export function ProjectFiles() {
   return <Tree aria-label="Project files" items={items} defaultOpen={['src']} indicator={folderIcons} />
 }
+```
+
+Tree uses a chevron to show whether a branch is open. Set `indicator` to
+`triangle` or `plus` to change its shape. Use `indicatorPlacement="end"` to
+place it after the label. Leaves reserve space for an indicator so their labels
+line up with branch labels at the same depth.
+
+<Preview direction="column" align="stretch">
+  <IndicatorDemo client:load />
+</Preview>
+
+```tsx folded
+<>
+  <Tree aria-label="Chevron" items={checks} defaultOpen={['safety']} />
+  <Tree aria-label="Triangle" items={checks} defaultOpen={['safety']} indicator="triangle" />
+  <Tree
+    aria-label="Plus after the label"
+    items={checks}
+    defaultOpen={['safety']}
+    indicator="plus"
+    indicatorPlacement="end"
+  />
+</>
 ```
 
 Use `renderIndicator` to choose an indicator from the item and its state.
@@ -590,13 +590,14 @@ Tree inherits the surrounding font. Each row reserves 16 px for its indicator
 before and after custom element registration. Use `--tree-indicator-size` to
 change that space.
 
-Set `--tree-indent` for the indent per level, `--tree-row-padding` for vertical
-padding, and `--tree-gap` for space between parts of a row. Use
-`--tree-action-size` to size the actions, which default to the row's line
-height, and `--tree-actions-align` to place them.
+Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
+`--tree-row-padding` for vertical padding, and `--tree-gap` for space between
+parts of a row. Use `--tree-action-size` to size the actions, which default to
+the row's line height, and `--tree-actions-align` to place them.
 
-Use `--tree-row-hover` for the hovered or focused row background and
-`--tree-row-current` for the current row background. Target `[data-current]`
+The hover tint fades out more slowly than it appears. Use `--tree-row-hover`
+for the hovered or keyboard-focused row background and `--tree-row-current`
+for the current row background. Target `[data-current]`
 for the current item, `:state(open)` and `:state(closed)` for branches, or
 `:state(active)` for the active item.
 

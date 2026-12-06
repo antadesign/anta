@@ -26,6 +26,11 @@
     display: block;
   }
 
+  a-tree-item + a-tree-item,
+  a-tree-row + a-tree-group:has(> a-tree-item) {
+    margin-block-start: 1px;
+  }
+
   /* Content before the tree, such as a search field. */
   a-tree-toolbar {
     display: flex;
@@ -55,12 +60,24 @@
     padding: var(--tree-row-padding) 0.25em;
     border-radius: 2px;
     white-space: nowrap;
+    transition: background-color 280ms ease-out;
   }
 
-  a-tree-row:hover,
-  a-tree:focus-within a-tree-item:state(active) > a-tree-row,
-  a-tree-row:has(> a-tree-actions :focus) {
-    background: var(--tree-row-hover);
+  a-tree-row:where(
+    :hover,
+    a-tree:focus-visible a-tree-item:state(active) > a-tree-row,
+    a-tree-item:focus-visible > a-tree-row,
+    :has(> a-tree-actions :focus-visible)
+  ) {
+    background-color: var(--tree-row-hover);
+    transition-duration: 60ms;
+    transition-timing-function: ease-in-out;
+  }
+
+  a-tree-row:where(a-tree-item:not([disabled]) > :active:not(:has(> a-tree-actions :active))) {
+    background-color: color-mix(in oklch, var(--text-1) 10%, transparent);
+    transition-duration: 50ms;
+    transition-timing-function: linear;
   }
 
   /* The current item, such as a search match (the `current` prop). */
@@ -78,6 +95,10 @@
 
   a-tree-item[data-current] > a-tree-row mark {
     background-color: color-mix(in oklch, var(--text-1-warning) 50%, transparent);
+  }
+
+  a-tree-item:where(:not([state], [default-state])) > a-tree-row {
+    cursor: default;
   }
 
   a-tree-item:is(:state(open), :state(closed)):not([disabled]) > a-tree-row {
@@ -196,6 +217,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    a-tree-row,
     a-tree-indicator[shape]::before,
     a-tree-indicator[shape="plus"]::after {
       transition: none;

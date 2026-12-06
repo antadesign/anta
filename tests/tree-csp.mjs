@@ -308,6 +308,8 @@ const settle = page => page.evaluate(() => new Promise(done => requestAnimationF
 const row = (page, id) => page.locator(`a-tree-item[item-id="${id}"] > a-tree-row`)
 // A row's text, which clicks target: the row's center can fall on an action.
 const rowText = (page, id) => row(page, id).locator('a-tree-value')
+const rowGaps = page => page.locator('a-tree-row:visible').evaluateAll(rows =>
+  rows.slice(1).map((row, index) => row.getBoundingClientRect().top - rows[index].getBoundingClientRect().bottom))
 async function focusTree(page) {
   await page.locator('#before').focus()
   await page.keyboard.press('Tab')
@@ -322,11 +324,14 @@ for (const engine of engines) {
       assert.deepEqual(await shown(page), ['src', 'src/a.ts', 'src/lib', 'src/old', 'readme'])
       const start = id => row(page, id).locator('a-tree-value').evaluate(value => value.getBoundingClientRect().left)
       assert.ok(await start('src/a.ts') > await start('src'), 'a child is indented past its parent')
+      assert.deepEqual(await rowGaps(page), [1, 1, 1, 1])
       assert.equal(await page.locator('a-tree [style]').count(), 0)
       // The open/closed state is off-DOM, in the item's custom states.
       assert.ok(await page.locator('a-tree-item[item-id="src"]').evaluate(item => item.matches(':state(open)')))
       assert.ok(await page.locator('a-tree-item[item-id="src/lib"]').evaluate(item => item.matches(':state(closed)')))
       assert.ok(await page.locator('a-tree-item[item-id="readme"]').evaluate(item => !item.matches(':state(open), :state(closed)')))
+      assert.equal(await rowText(page, 'src/lib').evaluate(label => getComputedStyle(label).cursor), 'pointer')
+      assert.equal(await rowText(page, 'readme').evaluate(label => getComputedStyle(label).cursor), 'default')
     })
   }
 
@@ -752,10 +757,13 @@ for (const engine of engines) {
     test.fast(`${name} ${mode}: a folder tree renders from items alone, with one Tab stop and folder icons`, async t => {
       const page = await pageFor(t, engine, { mode, kind: 'jsx' })
       assert.deepEqual(await shown(page), ['src', 'src/index.ts', 'src/lib', 'src/empty', 'README.md'])
+      assert.deepEqual(await rowGaps(page), [1, 1, 1, 1])
       assert.deepEqual(await tabStops(page), ['src'])
       assert.deepEqual(await shownIcon(page, 'src'), ['folder-open'])
       assert.deepEqual(await shownIcon(page, 'src/lib'), ['folder-close'])
       assert.deepEqual(await shownIcon(page, 'src/index.ts'), ['file'])
+      assert.equal(await rowText(page, 'src/lib').evaluate(label => getComputedStyle(label).cursor), 'pointer')
+      assert.equal(await rowText(page, 'src/index.ts').evaluate(label => getComputedStyle(label).cursor), 'default')
       const masks = await page.locator('a-tree-item[item-id="src"] > a-tree-row > a-tree-indicator a-icon').evaluateAll(icons =>
         icons.map(icon => getComputedStyle(icon).maskImage))
       assert.ok(masks.every(mask => mask.startsWith('url(')))
@@ -767,6 +775,44 @@ for (const engine of engines) {
       assert.equal(name, 'src')
     })
   }
+
+  test.fast(`${name}: row tints ease out on exit and keep the current item visible`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx' })
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const leaf = row(page, 'README.md')
+    const transition = () => leaf.evaluate(el => {
+      const { transitionDuration, transitionTimingFunction } = getComputedStyle(el)
+      return [transitionDuration, transitionTimingFunction]
+    })
+    const background = () => leaf.evaluate(async el => {
+      const style = getComputedStyle(el)
+      void style.backgroundColor
+      await Promise.all(el.getAnimations().map(animation => animation.finished))
+      return style.backgroundColor
+    })
+    const rest = await background()
+    await leaf.hover()
+    assert.deepEqual(await transition(), ['0.06s', 'ease-in-out'])
+    const hover = await background()
+    assert.notEqual(hover, rest)
+    await page.mouse.down()
+    assert.deepEqual(await transition(), ['0.05s', 'linear'])
+    assert.notEqual(await background(), hover)
+    await page.mouse.up()
+    await page.locator('#before').hover()
+    assert.deepEqual(await transition(), ['0.28s', 'ease-out'])
+    assert.equal(await background(), rest)
+
+    await page.evaluate(() => window.setCurrent('README.md'))
+    await page.locator('a-tree-item[item-id="README.md"][data-current]').waitFor()
+    const current = await background()
+    assert.notEqual(current, hover)
+    await leaf.hover()
+    assert.equal(await background(), current)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal((await transition())[0], '0s')
+  })
 
   test.fast(`${name}: generated paths drive opening, focus, and leaf activation`, async t => {
     const page = await pageFor(t, engine, { kind: 'jsx', props: { generatedIds: true } })
