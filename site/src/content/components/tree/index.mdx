@@ -65,20 +65,30 @@ with a pointer, Enter, or Space calls that handler.
 
 ### Generate item IDs
 
-Use a stable key from your data as the `id` so branches stay open when you
-reorder items. For files, join the project-relative folder path and file name
-with `/` so files with the same name get distinct IDs.
+Tree uses each `id` to identify items in `open`, `defaultOpen`, and event
+callbacks. Use IDs from your source data when they are unique across the tree.
+
+For a file tree, join the names along each item's path. This example gives
+two files named `index.ts` the distinct IDs `src/index.ts` and `test/index.ts`.
 
 ```js
-const files = [
-  { folder: 'src', name: 'index.ts' },
-  { folder: 'test', name: 'index.ts' },
+const project = [
+  { name: 'src', children: [{ name: 'index.ts' }] },
+  { name: 'test', children: [{ name: 'index.ts' }] },
 ]
 
-const fileItems = files.map(({ folder, name }) => ({
-  id: `${folder}/${name}`,
-  label: name,
-}))
+function toItems(entries, parentPath = '') {
+  return entries.map(({ name, children }) => {
+    const id = parentPath ? `${parentPath}/${name}` : name
+    return {
+      id,
+      label: name,
+      children: children && toItems(children, id),
+    }
+  })
+}
+
+const items = toItems(project)
 ```
 
 ## Choose the mark
