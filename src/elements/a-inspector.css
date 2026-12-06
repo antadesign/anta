@@ -26,6 +26,16 @@
     color: var(--text-2);
   }
 
+  a-inspector[size="small"] {
+    --inspector-font-size: 11px;
+    --inspector-line-height: 16px;
+  }
+
+  a-inspector[size="large"] {
+    --inspector-font-size: 14px;
+    --inspector-line-height: 22px;
+  }
+
   a-inspector > a-tree {
     --tree-indent: var(--inspector-indent);
     --tree-row-padding: 0;

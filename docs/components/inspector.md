@@ -301,6 +301,32 @@ function Demo() {
 }
 ```
 
+## Set row size and shape
+
+Use `size="small"` to fit more rows in a panel or `size="large"` to make
+values easier to read. Medium is the default.
+
+Inspector uses the theme's Tree radius. Antithesis uses pills, and Antune
+and the base styles use 4 px corners. Pass `round` for pills in any theme.
+Use a number in pixels or a CSS length for a custom radius, or `0` for
+square corners.
+
+```tsx
+import { Box, Inspector, type InspectorPath } from '@antadesign/anta'
+
+function Demo() {
+  const data = { run: 'run_4f2a', status: 'passing' }
+  const current: InspectorPath = [{ type: 'property', key: 'status' }]
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Inspector data={data} size="small" round current={current} aria-label="Small run inspector" />
+      <Inspector data={data} current={current} aria-label="Medium run inspector" />
+      <Inspector data={data} size="large" round={6} current={current} aria-label="Large run inspector" />
+    </Box>
+  )
+}
+```
+
 ## Limit summary length
 
 Use `previewBudget` to shorten summaries of closed rows. Block summaries also
@@ -918,8 +944,10 @@ as **2 of 5**.
 | `onStateChange?` | (event, detail) => void | — | Runs when a row requests an open or close. In controlled mode, pass `detail` and the latest open keys to `applyOpenRequest` so requests that arrive before a render can all apply. In uncontrolled mode, call `event.preventDefault()` to cancel the change. |
 | `open?` | string[] | — | Path keys of open rows in controlled mode. Update them in `onStateChange` to accept a request. Inspector ignores keys for missing rows. Range keys depend on list length and `chunkSize`. Omit for uncontrolled state. |
 | `previewBudget?` | number | 80 in inline layout, unset in block layout | Character limit for closed summaries, including spaces after commas and colons. Pass `Infinity` to remove this limit. Block summaries also truncate at the row's edge. A string can open if it contains a newline or exceeds this limit, with an 80-character threshold when omitted. |
+| `round?` | boolean \| number \| string | — | Sets the radius of each row. Use `true` for a pill, or pass a number in pixels or a CSS length. Omit to use the theme's Tree radius. |
 | `searchable?` | boolean | — | Adds a search field for row keys and values. Navigating to a match opens its ancestors and scrolls it into view. |
 | `searchMatcher?` | (query) => InspectorMatcher | — | Creates a matcher from the search query. Return a RegExp to highlight matching text or a predicate to highlight entire matching fields. The default ignores case and matches whitespace flexibly. Define the function outside the component or memoize it to reuse search results. |
+| `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Sets row typography. Small uses 11px text with 16px line height, medium uses 12px with 18px, and large uses 14px with 22px. |
 | `textPageSize?` | number | 5000 | Characters to show per page when a string is open. |
 | `unquotedStrings?` | boolean | — | Show strings without quotes. |
 
@@ -931,19 +959,10 @@ and a copy menu inside `a-inspector`. For a tree you build from HTML, use the
 
 ## Styling
 
-Inspector rows use the theme's monospace font and text colors. Use
-`--inspector-font-size` and `--inspector-line-height` to set the type size
-and line height. The class names in these examples scope the styles to each
-preview. Use your own selectors in your application.
-
-Increase the type size and line height for a large display.
-
-```css
-a-inspector.inspector-large {
-  --inspector-font-size: 14px;
-  --inspector-line-height: 22px;
-}
-```
+Inspector rows use the theme's monospace font and text colors. Use `size` and
+`round` to set row typography and shape. For custom typography, set
+`--inspector-font-size` and `--inspector-line-height`. Use your own selectors
+to scope CSS to one Inspector. [Set row size and shape](#set-row-size-and-shape)
 
 Reduce `--inspector-indent` to fit more levels in a narrow panel. Use at least
 `14px` to leave room for the disclosure indicator.

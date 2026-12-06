@@ -24,6 +24,7 @@ changes are not listed.
   changes. `searchable` adds a [search field](/inspector/#search-a-value) that reveals each match; `inspectorSearch`
   returns the same matches, with `complete` set to false when a value that repeats the same object many times stops the
   search early.
+  Use `size` and `round` to set [row size and shape](/inspector/#set-row-size-and-shape). Rows follow the theme's Tree radius by default.
 - [Tree](/tree/) shows nested items that open and close, rendered from `items` data, such as a folder browser. Pass
   `renderLabel` to [render directly from items without a label](/tree/#render-labels). Omit an item's `id`
   to [generate it from its path](/tree/#item-props). `defaultOpen` opens each listed branch and its ancestors.

@@ -30,6 +30,13 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   /** Any JavaScript value to inspect, including parsed JSON. Inspector caches
    *  what it reads. Pass a new object to show changes made in place. */
   data: unknown
+  /** Sets row typography. Small uses 11px text with 16px line height, medium
+   *  uses 12px with 18px, and large uses 14px with 22px.
+   *  @defaultValue 'medium' */
+  size?: "small" | "medium" | "large"
+  /** Sets the radius of each row. Use `true` for a pill, or pass a number in
+   *  pixels or a CSS length. Omit to use the theme's Tree radius. */
+  round?: boolean | number | string
   /** `block` shows the tree on its own lines. `inline` fits a closed summary
    *  into surrounding content and displays the tree as a block when opened.
    *  @defaultValue 'block' */
@@ -195,6 +202,8 @@ function findRow(rows: readonly InspectTreeRow[], id: string): InspectTreeRow | 
  */
 export const Inspector = ({
   data,
+  size,
+  round,
   layout = "block",
   expandDepth = layout === "inline" ? 0 : 1,
   chunkSize,
@@ -376,6 +385,7 @@ export const Inspector = ({
 
   return (
     <a-inspector
+      size={size}
       layout={inline ? "inline" : undefined}
       open={rows[0]?.type === "node" && rows[0].open ? "" : undefined}
       class={className}
@@ -394,6 +404,7 @@ export const Inspector = ({
       )}
       <Tree
         items={items}
+        round={round}
         actionsPlacement={actionsPlacement}
         open={openKeys}
         current={currentKey}

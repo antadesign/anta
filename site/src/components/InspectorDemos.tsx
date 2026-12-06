@@ -341,6 +341,18 @@ export function CustomTypesDemo() {
   return <Inspector data={event} expandDepth={2} aria-label="Event" />
 }
 
+export function RowAppearanceDemo() {
+  const data = { run: 'run_4f2a', status: 'passing' }
+  const current: InspectorPath = [{ type: 'property', key: 'status' }]
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Inspector data={data} size="small" round current={current} aria-label="Small run inspector" />
+      <Inspector data={data} current={current} aria-label="Medium run inspector" />
+      <Inspector data={data} size="large" round={6} current={current} aria-label="Large run inspector" />
+    </Box>
+  )
+}
+
 /** A value for the styling recipes. */
 export function StylingDemo({ className, actionsPlacement }: Pick<InspectorProps, 'className' | 'actionsPlacement'>) {
   return (

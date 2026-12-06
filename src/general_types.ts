@@ -1432,6 +1432,8 @@ export interface ATabpanelAttributes extends BaseAttributes {
 /** Attributes for `<a-inspector>`, the CSS-only tag around an Inspector's
  * `a-tree` and copy menu. The JSX `Inspector` renders it. */
 export interface AInspectorAttributes extends BaseAttributes {
+  /** Sets Inspector's row typography. Defaults to medium. */
+  size?: 'small' | 'medium' | 'large'
   /** `inline` flows in text until the root row opens. Omit for the block layout. */
   layout?: 'inline'
   /** The root row is open. Presence-based (`''` on, omit off). */

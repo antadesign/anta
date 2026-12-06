@@ -580,6 +580,29 @@ for (const engine of engines) {
     await until(page, async () => await display() === 'block', 'the inline Inspector did not become a block')
   })
 
+  test.fast(`${name}: Inspector sizes its rows and uses the Tree radius`, async t => {
+    const page = await pageFor(t, engine)
+    const appearance = () => page.locator(row('r')).evaluate(el => {
+      const { fontSize, lineHeight, borderTopLeftRadius } = getComputedStyle(el)
+      return [fontSize, lineHeight, borderTopLeftRadius, el.getBoundingClientRect().height]
+    })
+    await renderInspector(page)
+    assert.deepEqual(await appearance(), ['12px', '18px', '4px', 18])
+
+    await renderInspector(page, { size: 'small', round: true })
+    assert.deepEqual(await appearance(), ['11px', '16px', '999px', 16])
+    await renderInspector(page, { size: 'medium', round: '0.5em' })
+    assert.deepEqual(await appearance(), ['12px', '18px', '6px', 18])
+    await renderInspector(page, { size: 'large', round: 0 })
+    assert.deepEqual(await appearance(), ['14px', '22px', '0px', 22])
+
+    await page.addStyleTag({ url: '/antithesis.css' })
+    await renderInspector(page, { size: 'large' })
+    assert.deepEqual(await appearance(), ['14px', '22px', '999px', 22])
+    await renderInspector(page, { size: 'large', round: 6 })
+    assert.deepEqual(await appearance(), ['14px', '22px', '6px', 22])
+  })
+
   test.fast(`${name}: Antithesis scales the block label offset and preserves the inline baseline`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
