@@ -417,6 +417,11 @@ for (const engine of engines) {
     const item = label => page.locator('a-menu-item', { hasText: label }).first()
     await until(page, () => item('Copy path').isVisible(), 'the copy menu did not open')
     assert.ok(await item('Copy object').isVisible())
+    const font = el => getComputedStyle(el).fontFamily
+    const dataFont = await page.locator(rowText('r/.results')).evaluate(font)
+    const uiFont = await page.locator('body').evaluate(font)
+    assert.notEqual(dataFont, uiFont)
+    assert.equal(await item('Copy object').locator('a-menu-item-label').evaluate(font), uiFont)
     if (engine === chromium) {
       await item('Copy path').click()
       await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === 'results', 'Copy path did not copy "results"')

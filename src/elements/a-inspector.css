@@ -37,6 +37,10 @@
     margin-block-end: calc(var(--inspector-font-size) / 2);
   }
 
+  a-inspector > a-menu {
+    font-family: var(--sans-serif);
+  }
+
   a-inspector a-tree-row {
     padding-inline: 2px 4px;
   }

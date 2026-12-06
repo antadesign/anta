@@ -931,7 +931,7 @@ and a copy menu inside `a-inspector`. For a tree you build from HTML, use the
 
 ## Styling
 
-Inspector uses the theme's monospace font and text colors. Use
+Inspector rows use the theme's monospace font and text colors. Use
 `--inspector-font-size` and `--inspector-line-height` to set the type size
 and line height. The class names in these examples scope the styles to each
 preview. Use your own selectors in your application.
