@@ -30,12 +30,7 @@ Pass an array to `items`. Give every item an `id` that is unique across the tree
 and a `label` for its row. Put files and subfolders in a folder's `children`
 array. A file needs only an `id` and a `label`.
 
-Use a stable key from your data as the `id`. For files, join the folder path
-and file name with `/` to build a project-relative path such as `src/index.ts`.
-The path distinguishes files with the same name. Stable IDs keep branches open
-when you reorder the items.
-
-Use `defaultOpen` to open `src` on first render. Expand `ledger` to see its file.
+Use `defaultOpen` to open `src` on first render.
 
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
@@ -67,6 +62,24 @@ export function ProjectFiles() {
 
 To open a file when it is selected, set the item's `onClick`. Selecting a leaf
 with a pointer, Enter, or Space calls that handler.
+
+### Generate item IDs
+
+Use a stable key from your data as the `id` so branches stay open when you
+reorder items. For files, join the project-relative folder path and file name
+with `/` so files with the same name get distinct IDs.
+
+```js
+const files = [
+  { folder: 'src', name: 'index.ts' },
+  { folder: 'test', name: 'index.ts' },
+]
+
+const fileItems = files.map(({ folder, name }) => ({
+  id: `${folder}/${name}`,
+  label: name,
+}))
+```
 
 ## Choose the mark
 
