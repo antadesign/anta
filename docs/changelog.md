@@ -25,9 +25,9 @@ changes are not listed.
   returns the same matches, with `complete` set to false when a value that repeats the same object many times stops the
   search early.
 - [Tree](/tree/) shows nested items that open and close, rendered from `items` data, such as a folder browser. Pass
-  `renderLabel` to [render directly from items without a label](/tree/#render-labels-from-your-data). Omit an item's `id`
+  `renderLabel` to [render directly from items without a label](/tree/#render-labels). Omit an item's `id`
   to [generate it from its path](/tree/#item-props). `defaultOpen` opens each listed branch and its ancestors.
-  Rows can carry [actions and a context menu](/tree/#add-actions-and-a-context-menu). Tree puts actions after the label by
+  Rows can carry [actions and a menu](/tree/#actions-and-a-menu). Tree puts actions after the label by
   default, and Inspector puts them after the value. Set `actionsPlacement="end"` to pin them to the end of the row.
   Open items can be
   [controlled](/tree/#control-the-open-items) and their children loaded when they open. The tree supports the
@@ -40,7 +40,7 @@ changes are not listed.
   Inspector uses the same search field. In a [hand-built
   tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
   attributes, and `a-tree` sends `itemstatechange` and `itemactivate` for every item, so one listener on the tree
-  answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
+  answers for all of them. With [`deferItemMenu`](/tree/#actions-and-a-menu), a context menu closes and
   waits until its `<Menu context>` renders `data-menu-ready` for the request `onItemMenu` names, so it never shows the
   previous item's actions; Inspector uses it for its copy menu.
   Tree shows its initial indicators from the HTML and reserves a 16 px slot through registration.

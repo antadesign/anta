@@ -28,7 +28,9 @@ export function BuildChecks() {
 }
 ```
 
-### Render labels from your data
+<a id="render-labels-from-your-data"></a>
+
+### Render labels
 
 When your data already has `children` arrays, pass it to `items` and use
 `renderLabel` to choose what each row displays. The callback receives the
@@ -96,7 +98,9 @@ line up with branch labels at the same depth.
 
 Use `renderIndicator` to choose an indicator from the item and its state.
 
-## Add actions and a context menu
+<a id="add-actions-and-a-context-menu"></a>
+
+## Actions and a menu
 
 Use an item's `actions` for commands such as copying a path. Give each button
 an `icon` and a `label` that names it for screen readers. Set `tooltip` to display
