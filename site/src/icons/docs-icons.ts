@@ -36,6 +36,7 @@ export const ICON_SHAPES = [
   'file',
   'folder-close',
   'folder-open',
+  'folder-tree',
   'footprints',
   'github-logo',
   'grid-lines-offset',
@@ -46,6 +47,7 @@ export const ICON_SHAPES = [
   'home',
   'hourglass',
   'inspection-panel',
+  'inspector',
   'layout-freeform',
   'link',
   'loader-docs',
@@ -161,6 +163,7 @@ declare module '@antadesign/anta' {
     'file': true
     'folder-close': true
     'folder-open': true
+    'folder-tree': true
     'footprints': true
     'github-logo': true
     'grid-lines-offset': true
@@ -171,6 +174,7 @@ declare module '@antadesign/anta' {
     'home': true
     'hourglass': true
     'inspection-panel': true
+    'inspector': true
     'layout-freeform': true
     'link': true
     'loader-docs': true

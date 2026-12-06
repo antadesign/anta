@@ -81,6 +81,8 @@ const expectedSidebar = [
   ["/panel/", "inspection-panel", "Panel"],
   ["/plot/", "chart-network", "Plot"],
   ["/table/", "table-2", "Table"],
+  ["/tree/", "folder-tree", "Tree"],
+  ["/inspector/", "inspector", "Inspector"],
   ["/virtual-scroll/", "scroll-text", "Virtual scroll"],
 ]
 
@@ -91,7 +93,7 @@ test('the content catalog supplies sidebar groups, links, icons, and labels', as
   assert.deepEqual(groups.filter(group => group.title).map(group => group.title), [
     'Content and media', 'Actions and navigation', 'Forms and inputs', 'Feedback', 'Layout and overlays', 'Data display',
   ])
-  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 4, 6, 5, 10, 5, 6, 3])
+  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 4, 6, 5, 10, 5, 6, 5])
   assert.equal(catalog.find(page => page.path === '/input-date/').breadcrumbLabel, 'InputDate')
   assert.equal(catalog.find(page => page.path === '/changelog/dev/').breadcrumbLabel, 'Changelog')
   assert.equal(catalog.find(page => page.path === '/table/').kind, 'package')

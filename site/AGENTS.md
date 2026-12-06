@@ -135,10 +135,20 @@ MDX from retaining the client-only component's CSS in both page and island build
 - Keep icons used only by docs navigation and demos in `site/src/icons/svgs/`.
   Use `iconlist.json` there for matching Iconify artwork and SVGs for custom artwork.
   Run `pnpm --filter anta-site icons` after changing those inputs.
-- Keep Antithesis navigation and search artwork in `site/src/icons/antithesis/`.
-  `scripts/copy-themes.mjs` generates its masks and adds them to the docs palette,
-  targeting `data-docs-icon` so Anta component examples retain their own icons.
-  Run `pnpm --filter anta-site icons` to regenerate their stylesheet and types.
+- Keep Antithesis navigation and search SVGs in `site/src/icons/antithesis/`.
+  Name each file after its `data-docs-icon` key. `scripts/copy-themes.mjs`
+  generates the masks in `site/public/themes/antithesis.css`. The root dev
+  watcher regenerates them on save. To regenerate them directly, run
+  `pnpm --filter anta-site run docs:theme` from the repository root.
+  - Prepare Hugeicons artwork on a 16 × 16 canvas with a 1.2 px stroke. For a
+    24 × 24 source, scale the path geometry by `2/3`, set `width="16"`,
+    `height="16"`, and `viewBox="0 0 16 16"`, then set `stroke-width="1.2"`
+    in those coordinates. Preserve the source line caps and joins. If you use
+    filled outlines, set the stroke width before converting the stroke to a path.
+  - Check the icon in the Antithesis sidebar at its 18 px display size. A 1.2 px
+    stroke on the 16 × 16 canvas renders at 1.35 px. See
+    [`tree.svg`](src/icons/antithesis/tree.svg) and
+    [`inspector.svg`](src/icons/antithesis/inspector.svg) for examples.
 - Keep `Features.IsSelector` excluded in `vite.css.lightningcss`: Lightning CSS
   can wrap grouped `::part()` selectors in invalid `:is(...)` selectors, hiding
   Input adornments in production. The cold-home-page theme-chevron test covers this path.
