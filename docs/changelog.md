@@ -7,85 +7,85 @@ changes are not listed.
 
 ### Added
 
-- [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
-- [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
-- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+- [Form](./components/form.md) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](./components/form.md#submit-hotkey) and [sticky actions](./components/form.md#actions).
+- [Panel](./components/panel.md#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- The [icon generator](./components/icon.md#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+- The [built-in icon catalog](./components/icon.md#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
 
 ### Fixed
 
-- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](./components/input.md) with a [Checkbox](./components/checkbox.md)'s state.
 
 ## 0.3.40 — December 4, 2026
 
 ### Added
 
-- [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
-- [Icon](/icon/) has a `sun-moon` shape for system color mode.
-- [Box](/box/#drag-to-scroll) accepts `dragScroll` for mouse dragging with hidden scrollbars and preserves the next control click when a drag ends without one. With `edgeScroll` and `fade`, clicking or tapping a faded horizontal edge scrolls by half a viewport, and Box checks edge hover at most once per frame.
+- [Button](./components/button.md) accepts `native` to render a styled HTML button with native form behavior.
+- [Icon](./components/icon.md) has a `sun-moon` shape for system color mode.
+- [Box](./components/box.md#drag-to-scroll) accepts `dragScroll` for mouse dragging with hidden scrollbars and preserves the next control click when a drag ends without one. With `edgeScroll` and `fade`, clicking or tapping a faded horizontal edge scrolls by half a viewport, and Box checks edge hover at most once per frame.
 
 ### Changed
 
-- [Menu](/menu/) keeps submenus open when the pointer leaves. Opening a sibling submenu closes the previous branch and its descendants.
+- [Menu](./components/menu.md) keeps submenus open when the pointer leaves. Opening a sibling submenu closes the previous branch and its descendants.
 
-- [SelectFaceted](/select-faceted/) defaults its active-filter count badge and selected-value chips to neutral. Set `toneCount` and `toneSummary` to color them independently.
+- [SelectFaceted](./components/select-faceted.md) defaults its active-filter count badge and selected-value chips to neutral. Set `toneCount` and `toneSummary` to color them independently.
 
 ### Breaking
 
 - React consumers require React 19 for native custom-element event subscriptions.
-  See [installation guidance](/install/#installation).
+  See [installation guidance](./install-config.md#installation).
 
 ### Fixed
 
 - Checkbox, Switch, MenuItem, Box, and Capture deliver native callbacks after React SSR hydration with `hydratingEvents: true`. Box reports its current observation when the hydrated listeners attach.
-- [Checkbox](/checkbox/), [Switch](/switch/), [RadioGroup](/radio/),
-  [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
-  and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.
-- [Dialog](/dialog/) applies overscroll containment to its body.
-- [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property. It follows the disabled state of its enclosing fieldset and honors the first legend exception.
-- [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
-- [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
-- [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.
+- [Checkbox](./components/checkbox.md), [Switch](./components/switch.md), [RadioGroup](./components/radio.md),
+  [Slider](./components/slider.md), [InputTime](./components/input-time.md), [InputAutocomplete](./components/input-autocomplete.md),
+  and [Calendar](./components/input-date.md#calendar) accept a typed `form` prop for association with an external form.
+- [Dialog](./components/dialog.md) applies overscroll containment to its body.
+- [Button](./components/button.md) submits and resets forms even when a field name or ID shadows a built-in form property. It follows the disabled state of its enclosing fieldset and honors the first legend exception.
+- [Switch](./components/switch.md#label-and-hint) takes up only the track width when rendered without a label or hint.
+- [Select](./components/select.md) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
+- [Slider](./components/slider.md) keeps committed drag values within the current bounds when they change mid-drag.
 
 ## 0.3.39 — November 22, 2026
 
 ### Added
 
-- [Tag](/tag/#interactive-tags) accepts `interactive` for a pointer cursor and hover border.
-- [Input](/input/#forms) accepts `formValue` to submit a value independently of its displayed text, including arrays.
-- [Select](/select/#using-select-in-forms) submits its selection under `name`, supports `required` validation, and restores uncontrolled defaults on form reset.
+- [Tag](./components/tag.md#interactive-tags) accepts `interactive` for a pointer cursor and hover border.
+- [Input](./components/input.md#forms) accepts `formValue` to submit a value independently of its displayed text, including arrays.
+- [Select](./components/select.md#using-select-in-forms) submits its selection under `name`, supports `required` validation, and restores uncontrolled defaults on form reset.
 
 ### Changed
 
-- [Button](/button/#web-component) gives raw `<a-button>` elements a default button role after registration. Explicit roles take precedence.
-- [Typography](/theming/#text-and-hint-sizes) uses shared scales with more leading and unitless line heights to reduce clipping and scale with font size.
+- [Button](./components/button.md#web-component) gives raw `<a-button>` elements a default button role after registration. Explicit roles take precedence.
+- [Typography](./theming.md#text-and-hint-sizes) uses shared scales with more leading and unitless line heights to reduce clipping and scale with font size.
 
 ### Removed
 
-- Obsolete `a-select-field`, `a-select-label`, and `a-select-hint` support is removed. Use `<a-input button>` with [label and hint slots](/select/#migrate-field-styles) for raw Select compositions.
+- Obsolete `a-select-field`, `a-select-label`, and `a-select-hint` support is removed. Use `<a-input button>` with [label and hint slots](./components/select.md#migrate-field-styles) for raw Select compositions.
 
 ### Fixed
 
-- [Tag](/tag/#interactive-tags) fits embedded buttons within its height and corner shape, without extra side padding.
-- [Button form gathering](/button/#form-submission) blocks `submitdetailed` while required fields are invalid, unless the form opts out of validation.
-- [InputDate](/input-date/#manage-the-value) submits its ISO value, omits disabled fields, and supports external form association. Locale changes reformat the date without changing its value.
-- Disabling [Select](/select/#size-and-status) also disables its open menu without clearing the selection.
-- [Native selects](/select/#native-html-select) style the field, dropdown, and focus ring without custom trigger markup.
+- [Tag](./components/tag.md#interactive-tags) fits embedded buttons within its height and corner shape, without extra side padding.
+- [Button form gathering](./components/button.md#form-submission) blocks `submitdetailed` while required fields are invalid, unless the form opts out of validation.
+- [InputDate](./components/input-date.md#manage-the-value) submits its ISO value, omits disabled fields, and supports external form association. Locale changes reformat the date without changing its value.
+- Disabling [Select](./components/select.md#size-and-status) also disables its open menu without clearing the selection.
+- [Native selects](./components/select.md#native-html-select) style the field, dropdown, and focus ring without custom trigger markup.
 
 ### Breaking
 
-- Replace removed component typography variables with [shared tokens](/theming/#text-and-hint-sizes) or direct CSS overrides. Line-height tokens now require unitless values.
-- Named [button-mode Inputs](/input/#forms) now submit their displayed text when `formValue` is omitted. Pass `formValue={null}` to retain the previous behavior of omitting the field.
-- [Button form gathering](/button/#form-submission) preserves arrays from Selects and Inputs, including empty and one-item selections. Repeated names now produce arrays in `submitdetailed.formData`; other fields remain scalar values.
+- Replace removed component typography variables with [shared tokens](./theming.md#text-and-hint-sizes) or direct CSS overrides. Line-height tokens now require unitless values.
+- Named [button-mode Inputs](./components/input.md#forms) now submit their displayed text when `formValue` is omitted. Pass `formValue={null}` to retain the previous behavior of omitting the field.
+- [Button form gathering](./components/button.md#form-submission) preserves arrays from Selects and Inputs, including empty and one-item selections. Repeated names now produce arrays in `submitdetailed.formData`; other fields remain scalar values.
 
 ## 0.3.38 — October 29, 2026
 
 ### Added
 
-- [Tooltip event containment](/tooltip/#contain-events) supports `containEvents="native"`
+- [Tooltip event containment](./components/tooltip.md#contain-events) supports `containEvents="native"`
   to stop bubbling in the web component while preserving browser defaults.
   This mode blocks delegated React callbacks on Tooltip and its children for the contained events; `true` preserves those callbacks.
 
@@ -93,19 +93,19 @@ changes are not listed.
 
 ### Added
 
-- [Tooltip](/tooltip/#contain-events) supports `containEvents` to contain bubbling JSX input
+- [Tooltip](./components/tooltip.md#contain-events) supports `containEvents` to contain bubbling JSX input
   handlers while preserving child callbacks. It enables interactive behavior.
   Capture respects the boundary; custom native parents can check `isContainedEvent`.
 
-- [Tooltip](/tooltip/#placement) supports `placement="right"`, with automatic
+- [Tooltip](./components/tooltip.md#placement) supports `placement="right"`, with automatic
   flipping to the left when space is limited.
 
 ### Fixed
 
-- [Tag](/tag/) truncates values first in width-constrained tags. Keys truncate
+- [Tag](./components/tag.md) truncates values first in width-constrained tags. Keys truncate
   only when they cannot fit on their own.
 
-- Interactive [Tooltip](/tooltip/) content scrolls within the bubble without
+- Interactive [Tooltip](./components/tooltip.md) content scrolls within the bubble without
   dismissing it or scrolling the trigger’s container at the bubble’s edges.
   The bubble also resets the trigger’s cursor while preserving cursors set by its content.
 
@@ -113,29 +113,29 @@ changes are not listed.
 
 ### Changed
 
-- [Steps](/steps/#priority) uses tighter marker-to-text spacing for tertiary
+- [Steps](./components/steps.md#priority) uses tighter marker-to-text spacing for tertiary
   priority across all themes.
-- [Steps](/steps/#markers-and-hints) numbers incomplete and disabled phases by
+- [Steps](./components/steps.md#markers-and-hints) numbers incomplete and disabled phases by
   their position. Loading, completed, and error phases retain their state
   indicators, and custom markers take precedence.
 
 ### Fixed
 
-- [Select](/select/#managing-the-value), [SelectFaceted](/select-faceted/),
-  [InputDate](/input-date/#manage-the-value), [Checkbox](/checkbox/#controlled),
-  and [Switch](/switch/#controlled) retain their latest applied value when control
+- [Select](./components/select.md#managing-the-value), [SelectFaceted](./components/select-faceted.md),
+  [InputDate](./components/input-date.md#manage-the-value), [Checkbox](./components/checkbox.md#controlled),
+  and [Switch](./components/switch.md#controlled) retain their latest applied value when control
   is released. InputDate form reset restores its default date and time.
 - Checkbox and Switch become pristine after form reset, so later default changes
   apply until the next interaction or restoration.
 
-- [Tooltip](/tooltip/#show-only-when-truncated) keeps truncated-only tooltips
+- [Tooltip](./components/tooltip.md#show-only-when-truncated) keeps truncated-only tooltips
   closed for single-line labels and hints that fit, including text with a tight
   line height. Multi-line clipping still shows the tooltip.
 
-- [Steps](/steps/#orientation) keeps vertical connectors aligned through active
+- [Steps](./components/steps.md#orientation) keeps vertical connectors aligned through active
   panels. Nested Steps and Tabs retain their own orientation.
 
-- [Steps](/steps/#width) keeps text blocks at least `4ch` wide and scrolls narrow
+- [Steps](./components/steps.md#width) keeps text blocks at least `4ch` wide and scrolls narrow
   sequences without overlapping markers. Empty text blocks have no minimum,
   and layout respects customized tab padding.
 
@@ -147,21 +147,21 @@ changes are not listed.
 
 ### Breaking
 
-- [Input](/input/#controlled-and-uncontrolled), [InputTime](/input-time/#controlled-values-and-clearing),
-  and [InputAutocomplete](/input-autocomplete/#managing-the-value) preserve controlled
+- [Input](./components/input.md#controlled-and-uncontrolled), [InputTime](./components/input-time.md#controlled-values-and-clearing),
+  and [InputAutocomplete](./components/input-autocomplete.md#managing-the-value) preserve controlled
   values through form reset and browser restoration; update `value` to reset them.
   This includes raw `<a-input value="…">` and `<a-input-time value="…">` markup.
   Use `defaultvalue` without `value` for raw fields that should reset to a default.
   Uncontrolled Input and InputTime restoration now emits `input` and `change` so
   composed fields follow the restored value.
 
-- [Raw Calendar inputs](/input-date/#raw-calendar-value-and-form-api) now use
+- [Raw Calendar inputs](./components/input-date.md#raw-calendar-value-and-form-api) now use
   `state` / `default-state` instead of `value` / `defaultvalue`. The element's
   `.value` is read-only and `.defaultValue` is removed; public Calendar and
   InputDate JSX props remain `value` / `defaultValue`. Calendar's JSX props now
   accept `null` for no selected date.
 
-- [Slider](/slider/#web-component) renames raw HTML `defaultvalue` to
+- [Slider](./components/slider.md#web-component) renames raw HTML `defaultvalue` to
   `default-value`, keeping JSX `defaultValue` and the element's `.defaultValue`
   unchanged. Value bindings support renderers that preserve attribute-name casing
   and keep active drags stable across unchanged parent updates.
@@ -174,358 +174,358 @@ changes are not listed.
 
 ### Added
 
-- [Panel's layout placeholder](/panel/#styling) exposes `::part(placeholder)`
+- [Panel's layout placeholder](./components/panel.md#styling) exposes `::part(placeholder)`
   for styling the reserved region while maximized.
 
-- [Text's inert expansion mode](/text/#truncation-and-expansion):
+- [Text's inert expansion mode](./components/text.md#truncation-and-expansion):
   `expandableInert` makes the folded, overflowing preview one expand target and
   skips content interactions until expanded. Text that fits remains interactive.
 
-- [Input button fields](/input/#styling) expose `::part(input-label)` for their
-  value or placeholder. [Select](/select/#migrate-field-styles) uses the same part.
+- [Input button fields](./components/input.md#styling) expose `::part(input-label)` for their
+  value or placeholder. [Select](./components/select.md#migrate-field-styles) uses the same part.
 
-- [Select's `dimActions` prop](/select/) controls its trigger adornments. Pass
+- [Select's `dimActions` prop](./components/select.md) controls its trigger adornments. Pass
   `false` to keep them visible instead of dimming them until hover or focus.
 
-- [Menu's header and footer slots](/menu/#styling) expose styling parts, and
-  [Dialog's optional regions](/dialog/#styling) expose CSS states for assigned
+- [Menu's header and footer slots](./components/menu.md#styling) expose styling parts, and
+  [Dialog's optional regions](./components/dialog.md#styling) expose CSS states for assigned
   header and footer content.
 
-- [Title typeface](/title/#typeface): `font` sets a title in `serif`, `sans-serif`,
+- [Title typeface](./components/title.md#typeface): `font` sets a title in `serif`, `sans-serif`,
   or `monospace` and overrides the theme's level default.
 
 ### Breaking
 
-- [Icon](/icon/) and [Loader](/loader/) imports load styles without registering
+- [Icon](./components/icon.md) and [Loader](./components/loader.md) imports load styles without registering
   custom element classes. If an integration requires a defined tag, call the
   existing `register_a_icon()` or `register_a_loader()` export explicitly.
 
-- [Calendar selection](/input-date/#calendar) leaves authored input attributes
+- [Calendar selection](./components/input-date.md#calendar) leaves authored input attributes
   unchanged during uncontrolled picks, reset, and restoration. Its `.value`
   getter now returns `null` when empty; InputDate retains its empty text value
   (`''`).
 
-- [Slider controlled values](/slider/#managing-the-value) change only when the
+- [Slider controlled values](./components/slider.md#managing-the-value) change only when the
   application updates `value`, including on form reset. Callbacks report requested
   values; read the element's `value` for its applied result. Uncontrolled
   interaction, reset, and restoration no longer rewrite input attributes. Remove
   `value` to release control while retaining the applied number.
 
-- [Browser support](/install/#browser-support) requires Chrome/Edge 135+ and
+- [Browser support](./install-config.md#browser-support) requires Chrome/Edge 135+ and
   Firefox 136+. Safari/iOS Safari remains 17.4+. Input labels and hints use live
   ARIA element references without a copied-text fallback.
 
-- [Browser hydration](/install/#browser-hydration) requires
+- [Browser hydration](./install-config.md#browser-hydration) requires
   `configure(h, Fragment, hooks, { hydratingEvents: true })` before mounting.
   Client-only apps and worker renderers forward handlers immediately by default,
   without an extra render for listener setup.
 
-- [Custom renderer configuration](/install/#preact-without-compat) replaces the
+- [Custom renderer configuration](./install-config.md#preact-without-compat) replaces the
   hooks object as a whole. Pass your runtime's hooks rather than selecting a few;
   missing hooks report an error instead of using another renderer's hooks.
 
-- [Panel inside an application shadow root](/panel/#styling) now requires a
+- [Panel inside an application shadow root](./components/panel.md#styling) now requires a
   stylesheet link to `@antadesign/anta/elements/a-panel.css` inside that root
   for its maximized layout. Document styles cannot reach its internal parts.
 
-- Normal part overrides for [Dialog](/dialog/#styling), [Menu](/menu/#styling),
-  [Slider](/slider/#styling), and [Panel](/panel/#styling) follow Anta's document
+- Normal part overrides for [Dialog](./components/dialog.md#styling), [Menu](./components/menu.md#styling),
+  [Slider](./components/slider.md#styling), and [Panel](./components/panel.md#styling) follow Anta's document
   cascade layers. Move overrides from `base` to `components`, `utilities`, or
   unlayered CSS.
 
-- [Select single selection](/select/#managing-the-value) uses `null` for a
+- [Select single selection](./components/select.md#managing-the-value) uses `null` for a
   controlled empty value, and Clear reports `null` instead of `undefined`. Use
   `V | null` for single-select state and callbacks; reset with `value={null}`.
   Omitted or `undefined` values remain uncontrolled, and multiple selection
   continues to use arrays with `[]` for an empty selection.
 
-- [Select's default field](/select/#migrate-field-styles) uses `a-input[button]`,
+- [Select's default field](./components/select.md#migrate-field-styles) uses `a-input[button]`,
   which receives `className` and `style`. Replace `a-select-field > a-button`
   selectors with `.my-select::part(field)` on your field class, and use
   `.my-select::part(input-label)` instead of `a-button-label` for selected text.
   Existing raw `a-select-field` compositions retain their CSS, JSX types, and
   label and hint behavior.
 
-- [SelectFaceted text editors](/select-faceted/#styling) use the CSS-only
+- [SelectFaceted text editors](./components/select-faceted.md#styling) use the CSS-only
   `a-select-faceted-text` wrapper. Replace selectors such as
   `a-menu div[data-menu-open] > a-input` with
   `a-menu a-select-faceted-text > a-input`, and move selectors that depend on the
   former inline `style` attribute to the region tag.
 
-- [InputTime slot groups](/input-time/#styling) use `a-input-time-*` tags. Update
+- [InputTime slot groups](./components/input-time.md#styling) use `a-input-time-*` tags. Update
   selectors that target their former spans; existing slot and part names remain.
 
-- [Expander raw markup](/expander/#web-component) uses named regions instead of
+- [Expander raw markup](./components/expander.md#web-component) uses named regions instead of
   slot attributes. Put `level` on `a-expander-summary`, select built-in artwork
   with `a-expander-indicator shape="chevron"`, and place that region before the
   title or after the actions to choose its position.
 
-- [Banner raw markup](/banner/#web-component) uses light-DOM regions instead of
+- [Banner raw markup](./components/banner.md#web-component) uses light-DOM regions instead of
   shadow slots and `::part()`. Group actions in `a-banner-actions`.
 
-- [Progress styling](/progress/#styling) uses light-DOM selectors instead of
+- [Progress styling](./components/progress.md#styling) uses light-DOM selectors instead of
   `::part()`. `AProgressElement` and `register_a_progress` are removed; raw HTML
   supplies its own ARIA.
 
-- Expandable [Text](/text/#expand-raw-html) requires
+- Expandable [Text](./components/text.md#expand-raw-html) requires
   `@antadesign/anta/elements/a-button` when importing elements individually. The
   full bundle and elements barrel include it. JSX creates the expansion control;
   raw HTML authors supply it using the linked example.
 
-- [Card raw markup](/card/#migrate-from-shadow-parts) uses `a-card-*` regions
+- [Card raw markup](./components/card.md#migrate-from-shadow-parts) uses `a-card-*` regions
   instead of shadow slots and `::part()`. Link Cards use
   `a[data-anta-card-link] > a-card-layout`. `ACardElement` and `register_a_card`
   are removed.
 
-- The [Antithesis theme](/theming/) is copyright Antithesis Operations LLC and
+- The [Antithesis theme](./theming.md) is copyright Antithesis Operations LLC and
   now has a separate license. Noncommercial use is free; commercial use requires
   prior written permission. Earlier MIT-licensed copies keep their original terms.
   Antune and the default styles remain MIT licensed.
 
 ### Changed
 
-- Default styles for [Input](/input/#styling), [InputTime](/input-time/#styling),
-  [Menu](/menu/#styling), [Dialog](/dialog/#styling), [Tooltip](/tooltip/#styling),
-  [Copy feedback](/button/#copy-feedback), [Toaster](/toaster/#styling),
-  [Expander](/expander/#styling), [Slider](/slider/#styling), and
-  [Panel](/panel/#styling) load from external CSS under strict CSP.
+- Default styles for [Input](./components/input.md#styling), [InputTime](./components/input-time.md#styling),
+  [Menu](./components/menu.md#styling), [Dialog](./components/dialog.md#styling), [Tooltip](./components/tooltip.md#styling),
+  [Copy feedback](./components/button.md#copy-feedback), [Toaster](./components/toaster.md#styling),
+  [Expander](./components/expander.md#styling), [Slider](./components/slider.md#styling), and
+  [Panel](./components/panel.md#styling) load from external CSS under strict CSP.
 
-- [Input's native decorations](/input/#styling) may remain visible in some
+- [Input's native decorations](./components/input.md#styling) may remain visible in some
   browsers, including number steppers in Chrome 135 and raw HTML search controls.
 
-- [Banner](/banner/) renders its layout before registration. Dismissal leaves
+- [Banner](./components/banner.md) renders its layout before registration. Dismissal leaves
   children mounted.
 
-- [Card](/card/) renders its layout and native link directly in HTML. Generic
+- [Card](./components/card.md) renders its layout and native link directly in HTML. Generic
   anchor display rules preserve its media and content arrangement.
 
-- [Progress](/progress/) renders its fill and loading animation without
+- [Progress](./components/progress.md) renders its fill and loading animation without
   JavaScript. Native `<progress data-anta>` remains a standalone control.
 
-- [Text](/text/) renders and truncates in light DOM. Expansion preserves authored
+- [Text](./components/text.md) renders and truncates in light DOM. Expansion preserves authored
   markup, and one-way expansion hides its control instead of removing it.
 
-- [Expander rounding](/expander/#round-and-outdent) uses a `1rem` radius when
+- [Expander rounding](./components/expander.md#round-and-outdent) uses a `1rem` radius when
   `round` is `true`, independent of title level and header height. Explicit
   radius values remain supported, and native `details[data-anta][round]` uses the
   same default.
 
-- [Select's shared stylesheet](/select/#styling) is named `components/Select.css`.
+- [Select's shared stylesheet](./components/select.md#styling) is named `components/Select.css`.
   The previous `components/select.css` and `components/select-parts.css` imports
   remain supported.
 
-- [Tabs rounding](/tabs/#styling): a custom `round` radius applies to the tabs
+- [Tabs rounding](./components/tabs.md#styling): a custom `round` radius applies to the tabs
   and sliding indicator as well as the primary track.
 
-- [Tabs sizing](/tabs/#size) in the Antithesis theme matches text buttons'
+- [Tabs sizing](./components/tabs.md#size) in the Antithesis theme matches text buttons'
   horizontal padding: 10px, 12px, and 14px per side for small, medium, and large.
 
 ### Fixed
 
 #### Banner
 
-- [Visibility and dismissal](/banner/#controlled-vs-uncontrolled) work after an
+- [Visibility and dismissal](./components/banner.md#controlled-vs-uncontrolled) work after an
   initially dismissed notice and after moving between documents. Nested banners
   keep their alignment and close styling independent, and empty action regions
   take no layout space.
 
 #### Calendar
 
-- [Default values](/input-date/#calendar) return `null` when `.defaultValue` is
+- [Default values](./components/input-date.md#calendar) return `null` when `.defaultValue` is
   unset, so writing it back preserves the absence of a default.
-- [Property inputs](/input-date/#calendar) assigned before registration take
+- [Property inputs](./components/input-date.md#calendar) assigned before registration take
   effect when the element upgrades, including while detached.
-- [Unbounded year menus](/input-date/#calendar) center on the displayed year, including
+- [Unbounded year menus](./components/input-date.md#calendar) center on the displayed year, including
   dates supplied through `value` and `defaultValue`.
-- [Controlled selection](/input-date/#calendar) keeps form values in sync in
+- [Controlled selection](./components/input-date.md#calendar) keeps form values in sync in
   React and Preact, including selecting a previous date again.
 
 #### Copy feedback
 
-- [Copying](/button/#copy-feedback) remains available while feedback CSS loads.
+- [Copying](./components/button.md#copy-feedback) remains available while feedback CSS loads.
   Disconnecting clears feedback and prevents stale clipboard results from
   reopening it after reconnection.
 
 #### Dialog
 
-- [Accessible names](/dialog/) follow header text edits in place, including
+- [Accessible names](./components/dialog.md) follow header text edits in place, including
   React and Preact updates after hydration.
-- [Named triggers](/dialog/#triggers) release their listeners on removal
+- [Named triggers](./components/dialog.md#triggers) release their listeners on removal
   and document adoption.
 
 #### Expander
 
-- [Expansion](/expander/) keeps content clipped until opening finishes, then
+- [Expansion](./components/expander.md) keeps content clipped until opening finishes, then
   restores overflow. Reconnection preserves applied state.
 
 #### Input
 
-- [Clear and trailing actions](/input/#leading-trailing-and-clear) fit Anta
+- [Clear and trailing actions](./components/input.md#leading-trailing-and-clear) fit Anta
   buttons to the field height while preserving padding and natural text width.
   Icon-only Button and ButtonCopy actions are square, and raw Anta buttons can
   opt in with `data-anta-icon-only`.
-- [Multiline layout](/input/#multiline) applies when `rows` is set without
+- [Multiline layout](./components/input.md#multiline) applies when `rows` is set without
   `multiline`, keeping actions aligned to the first line.
-- [Trailing spacing](/input/#styling) honors inherited `--input-trailing-inset`
+- [Trailing spacing](./components/input.md#styling) honors inherited `--input-trailing-inset`
   overrides for text and actions. Mixed content and nested buttons keep the text
   inset by default.
-- [Form names](/input/#forms) reflect to the host attribute, preserving named
+- [Form names](./components/input.md#forms) reflect to the host attribute, preserving named
   form lookup and name-based selectors in React 19.
-- [Focus rings](/input/#styling) follow the focused field, and typing in large
+- [Focus rings](./components/input.md#styling) follow the focused field, and typing in large
   forms no longer refreshes focus across unrelated Inputs. Focus tracking releases
   listeners when fields disconnect.
-- [Clear actions](/input/#events) affect only their owning field, including
+- [Clear actions](./components/input.md#events) affect only their owning field, including
   nested Inputs.
-- [Button-backed fields](/input/) and [Select](/select/) describe the value
+- [Button-backed fields](./components/input.md) and [Select](./components/select.md) describe the value
   only when a separate label supplies the accessible name. Empty fields keep
   placeholders out of the value description.
-- [WebKit multiline sizing](/input/#multiline) uses JS autosizing to avoid crashes
+- [WebKit multiline sizing](./components/input.md#multiline) uses JS autosizing to avoid crashes
   in collapsed disclosures. Fallback measurements preserve page and textarea
   scroll positions.
 
 #### InputAutocomplete
 
-- [Value ownership](/input-autocomplete/#managing-the-value) retains the latest
+- [Value ownership](./components/input-autocomplete.md#managing-the-value) retains the latest
   text, including `''`, when `value` is omitted or becomes `undefined`.
   Uncontrolled editing resumes from that text; form reset still restores
   `defaultValue`.
-- [Field callbacks](/input-autocomplete/#events) run alongside text updates and
+- [Field callbacks](./components/input-autocomplete.md#events) run alongside text updates and
   popup handling. Form reset restores the supplied default text without opening
   suggestions or moving focus from another control.
-- [Suggestion interaction](/input-autocomplete/#keyboard-interaction) leaves
+- [Suggestion interaction](./components/input-autocomplete.md#keyboard-interaction) leaves
   composition keys with the input method and keeps rows out of Tab order.
   Editing or result changes, including label and hint edits, clear stale active
   suggestions.
-- [Popup interaction](/input-autocomplete/#keyboard-interaction) keeps field focus
+- [Popup interaction](./components/input-autocomplete.md#keyboard-interaction) keeps field focus
   on padding clicks and preserves keyboard selection when a nested control's
   disabled state changes. Results stay dismissed after focus leaves.
 
 #### InputDate
 
-- [Calendar triggers](/input-date/) ignore label and hint clicks. The underlying
-  [Menu field anchors](/menu/) respond only to clicks within their field part.
+- [Calendar triggers](./components/input-date.md) ignore label and hint clicks. The underlying
+  [Menu field anchors](./components/menu.md) respond only to clicks within their field part.
 
 #### InputTime
 
-- [Touch editing](/input-time/#the-field) waits for a completed tap before
+- [Touch editing](./components/input-time.md#the-field) waits for a completed tap before
   focusing field padding. Canceled gestures no longer affect later segment
   selection.
-- [Editing and clearing](/input-time/) retain incomplete edits on reconnection,
+- [Editing and clearing](./components/input-time.md) retain incomplete edits on reconnection,
   preserve a custom tone with neutral status, and use live label and hint
   references. Read-only fields prevent edits, and `onClearClick` can cancel clear
   actions.
-- [Blur commits](/input-time/#web-component) finish when a field is removed.
+- [Blur commits](./components/input-time.md#web-component) finish when a field is removed.
   Read-only focus visits emit `change` only for a pending edit, and disabling a
   parent fieldset clears keyboard focus state.
-- [AM/PM labels](/input-time/) reserve space for the locale's longest label
+- [AM/PM labels](./components/input-time.md) reserve space for the locale's longest label
   without native autosizing, so switching periods keeps the field width.
 
 #### Menu
 
-- [Custom selection indicators](/select/#custom-indicators) use external layout
+- [Custom selection indicators](./components/select.md#custom-indicators) use external layout
   styles, preserving alignment and row activation under a strict CSP.
 
-- [Trigger replacement](/menu/) preserves keyboard interaction, popup
-  relationships, and open state, including [Select custom triggers](/select/#custom-trigger).
+- [Trigger replacement](./components/menu.md) preserves keyboard interaction, popup
+  relationships, and open state, including [Select custom triggers](./components/select.md#custom-trigger).
   Anchored popovers reposition to follow their replacement.
-- [Positioning and dismissal](/menu/) keep RTL menus within the viewport and
+- [Positioning and dismissal](./components/menu.md) keep RTL menus within the viewport and
   open stacks independent between documents. Closing or removing a menu clears
   pending navigation and positioning work.
-- [Custom rounding](/menu/#styling) applies to the container in every theme.
-- [Combobox cursor events](/menu/) report a cleared autocomplete cursor once,
+- [Custom rounding](./components/menu.md#styling) applies to the container in every theme.
+- [Combobox cursor events](./components/menu.md) report a cleared autocomplete cursor once,
   including when an edit also updates the suggestion rows.
 
 #### Panel
 
-- [Maximization](/panel/#styling) restores normal layout and focus handling
+- [Maximization](./components/panel.md#styling) restores normal layout and focus handling
   if native popover opening fails or is canceled.
-- [React hydration](/panel/#controlled) retains state-change callbacks.
+- [React hydration](./components/panel.md#controlled) retains state-change callbacks.
 
 #### Progress
 
-- [Loading stripes](/progress/) match their travel distance to the bar's width
+- [Loading stripes](./components/progress.md) match their travel distance to the bar's width
   during playback and resizing. Their blurred edges stay outside the track,
   preventing jumps and edge flicker when the animation repeats.
 
 #### Select
 
-- [Field layout and validation](/select/#styling) preserve leading content and
+- [Field layout and validation](./components/select.md#styling) preserve leading content and
   the chevron's status color in server-rendered HTML under `style-src-attr 'none'`.
 
 #### SelectFaceted
 
-- [Text-editor padding](/select-faceted/#styling) survives server rendering under
+- [Text-editor padding](./components/select-faceted.md#styling) survives server rendering under
   `style-src-attr 'none'`.
-- [Searches and text drafts](/select-faceted/) keep working when React defers
+- [Searches and text drafts](./components/select-faceted.md) keep working when React defers
   state updates.
 
 #### Slider
 
-- [Dragging](/slider/#relative-dragging) honors consumer cancellation and ends
+- [Dragging](./components/slider.md#relative-dragging) honors consumer cancellation and ends
   when disabled or disconnected. Parent updates remain applied during a drag,
   and rebasing preserves the final commit. Ancestor propagation boundaries no
   longer disable pointer or keyboard input.
-- [Accessible names](/slider/#range-values) follow live label text, and scalar
+- [Accessible names](./components/slider.md#range-values) follow live label text, and scalar
   disabled state is exposed to accessibility tools.
-- [Inherited RTL](/slider/#relative-dragging), including CSS `direction`, aligns
+- [Inherited RTL](./components/slider.md#relative-dragging), including CSS `direction`, aligns
   pointer movement, thumbs, value bubbles, and markers with the rail.
-- [Numeric bounds](/slider/#managing-the-value) contain small decimal values.
-- [Property inputs](/slider/#managing-the-value) assigned before registration
+- [Numeric bounds](./components/slider.md#managing-the-value) contain small decimal values.
+- [Property inputs](./components/slider.md#managing-the-value) assigned before registration
   take effect when the element upgrades, including while detached. A runtime
   `value={null}` uses uncontrolled defaults and the matching scalar or range
   presentation.
-- [Restored ranges](/slider/#range-values) keep each thumb on its restored
+- [Restored ranges](./components/slider.md#range-values) keep each thumb on its restored
   endpoint when the application takes control.
 
 #### RadioGroup and Tabs
 
-- [RadioGroup](/radio/) and [Tabs](/tabs/) retain the latest applied selection
+- [RadioGroup](./components/radio.md) and [Tabs](./components/tabs.md) retain the latest applied selection
   when the JSX `value` prop is omitted or the raw `state` attribute is removed.
   The keyboard tab stop and active tab panel follow the retained selection.
-- [Per-option tones](/tabs/#tone) color the selected indicator without recoloring
+- [Per-option tones](./components/tabs.md#tone) color the selected indicator without recoloring
   the track. An explicit neutral option resets the indicator on a toned strip.
 
 #### Steps
 
-- [Vertical panels](/steps/#orientation) follow the selected step using external
+- [Vertical panels](./components/steps.md#orientation) follow the selected step using external
   CSS, including when a Content Security Policy blocks inline style attributes.
 
 #### Text
 
-- [Keyboard order](/text/#truncation-and-expansion) places expansion controls
+- [Keyboard order](./components/text.md#truncation-and-expansion) places expansion controls
   before content links. Raw HTML authors place the control before `a-text-content`.
-- [Folded content](/text/#truncation-and-expansion) stays in place when a clipped
+- [Folded content](./components/text.md#truncation-and-expansion) stays in place when a clipped
   link receives focus and remains selectable.
-- [Mixed imports](/text/#truncation-and-expansion) preserve expansion controls'
+- [Mixed imports](./components/text.md#truncation-and-expansion) preserve expansion controls'
   accessible names and expanded state when granular entries load before the bundle.
-- [Control layout](/text/#truncation-and-expansion) spans the full width for
+- [Control layout](./components/text.md#truncation-and-expansion) spans the full width for
   multiline text and the inline end for single-line text. Collapse controls leave
   revealed links clickable without adding padding to folded text or changing its
   width on expansion.
 
 #### Toaster
 
-- [Countdown progress](/toaster/) survives interrupted exits and reconnection.
+- [Countdown progress](./components/toaster.md) survives interrupted exits and reconnection.
   Reattaching an already-dismissed toast emits completion for its new owner.
-- [DOM-node content](/toaster/#web-component) clears to `null` when its prop is
+- [DOM-node content](./components/toaster.md#web-component) clears to `null` when its prop is
   removed. Refilled fragments can be assigned again to replace their previous
   children.
 
 #### Tooltip
 
-- [Interactive content](/tooltip/) stays open during keyboard travel, and
+- [Interactive content](./components/tooltip.md) stays open during keyboard travel, and
   reduced motion disables fades.
 
 ## 0.3.34 — October 5, 2026
 
 ### Added
 
-- [Title](/title/) and [Tag](/tag/) have granular `elements/a-title` and
+- [Title](./components/title.md) and [Tag](./components/tag.md) have granular `elements/a-title` and
   `elements/a-tag` entries that load their CSS without registering custom elements.
 
 ### Changed
 
-- [Reference themes](/theming/#fonts-in-a-theme) no longer load hosted fonts or
+- [Reference themes](./theming.md#fonts-in-a-theme) no longer load hosted fonts or
   replace the system font stacks. Load your chosen fonts in an application-owned
   stylesheet; font-specific features and variation axes are also application-owned.
 - JSX wrapper imports no longer load CSS. For granular usage, load composed
@@ -534,81 +534,81 @@ changes are not listed.
   `elements/a-select-faceted`, alongside their nested browser elements.
   Full bundle usage is unchanged.
 - The Antithesis theme adds an interactive color layer: `--fill-*`, `--stroke-*`
-  and `--label-*`, named by step, tone and state. [Buttons](/button/),
-  [Checkboxes](/checkbox/), [Radios](/radio/) and [Inputs](/input/) read their
+  and `--label-*`, named by step, tone and state. [Buttons](./components/button.md),
+  [Checkboxes](./components/checkbox.md), [Radios](./components/radio.md) and [Inputs](./components/input.md) read their
   colors from it. It replaces the theme's `--fill-{tone}` and `--control-*`
   variables. Inputs in this theme draw a 1px border and a 2px focus ring inside
   the field.
-- Selected paddingless [Buttons](/button/#paddingless) draw their 1px selection
+- Selected paddingless [Buttons](./components/button.md#paddingless) draw their 1px selection
   ring outside the label. Their corner radius is capped at 3px, including when
   `round` requests a larger radius.
 
 ### Fixed
 
-- [Avatar](/avatar/) images and generated pictures keep their size, rounding,
+- [Avatar](./components/avatar.md) images and generated pictures keep their size, rounding,
   and badge layout under `style-src 'self'` without allowing inline styles.
 - Individual element stylesheets resolve through `@antadesign/anta/elements/*.css`,
   including imports with a bundler's `?raw` query.
-- [Tab panels](/tabs/#panels) follow their own strip when multiple `Tabs` share a
+- [Tab panels](./components/tabs.md#panels) follow their own strip when multiple `Tabs` share a
   parent, including when another `Tabs` appears before an outer panel.
 
 ## 0.3.33 — September 28, 2026
 
 ### Added
 
-- [Input priority](/input/#priority) adds secondary fields without a fill and
+- [Input priority](./components/input.md#priority) adds secondary fields without a fill and
   tertiary fields that reveal their border on hover or focus.
-- [Slider](/slider/) accepts a two-value range with crossing thumbs and an
+- [Slider](./components/slider.md) accepts a two-value range with crossing thumbs and an
   `inverted` track fill. Range values use two space-separated numbers in the
   web component attribute and a sorted number pair in JavaScript and callbacks.
 
 ### Fixed
 
-- [Button](/button/) ignores non-form `form` references instead of throwing
+- [Button](./components/button.md) ignores non-form `form` references instead of throwing
   during submit or reset activation.
-- [Slider](/slider/) keeps both thumbs and tuple callbacks after a form reset
+- [Slider](./components/slider.md) keeps both thumbs and tuple callbacks after a form reset
   when a range has no `defaultValue`.
-- Clearable [Input](/input/), [InputDate](/input-date/), and
-  [InputTime](/input-time/) fields reserve the clear button's space while empty,
+- Clearable [Input](./components/input.md), [InputDate](./components/input-date.md), and
+  [InputTime](./components/input-time.md) fields reserve the clear button's space while empty,
   so showing it does not add width.
-- [Menus](/menu/) opened inside `data-menu-open` content now close after a choice
+- [Menus](./components/menu.md) opened inside `data-menu-open` content now close after a choice
   without closing the surrounding menu.
-- Clearing an [InputDate](/input-date/) field no longer toggles its calendar.
-- Switching [Menu](/menu/) submenus closes nested controlled popups cleanly, so
-  an [InputDate](/input-date/) calendar can reopen after its facet is revisited.
+- Clearing an [InputDate](./components/input-date.md) field no longer toggles its calendar.
+- Switching [Menu](./components/menu.md) submenus closes nested controlled popups cleanly, so
+  an [InputDate](./components/input-date.md) calendar can reopen after its facet is revisited.
 
 ## 0.3.32 — September 25, 2026
 
 ### Added
 
-- [Expander indicators](/expander/#actions-and-indicators) can sit after header actions and
+- [Expander indicators](./components/expander.md#actions-and-indicators) can sit after header actions and
   use built-in chevron, triangle, or plus visuals. Custom indicators can rotate
   as one node or switch between closed and open nodes.
-- [Box measurements](/box/#measurements) can include
+- [Box measurements](./components/box.md#measurements) can include
   descendant rects with `includeRectsFor`, including positions relative to the
   Box, width, and height. Changed rects appear in `detail.changed.rects` when
   another observed field triggers a report.
-- [Box measurements](/box/#measurements) can stay active outside the viewport
+- [Box measurements](./components/box.md#measurements) can stay active outside the viewport
   with `observeOffscreen` when a virtualized layout needs updates there.
 
 ### Changed
 
-- [Box layout](/box/#display) now uses `position: relative` by default, so
+- [Box layout](./components/box.md#display) now uses `position: relative` by default, so
   absolutely positioned descendants use the Box as their containing block. Set
   `position: static` on the Box if they should use another positioned ancestor.
-- [Box measurements](/box/#measurements) now apply `throttle` to measurement
+- [Box measurements](./components/box.md#measurements) now apply `throttle` to measurement
   reads and CSS states as well as events. The edge mask eases between states;
   larger intervals delay the fade response during scrolling.
 
 ### Fixed
 
-- [Expander indicators](/expander/#actions-and-indicators) leave the mark empty for
+- [Expander indicators](./components/expander.md#actions-and-indicators) leave the mark empty for
   unrecognized strings and numbers instead of displaying them as text.
-- [Menu submenus](/menu/#submenus) stay open when a nested
+- [Menu submenus](./components/menu.md#submenus) stay open when a nested
   date picker closes under the pointer outside the submenu. Hover dismissal
   resumes after the pointer returns. Closing a nested popup away from the
   pointer leaves hover dismissal available.
-- [Dialog headers](/dialog/#zones) wrap long unbroken text
+- [Dialog headers](./components/dialog.md#zones) wrap long unbroken text
   and clip content that still overflows their bounds.
 
 ## 0.3.31 — September 18, 2026
