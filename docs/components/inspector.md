@@ -763,6 +763,7 @@ before the tree, outside its `role="tree"`.
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `data` | unknown | — | Data to display. Pass any JavaScript value, including parsed JSON, cyclic objects, errors, and Maps. Inspector reads each value when its row is shown and caches what it reads. Pass a new object to `data` to show changes made in place. |
+| `actionsPlacement?` | 'start' \| 'end' | 'start' | Place the copy menu button after the value or at the end of the row. |
 | `aria-label?` | string | — | Accessible name for the tree. Give every Inspector one, such as the name of the value it shows, so screen readers can tell several apart. |
 | `chunkSize?` | number | 100 | An array, object, Map, or Set with more children than this shows them in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens until a level has at most 10: 100,000 items show as ranges of 10,000, then 1,000, then 100. A range reads its children only when it opens. A custom type's `iterable_like` list, which may never end, shows this many items a page at a time instead. |
 | `current?` | InspectorPath | — | The row to reveal, by path: it's scrolled into view and marked `data-current`. Open its ancestors with `inspectorExpandToPath` so it's shown. Focus doesn't move. |
@@ -800,9 +801,9 @@ the tree scrolls sideways; it's `24ch` by default. Style
 `data-type` is `node`, `text`, `chunk`, or `more`, and the row a cycle jumps to has
 `data-revealed` for a moment. While searching, matching rows have `data-match`,
 the current one has `data-current`, and hits are `<mark>` elements. The search
-field is in an `a-tree-toolbar` before the `a-tree`. The ⋯ button follows the value, because the
-Inspector sets Tree's `--tree-actions-align` to `start`; set it to `end` to pin
-⋯ to the row's end.
+field is in an `a-tree-toolbar` before the `a-tree`. The copy menu button
+sits after the value by default. Set `actionsPlacement="end"` to put it at
+the end of the row.
 
 The classes below identify demonstrations. Substitute your own selectors.
 
@@ -823,12 +824,16 @@ a-inspector.inspector-tight {
 }
 ```
 
-The ⋯ button pinned to the row's end, where it stays in one place however long the value is.
+Pin the copy menu button to the row's end to align it across rows with values
+of different lengths.
 
-```css
-a-inspector.inspector-pinned {
-  --tree-actions-align: end;
-}
+```tsx
+<Inspector
+  data={{ run: 'run_4f2a', results: [{ id: 't1', ok: true }] }}
+  expandDepth={2}
+  aria-label="Run"
+  actionsPlacement="end"
+/>
 ```
 
 ## Example

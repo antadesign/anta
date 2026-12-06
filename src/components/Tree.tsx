@@ -126,6 +126,9 @@ interface TreeCommonProps extends Omit<BaseProps, "children"> {
   /** Put the mark before the label or after it.
    *  @defaultValue 'start' */
   indicatorPlacement?: "start" | "end"
+  /** Place row actions after the label or at the end of the row.
+   *  @defaultValue 'start' */
+  actionsPlacement?: "start" | "end"
   /** Fired when a context menu opens on an item: a right-click, Shift+F10, the
    *  Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your
    *  own `<Menu context>` right after the Tree: it opens by itself, since a root
@@ -285,6 +288,7 @@ export const Tree: {
   onStateChange,
   indicator = "chevron",
   indicatorPlacement = "start",
+  actionsPlacement,
   renderLabel,
   renderIndicator,
   onItemMenu,
@@ -449,6 +453,7 @@ export const Tree: {
   const tree = (
     <a-tree
       role="tree"
+      actions-placement={actionsPlacement}
       // The element skips the values it starts with, so the first render never
       // focuses or scrolls; each later change does.
       data-focus={focusRequest && `${focusRequest.id}#${focusRequest.n}`}

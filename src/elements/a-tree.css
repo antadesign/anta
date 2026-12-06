@@ -18,6 +18,7 @@
     --tree-row-current: var(--_tree-row-pressed);
     --tree-indicator-size: 16px;
     --tree-gap: 0.25em;
+    --_tree-actions-justify: start;
     /* The same chevron mask Expander uses. */
     --_tree-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18 6-6-6-6'/%3e%3c/svg%3e");
 
@@ -26,6 +27,10 @@
     max-width: 100%;
     color: var(--text-2);
     border-radius: 2px;
+  }
+
+  a-tree[actions-placement="end"] {
+    --_tree-actions-justify: end;
   }
 
   a-tree-item,
@@ -232,18 +237,16 @@
   }
 
   /* ── Actions ──
-     The container takes the rest of the row, and --tree-actions-align places
-     the buttons in it: `end` pins them to the row's end, `start` puts them
-     right after the label. It holds its space while hidden, so a label's cut
-     doesn't move when the actions appear. `visibility: hidden` also keeps them
-     out of each row's accessible name, and lets clicks reach the row. The
-     active row's actions stay visible but transparent while the tree has
-     focus, so Right can focus them; they're never Tab stops. */
+     The container takes the rest of the row and holds its space while hidden,
+     so the label keeps its width when the actions appear. `visibility: hidden`
+     keeps the actions out of the row's accessible name and lets clicks reach
+     the row. While the tree has focus, Right can focus the active row's
+     actions through their transparent state. */
   a-tree-actions {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
-    justify-content: var(--tree-actions-align, end);
+    justify-content: var(--_tree-actions-justify);
     gap: 2px;
     /* The row's line height, resolved here: a `1lh` read inside the button
        would use the button's own line height. Rows with and without actions

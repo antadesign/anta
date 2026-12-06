@@ -154,9 +154,6 @@ export function ProjectActions({ entries }: { entries: Entry[] }) {
 ```
 
 ```css
-a-tree.tree-actions-near {
-  --tree-actions-align: start;
-}
 a-tree.tree-actions-near a-tree-actions {
   padding-inline-start: 1em;
 }
@@ -196,28 +193,27 @@ export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id
 
 ### Align row actions
 
-Actions sit at the end of the row by default. Set `--tree-actions-align` to
-`start` to place them after the label. The buttons are square and fit the row's
+Actions sit after the label by default. Set `actionsPlacement="end"` to put
+them at the end of the row. The buttons are square and fit the row's
 line height, with a minimum size of 24 px on touch screens. Selecting the empty
 space next to the buttons still opens or closes the branch.
 
 ```tsx
-<Tree
-  aria-label="Services"
-  className="tree-actions-start"
-  items={services.map(service => ({
-    ...service,
-    actions: [
-      { icon: 'refresh', label: `Restart ${service.label}`, onClick: () => restart(service) },
-      { icon: 'copy', label: `Copy ${service.label}`, onClick: () => copy(service) },
-    ],
-  }))}
-/>
-```
+const items = services.map(service => ({
+  ...service,
+  actions: [
+    { icon: 'refresh' as const, label: `Restart ${service.label}`, onClick: () => restart(service) },
+    { icon: 'copy' as const, label: `Copy ${service.label}`, onClick: () => copy(service) },
+  ],
+}))
 
-```css
-a-tree.tree-actions-start {
-  --tree-actions-align: start;
+export function ServiceActions() {
+  return (
+    <>
+      <Tree aria-label="Services, actions after the label" items={items} defaultOpen={['api']} />
+      <Tree aria-label="Services, actions at the end" items={items} defaultOpen={['api']} actionsPlacement="end" />
+    </>
+  )
 }
 ```
 
@@ -419,6 +415,7 @@ available for navigation and block activation and expansion.
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | readonly TreeItem[] \| readonly TreeRenderData[] | — | Nested data. Supply a `label` for each item or pass `renderLabel`. |
+| `actionsPlacement?` | 'start' \| 'end' | 'start' | Place row actions after the label or at the end of the row. |
 | `aria-label?` | string | — | Accessible name. Give every tree one. |
 | `className?` | string | — | Adds CSS classes to the root element and preserves its existing classes. |
 | `current?` | string | — | The current item, such as a search match: it's marked `data-current` and scrolled into view after rendering, without moving focus or the keyboard's cursor. The first render doesn't scroll; only a change does. |
@@ -494,7 +491,8 @@ component moves `tabindex="0"` to the active item.
 
 Put row buttons inside `a-tree-actions`, a child of `a-tree-row`. Give them
 `tabindex="-1"` so users reach them with the arrow keys. Add `data-anta` to a
-native button for the same styling and sizing as a JSX Tree action.
+native button for the same styling and sizing as a JSX Tree action. Set
+`actions-placement="end"` on `a-tree` to place the buttons at the end of the row.
 
 ```html
 <a-tree-actions>
@@ -560,7 +558,7 @@ change that space.
 Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
 `--tree-row-padding` for vertical padding, and `--tree-gap` for space between
 parts of a row. Use `--tree-action-size` to size the actions, which default to
-the row's line height, and `--tree-actions-align` to place them.
+the row's line height.
 
 The hover tint fades out more slowly than it appears. The current row
 uses the pressed tint. Set `--tree-row-hover` for the hovered or

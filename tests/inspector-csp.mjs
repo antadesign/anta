@@ -850,7 +850,7 @@ for (const engine of engines) {
     for (const row of sizes.rows) assert.equal(Math.round(row.right), Math.round(sizes.inspector.right), `${row.id} is narrower than the Inspector`)
   })
 
-  test.fast(`${name}: ⋯ sits 12px after the value, square in the row, and --tree-actions-align: end pins it to the row's end`, async t => {
+  test.fast(`${name}: ⋯ sits 12px after the value and actionsPlacement can pin it to the row's end`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
     const measure = () => page.evaluate(() => {
@@ -867,7 +867,7 @@ for (const engine of engines) {
     const button = page.locator('a-tree-item[item-id="r/.name"] > a-tree-row > a-tree-actions > a-button')
     assert.equal(await button.locator('a-tooltip').count(), 0, '⋯ has a tooltip')
     assert.equal(await button.getAttribute('aria-label'), 'More actions')
-    await page.evaluate(() => document.querySelector('a-inspector').style.setProperty('--tree-actions-align', 'end'))
+    await renderInspector(page, { actionsPlacement: 'end' })
     const end = await measure()
     assert.ok(Math.abs(end.toEnd) < 1, `⋯ ends ${end.toEnd}px before the row's end`)
   })

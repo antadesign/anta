@@ -2,7 +2,7 @@ import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import {
   Box, Button, Checkbox, Inspector, Slider, Text, inspectorExpandToPath, inspectorRepr, inspectorSearch,
-  type InspectorPath, type InspectorReprVisitor,
+  type InspectorPath, type InspectorProps, type InspectorReprVisitor,
 } from '@antadesign/anta'
 import { inspectorKinds, rootPrimitives, type InspectorKindName } from '../../../fixtures/inspector/kinds'
 
@@ -326,6 +326,14 @@ export function CustomTypesDemo() {
 }
 
 /** A value for the styling recipes. */
-export function StylingDemo({ className }: { className?: string }) {
-  return <Inspector className={className} data={{ run: 'run_4f2a', results: [{ id: 't1', ok: true }] }} expandDepth={2} aria-label="Run" />
+export function StylingDemo({ className, actionsPlacement }: Pick<InspectorProps, 'className' | 'actionsPlacement'>) {
+  return (
+    <Inspector
+      className={className}
+      actionsPlacement={actionsPlacement}
+      data={{ run: 'run_4f2a', results: [{ id: 't1', ok: true }] }}
+      expandDepth={2}
+      aria-label="Run"
+    />
+  )
 }

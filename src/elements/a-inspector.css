@@ -12,10 +12,6 @@
     /* The least of a row's key and value it keeps in a narrow container;
        past that, the tree scrolls sideways. */
     --inspector-min-text-width: 24ch;
-    /* The ⋯ button sits 12px after the value, square in the fixed row. The
-       tree inherits these, so set --tree-actions-align to `end` on the
-       Inspector to pin ⋯ to the row's end instead. */
-    --tree-actions-align: start;
     --tree-action-size: var(--inspector-line-height);
 
     display: block;

@@ -140,6 +140,7 @@ const jsxApp = `
     const tree = React.createElement(Tree, {
       'aria-label': 'Files',
       items: toItems(files, props.generatedIds).filter(item => item.id !== dropped),
+      actionsPlacement: props.actionsPlacement,
       deferItemMenu: props.defer,
       indicator: { closed: React.createElement(Icon, { shape: 'folder-close' }), open: React.createElement(Icon, { shape: 'folder-open' }) },
       ...state,
@@ -1144,9 +1145,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine, { kind: 'jsx' })
     await row(page, 'src/lib').hover()
     const box = await page.locator(actionsOf('src/lib')).boundingBox()
-    const first = await page.locator(`${actionsOf('src/lib')} > a-button`).first().boundingBox()
-    assert.ok(first.x - box.x > 20, 'the actions are not pinned to the row end')
-    await page.mouse.click(box.x + 4, box.y + box.height / 2)
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2)
     await page.waitForFunction(() => document.querySelector('a-tree-item[item-id="src/lib/util.ts"]'))
     await page.locator(`${actionsOf('src/lib')} > a-button`).first().click()
     await page.waitForFunction(() => window.log.includes('new:src/lib'))
@@ -1210,14 +1209,24 @@ for (const engine of engines) {
     await page.waitForFunction(was => document.querySelector('a-tree-item[item-id="src"]').matches(':state(open)') !== was, open)
   })
 
-  test.fast(`${name}: --tree-actions-align: start puts the actions right after the label`, async t => {
+  test.fast(`${name}: actions follow the label by default and can align to the end`, async t => {
     const page = await pageFor(t, engine, { kind: 'jsx' })
-    await page.evaluate(() => document.querySelector('a-tree').style.setProperty('--tree-actions-align', 'start'))
-    const gap = await page.evaluate(() => {
-      const line = document.querySelector('a-tree-item[item-id="src"] > a-tree-row')
-      return line.querySelector('a-tree-actions > a-button').getBoundingClientRect().left - line.querySelector('a-tree-value').getBoundingClientRect().right
+    const measure = () => row(page, 'src').evaluate(line => {
+      const actions = line.querySelector('a-tree-actions')
+      const buttons = actions.querySelectorAll('a-button')
+      const gap = buttons[0].getBoundingClientRect().left - line.querySelector('a-tree-value').getBoundingClientRect().right
+      const toEnd = actions.getBoundingClientRect().right - buttons[buttons.length - 1].getBoundingClientRect().right
+      return { gap, toEnd }
     })
-    assert.ok(gap >= 0 && gap < 12, `the actions start ${gap}px after the label`)
+    const start = await measure()
+    assert.ok(start.gap >= 0 && start.gap < 12, `the actions start ${start.gap}px after the label`)
+
+    await page.evaluate(() => window.renderTree({ actionsPlacement: 'end' }))
+    assert.equal(await page.locator('a-tree').getAttribute('actions-placement'), 'end')
+    assert.ok(Math.abs((await measure()).toEnd) < 1, 'the actions are pinned to the end')
+
+    await page.evaluate(() => window.renderTree({ actionsPlacement: 'start' }))
+    assert.deepEqual(await measure(), start)
   })
 
   test.fast(`${name}: renderLabel and an end indicator replace the defaults`, async t => {

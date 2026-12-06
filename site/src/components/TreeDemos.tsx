@@ -99,7 +99,7 @@ export function ActionsDemo() {
     label: entry.name,
     children: entry.entries && toItems(entry.entries),
     indicator: entry.entries ? undefined : <Icon shape="file" />,
-    // Two actions on every row, pinned to the row's end.
+    // Two actions on every row.
     actions: [
       entry.entries
         ? { icon: 'plus' as const, label: 'New file', tooltip: 'New file', onClick: () => setLog(`New file in ${entry.path}`) }
@@ -132,19 +132,19 @@ const withActions = (items: TreeItem[], log: (text: string) => void): TreeItem[]
   ],
 }))
 
-/** Actions at the row's end, the default, and right after the label with `--tree-actions-align: start`. */
+/** Actions after the label or at the end of the row. */
 export function ActionsAlignDemo() {
   const [log, setLog] = useState('Select an action.')
   const items = withActions(services, setLog)
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
       <Box display="grid" gap={4}>
-        <Text size="small">At the end (default)</Text>
-        <Tree aria-label="Services, actions at the end" items={items} defaultOpen={['api']} />
+        <Text size="small">After the label</Text>
+        <Tree aria-label="Services, actions after the label" items={items} defaultOpen={['api']} />
       </Box>
       <Box display="grid" gap={4}>
-        <Text size="small">After the label (--tree-actions-align: start)</Text>
-        <Tree className="tree-actions-start" aria-label="Services, actions after the label" items={items} defaultOpen={['api']} />
+        <Text size="small">At the end of the row</Text>
+        <Tree aria-label="Services, actions at the end" items={items} defaultOpen={['api']} actionsPlacement="end" />
       </Box>
       <Text size="small">{log}</Text>
     </Box>

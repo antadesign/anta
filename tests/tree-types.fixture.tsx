@@ -17,10 +17,11 @@ void <Tree items={files} renderLabel={(file, state) => `${file.id.toUpperCase()}
 void <Tree items={files} renderLabel={file => file.name} renderIndicator={file => file.name} />
 void <Tree items={[{ name: 'src', children: [{ name: 'index.ts' }] }, { name: 'README.md' }]} renderLabel={file => file.name} />
 void <Tree items={leaves} renderLabel={file => file.name} />
-void <Tree items={[{ label: 'src', children: [{ label: <em>index.ts</em> }] }]} />
+void <Tree items={[{ label: 'src', children: [{ label: <em>index.ts</em> }] }]} actionsPlacement="start" />
 void <Tree items={[{ label: 'src' }]} renderLabel={(item: TreeItemWithId) => item.label} />
 void <Tree items={[{ label: 'src' }]} renderLabel={renderLabel} />
 void <Tree items={[{ label: 'src' }]} renderIndicator={item => item.id} />
+void <a-tree actions-placement="end" />
 
 declare const props: TreeProps<FileEntry>
 void <Tree {...props} />
@@ -35,3 +36,5 @@ void <Tree items={[{ label: 'src', children: [{ name: 'index.ts' }] }]} />
 void <Tree items={files} renderLabel={file => file.missing} />
 // @ts-expect-error Child items must be passed in an array.
 void <Tree items={[{ name: 'src', children: 'index.ts' }]} renderLabel={file => file.name} />
+// @ts-expect-error Actions go either after the label or at the end of the row.
+void <Tree items={[{ label: 'src' }]} actionsPlacement="center" />

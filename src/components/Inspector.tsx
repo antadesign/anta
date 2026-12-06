@@ -64,6 +64,9 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   numericBase?: "binary" | "octal" | "decimal" | "hex"
   /** Show strings without quotes. */
   unquotedStrings?: boolean
+  /** Place the copy menu button after the value or at the end of the row.
+   *  @defaultValue 'start' */
+  actionsPlacement?: "start" | "end"
   /** Controlled open rows, as path keys (`inspectorPathKey`). When set, you
    *  own open and close: a click or key only requests a change through
    *  `onStateChange`. Keys that name no row, as after `data` changes, are
@@ -224,6 +227,7 @@ export const Inspector = ({
   textPageSize,
   numericBase,
   unquotedStrings,
+  actionsPlacement,
   open,
   defaultOpen,
   onStateChange,
@@ -404,6 +408,7 @@ export const Inspector = ({
     >
       <Tree
         items={items}
+        actionsPlacement={actionsPlacement}
         open={openKeys}
         current={currentKey}
         toolbar={searchable

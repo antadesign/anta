@@ -1452,6 +1452,9 @@ export interface ATreeAttributes extends BaseAttributes {
   role?: 'tree'
   'aria-label'?: string
   'aria-labelledby'?: string
+  /** Place row actions after the label or at the end of the row.
+   *  @defaultValue 'start' */
+  'actions-placement'?: 'start' | 'end'
   /** Focus and reveal an item: `"<item-id>#<n>"`. A new `n` repeats the request. */
   'data-focus'?: string
   /** Scroll an item into view without moving focus: `"<item-id>#<n>"`. */
