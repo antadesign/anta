@@ -121,7 +121,7 @@ export default function FormReactHookFormPreview() {
           <Text>Custom attributes. A key needs a value.</Text>
           {attributes.fields.map((row, index) => (
             <Box key={row.id} display="grid" gap={8} style={ROW}>
-              <Controller name={`attributes.${index}.key`} control={control} render={({ field }) => (
+              <Controller name={`attributes.${index}.key`} control={control} rules={{ deps: [`attributes.${index}.value`] }} render={({ field }) => (
                 <Input aria-label={`Key ${index + 1}`} placeholder="key" {...valueProps(field)} />
               )} />
               <Controller name={`attributes.${index}.value`} control={control} rules={{ validate: (value, run) => !run.attributes[index]?.key || Boolean(value) || 'Value is required' }} render={({ field, fieldState }) => (
