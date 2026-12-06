@@ -49,7 +49,7 @@ const expectedSidebar = [
   ["/credits/", "heart-handshake", "Credits"],
   ["/avatar/", "circle-user", "Avatar"],
   ["/icon/", "bug", "Icon"],
-  ["/inspector/", "braces", "Inspector"],
+  ["/inspector/", "inspector", "Inspector"],
   ["/stickers/", "sticker", "Stickers"],
   ["/tag/", "tag", "Tag"],
   ["/text/", "text-initial", "Text"],

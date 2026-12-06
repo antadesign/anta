@@ -47,6 +47,7 @@ export const ICON_SHAPES = [
   'home',
   'hourglass',
   'inspection-panel',
+  'inspector',
   'layout-freeform',
   'link',
   'loader-docs',
@@ -173,6 +174,7 @@ declare module '@antadesign/anta' {
     'home': true
     'hourglass': true
     'inspection-panel': true
+    'inspector': true
     'layout-freeform': true
     'link': true
     'loader-docs': true
