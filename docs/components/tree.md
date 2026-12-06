@@ -6,32 +6,38 @@ JavaScript objects and parsed JSON in a tree.
 
 ## Show nested items
 
-Each item has an `id`, unique in the tree, and a `label`. An item with
-`children` can open; leave `children` out for a leaf. `defaultOpen` lists the
-ids open on first render. Selecting a leaf, by pointer or with Enter or Space,
-calls its `onClick`.
+Pass an array to `items`. Give every item an `id` that is unique across the tree
+and a `label` for its row. Put files and subfolders in a folder's `children`
+array. A file needs only an `id` and a `label`.
 
-`indicator` sets the open and closed mark for every item that can open. Pass a
-node for each state to show folder icons. An item's own `indicator` replaces the
-tree's, such as a file icon on a leaf.
-The folder and file shapes in this example use a [custom icon stylesheet](./icon.md#adding-and-replacing-icons).
+Use `defaultOpen` to open `src` on first render. Expand `ledger` to see its file.
 
 ```tsx
-const toItems = entries => entries.map(entry => ({
-  id: entry.path,
-  label: entry.name,
-  children: entry.entries && toItems(entry.entries),
-  indicator: entry.entries ? undefined : <Icon shape="file" />,
-  onClick: entry.entries ? undefined : () => openFile(entry.path),
-}))
+import { Tree, type TreeItem } from '@antadesign/anta/bundle'
 
-<Tree
-  aria-label="Project files"
-  items={toItems(project)}
-  defaultOpen={['src']}
-  indicator={{ closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }}
-/>
+const items: TreeItem[] = [
+  {
+    id: 'src',
+    label: 'src',
+    children: [
+      { id: 'src/index.ts', label: 'index.ts' },
+      {
+        id: 'src/ledger',
+        label: 'ledger',
+        children: [{ id: 'src/ledger/transfer.ts', label: 'transfer.ts' }],
+      },
+    ],
+  },
+  { id: 'README.md', label: 'README.md' },
+]
+
+export function ProjectFiles() {
+  return <Tree aria-label="Project files" items={items} defaultOpen={['src']} />
+}
 ```
+
+To open a file when it is selected, set the item's `onClick`. Selecting a leaf
+with a pointer, Enter, or Space calls that handler.
 
 ## Choose the mark
 
@@ -40,6 +46,11 @@ const toItems = entries => entries.map(entry => ({
 mark's space at the start, so labels line up. `renderIndicator` and
 `renderLabel` replace the mark or the label of every row, with the item and
 whether it's open.
+
+Pass `closed` and `open` nodes to `indicator` to use different icons for each
+state. An item's `indicator` takes precedence over the tree's, so a leaf can
+have its own file icon. Load a [custom icon stylesheet](./icon.md#adding-and-replacing-icons)
+for shapes such as folder and file icons.
 
 ```tsx
 <Tree aria-label="Checks" items={checks} defaultOpen={['safety']} />

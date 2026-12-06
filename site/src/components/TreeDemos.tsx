@@ -24,22 +24,24 @@ const project: Entry[] = [
 
 const folderIcons = { closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }
 
-/** A folder tree: folder and file icons, and files that open when selected. */
+const folderItems: TreeItem[] = [
+  {
+    id: 'src',
+    label: 'src',
+    children: [
+      { id: 'src/index.ts', label: 'index.ts' },
+      {
+        id: 'src/ledger',
+        label: 'ledger',
+        children: [{ id: 'src/ledger/transfer.ts', label: 'transfer.ts' }],
+      },
+    ],
+  },
+  { id: 'README.md', label: 'README.md' },
+]
+
 export function FolderDemo() {
-  const [opened, setOpened] = useState<string | null>(null)
-  const toItems = (entries: Entry[]): TreeItem[] => entries.map(entry => ({
-    id: entry.path,
-    label: entry.name,
-    children: entry.entries && toItems(entry.entries),
-    indicator: entry.entries ? undefined : <Icon shape="file" />,
-    onClick: entry.entries ? undefined : () => setOpened(entry.path),
-  }))
-  return (
-    <Box display="grid" gap={12} style={{ width: '100%' }}>
-      <Tree aria-label="Project files" items={toItems(project)} defaultOpen={['src']} indicator={folderIcons} />
-      <Text size="small">Opened: {opened ?? 'nothing yet'}</Text>
-    </Box>
-  )
+  return <Tree aria-label="Project files" items={folderItems} defaultOpen={['src']} />
 }
 
 const checks: TreeItem[] = [
