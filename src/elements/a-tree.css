@@ -19,7 +19,7 @@
     --tree-indicator-size: 16px;
     --tree-gap: 0.25em;
     --_tree-actions-justify: start;
-    --_tree-row-radius: 2px;
+    --_tree-row-radius: 4px;
     /* The same chevron mask Expander uses. */
     --_tree-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m9 18 6-6-6-6'/%3e%3c/svg%3e");
 

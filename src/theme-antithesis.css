@@ -605,6 +605,10 @@
     --_radius: 999px;
   }
 
+  a-tree:not([round]) {
+    --_tree-row-radius: 999px;
+  }
+
   /* Tabs round with buttons. Half the tab height (12/14/16px) gives a pill per
      tab while a vertical track stays a rounded rectangle. Steps reuses the strip
      without its track or pill, so it keeps its own geometry. */

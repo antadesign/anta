@@ -126,6 +126,29 @@ const metrics=(page,selector='#menu')=>page.locator(selector).evaluate(el=>{cons
 test.fast('Menu SSR retains authored roles, slots, state, and content without layout styles',()=>{for(const render of renderers.values()){const html=render({open:false});assert.match(html,/state="closed"/);assert.match(html,/aria-label="Actions menu"/);assert.doesNotMatch(html,/style=|part=|popover=/)}})
 for(const engine of engines)for(const mode of ['granular','bundle']){
   const name=`${engine.name()} ${mode}`
+  test.fast(`${name}: menu text uses its own size and line height`, async t => {
+    const page = await pageFor(t, engine, mode)
+    await page.locator('#mount').evaluate(parent => {
+      parent.style.fontSize = '30px'
+      parent.style.lineHeight = '48px'
+    })
+    await mount(page, raw('', `
+      <a-menu-header slot="header">Header</a-menu-header>
+      ${row('alpha', 'Alpha')}
+      <div id="custom">Custom content</div>
+      <a-menu-footer slot="footer">Footer</a-menu-footer>
+    `))
+    await register(page, mode)
+    await page.locator('#trigger').click()
+    await shown(page)
+
+    const typography = await page.locator('#menu').evaluate(menu =>
+      [menu.surface, ...menu.querySelectorAll('a-menu-header, a-menu-item-label, #custom, a-menu-footer')].map(el => {
+        const { fontSize, lineHeight } = getComputedStyle(el)
+        return [fontSize, lineHeight]
+      }))
+    assert.deepEqual(typography, Array.from({ length: 5 }, () => ['14px', '20px']))
+  })
   test.fast(`${name}: external defaults preserve raw ownership, selection, dismissal, and focus`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page);assert.equal(await page.locator('#menu').isVisible(),false);await register(page,mode)
     const before=await page.locator('#mount').innerHTML();await page.evaluate(()=>{window.mutations=[];new MutationObserver(rs=>mutations.push(...rs.map(r=>r.type))).observe(document.querySelector('#mount'),{attributes:true,subtree:true,childList:true,characterData:true});menu.addEventListener('statechange',e=>reports.push(e.detail.next));alpha.addEventListener('menuselect',()=>reports.push('select'))})

@@ -253,7 +253,9 @@ before(async () => {
   assets.set('/ssr-client.js', ssrClient.outputFiles[0].text)
   assets.set('/ssr', `<!doctype html><link rel="stylesheet" href="/granular.css"><script src="/boot.js"></script><div id="mount">${ssrModule.exports.render()}</div><div id="ready"></div><script type="module" src="/granular.js"></script><script type="module" src="/ssr-client.js"></script>`)
   assets.set('/axe.js', await readFile(require.resolve('axe-core/axe.min.js'), 'utf8'))
-  assets.set('/antithesis.css', await readFile(resolve(source, 'theme-antithesis.css'), 'utf8'))
+  for (const theme of ['antune', 'antithesis']) {
+    assets.set(`/${theme}.css`, await readFile(resolve(source, `theme-${theme}.css`), 'utf8'))
+  }
   assets.set('/boot.js', `window.cspViolations=[]; document.addEventListener('securitypolicyviolation', e=>window.cspViolations.push(e.effectiveDirective));`)
   server = createServer((req, res) => {
     res.setHeader('Content-Security-Policy', policy)
@@ -833,7 +835,7 @@ for (const engine of engines) {
       const { fontSize, lineHeight, borderTopLeftRadius } = getComputedStyle(el)
       return [fontSize, lineHeight, borderTopLeftRadius]
     })
-    assert.deepEqual(await appearance(), ['19px', '25px', '2px'])
+    assert.deepEqual(await appearance(), ['19px', '25px', '4px'])
 
     await page.evaluate(() => window.renderTree({ size: 'small', round: true }))
     assert.deepEqual(await appearance(), ['13px', '18px', '999px'])
@@ -849,7 +851,7 @@ for (const engine of engines) {
     assert.deepEqual(await appearance(), ['19px', '25px', '0px'])
 
     await page.evaluate(() => window.renderTree({ round: false }))
-    assert.deepEqual(await appearance(), ['19px', '25px', '2px'])
+    assert.deepEqual(await appearance(), ['19px', '25px', '4px'])
   })
 
   test.fast(`${name}: generated paths drive opening, focus, and leaf activation`, async t => {
@@ -1200,28 +1202,35 @@ for (const engine of engines) {
     assert.equal(await opacity(page, 'src'), '0')
   })
 
-  for (const theme of ['antune', 'antithesis']) {
-    test.fast(`${name} ${theme}: action buttons are square and fill the row's line, so rows keep one height`, async t => {
+  for (const theme of ['base', 'antune', 'antithesis']) {
+    test.fast(`${name} ${theme}: rows match the button radius and action buttons fit the line`, async t => {
       const page = await pageFor(t, engine, { kind: 'jsx' })
-      if (theme === 'antithesis') {
-        await page.evaluate(() => new Promise(done => {
-          const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/antithesis.css', onload: done })
-          document.head.append(link)
-        }))
-      }
+      if (theme !== 'base') await page.addStyleTag({ url: `/${theme}.css` })
       const sizes = await page.evaluate(() => {
-        const button = document.querySelector('a-tree-item[item-id="src"] > a-tree-row > a-tree-actions > a-button')
+        const line = document.querySelector('a-tree-item[item-id="src"] > a-tree-row')
+        const button = line.querySelector('a-tree-actions > a-button')
         const rect = button.getBoundingClientRect()
-        const line = parseFloat(getComputedStyle(document.querySelector('a-tree-item[item-id="src"] > a-tree-row')).lineHeight)
-        const height = id => document.querySelector(`a-tree-item[item-id="${id}"] > a-tree-row`).getBoundingClientRect().height
-        return { width: rect.width, height: rect.height, line, radius: parseFloat(getComputedStyle(button).borderTopLeftRadius), withActions: height('src'), without: height('src/index.ts') }
+        const lineStyle = getComputedStyle(line)
+        const leaf = document.querySelector('a-tree-item[item-id="src/index.ts"] > a-tree-row')
+        return {
+          width: rect.width,
+          height: rect.height,
+          lineHeight: parseFloat(lineStyle.lineHeight),
+          radius: parseFloat(getComputedStyle(button).borderTopLeftRadius),
+          rowRadius: parseFloat(lineStyle.borderTopLeftRadius),
+          withActions: line.getBoundingClientRect().height,
+          without: leaf.getBoundingClientRect().height,
+        }
       })
       assert.ok(Math.abs(sizes.width - sizes.height) < 0.5, `the button is ${sizes.width}x${sizes.height}, not square`)
-      assert.ok(Math.abs(sizes.height - sizes.line) < 0.5, `the button is ${sizes.height}px in a ${sizes.line}px line`)
+      assert.ok(Math.abs(sizes.height - sizes.lineHeight) < 0.5, `the button is ${sizes.height}px in a ${sizes.lineHeight}px line`)
       assert.ok(Math.abs(sizes.withActions - sizes.without) < 0.5, `rows are ${sizes.withActions}px with actions and ${sizes.without}px without`)
-      // The theme's own radius: a circle in Antithesis, Anta's 4px elsewhere.
-      if (theme === 'antithesis') assert.ok(sizes.radius >= sizes.width / 2, `the radius ${sizes.radius}px doesn't make a circle`)
-      else assert.equal(sizes.radius, 4)
+      assert.equal(sizes.rowRadius, sizes.radius)
+      if (theme === 'antithesis') {
+        assert.ok(sizes.rowRadius >= sizes.withActions / 2)
+        await page.evaluate(() => window.renderTree({ round: 0 }))
+        assert.equal(await row(page, 'src').evaluate(line => getComputedStyle(line).borderTopLeftRadius), '0px')
+      } else assert.equal(sizes.rowRadius, 4)
     })
   }
 

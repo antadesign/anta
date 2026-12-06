@@ -136,8 +136,11 @@ Use `renderIndicator` to choose an indicator based on the item or its open state
 
 Set `size` to `small`, `medium`, or `large` to use Anta's text size and line
 height for every row. Leave out `size` to inherit the surrounding typography.
-Use `round` for pill-shaped rows, or pass a number in pixels or a CSS length
-for a custom radius.
+
+Antithesis uses pill-shaped rows by default. Antune and the base styles use
+the same 4 px radius as Button. Use `round` for pill-shaped rows in any theme.
+Pass a number in pixels or a CSS length for a custom radius, or `0` for
+square corners.
 
 <Preview direction="column" align="stretch">
   <RowAppearanceDemo client:load />
@@ -591,38 +594,58 @@ Read the `request` from `itemmenu` and set the following menu's
 
 <Disclosure title="Styling">
 
-Tree reserves 16 px for each indicator, including while the custom element
-loads. Change that space with `--tree-indicator-size`.
+Give Tree a `className` to scope your CSS. Set `padding-inline-start` on
+`a-tree-row` to adjust the left padding in a left-to-right layout. Set
+`color` on `a-tree-value` to change the label color independently of its
+indicator and actions. Use `a-tree-group` to adjust the indent at each level.
 
-Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
-`--tree-row-padding` for vertical padding, and `--tree-gap` for space between
-parts of a row. Use `--tree-action-size` to size the actions, which default to
-the row's line height.
+Use `a-tree-indicator` and `a-tree-actions` to style those parts of the row.
+Target `[data-current] > a-tree-row` to style the current row. Use
+`:state(open)`, `:state(closed)`, or `:state(active)` on `a-tree-item` to
+style branches and the active item. Unlayered CSS takes precedence over
+Anta's default styles.
 
-The hover tint fades out more slowly than it appears, and the current row
-uses the pressed tint. Use `--tree-row-hover` to change the hover and
-keyboard-focus background. Use `--tree-row-current` for the current row.
-Target `[data-current]` for the current item, `:state(open)` and
-`:state(closed)` for branches, or `:state(active)` for the active item.
-
-Style `a-tree-item`, `a-tree-row`, `a-tree-value`, `a-tree-indicator`,
-`a-tree-actions`, and `a-tree-group` with plain CSS.
-Unlayered CSS takes precedence over Anta's default styles.
-
-For a compact sidebar tree, reduce the font size, indent, and vertical padding.
+This example uses `className="tree-compact"` to add leading space, tighten
+the vertical spacing, and color enabled labels.
 
 <Preview>
   <StylingDemo className="tree-compact" client:load />
   <style is:inline>{`
-    a-tree.tree-compact { --tree-indent: 1em; --tree-row-padding: 0; font-size: 13px; }
+    a-tree.tree-compact {
+      font-size: 13px;
+    }
+
+    a-tree.tree-compact a-tree-group {
+      padding-inline-start: 1em;
+    }
+
+    a-tree.tree-compact a-tree-row {
+      padding-block: 0;
+      padding-inline-start: 12px;
+    }
+
+    a-tree.tree-compact a-tree-item:not([disabled]) > a-tree-row > a-tree-value {
+      color: light-dark(#24528a, #9ec5ff);
+    }
   `}</style>
 </Preview>
 
 ```css folded
 a-tree.tree-compact {
-  --tree-indent: 1em;
-  --tree-row-padding: 0;
   font-size: 13px;
+}
+
+a-tree.tree-compact a-tree-group {
+  padding-inline-start: 1em;
+}
+
+a-tree.tree-compact a-tree-row {
+  padding-block: 0;
+  padding-inline-start: 12px;
+}
+
+a-tree.tree-compact a-tree-item:not([disabled]) > a-tree-row > a-tree-value {
+  color: light-dark(#24528a, #9ec5ff);
 }
 ```
 

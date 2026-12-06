@@ -46,6 +46,7 @@ changes are not listed.
   Tree shows its initial indicators from the HTML and reserves a 16 px slot through registration.
   Rows have a 1 px gap and transition between hover and pressed states. The current row uses the pressed tint.
   Set [row size and shape](/tree/#set-row-size-and-shape) with `size` and `round`.
+  Rows follow the theme's Button radius by default.
   Leaf rows use the default cursor.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
@@ -57,6 +58,7 @@ changes are not listed.
 
 ### Fixed
 
+- [Menu](/menu/#styling) gives plain text in custom content, headers, and footers the same default size and line height as menu item labels.
 - [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ### Breaking
