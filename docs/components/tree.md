@@ -2,7 +2,7 @@
 
 Tree displays nested data, such as project files or grouped test results, with
 branches you can expand and collapse. Use [Inspector](./inspector.md) to explore
-parsed JSON and other JavaScript values in a tree.
+JavaScript objects and parsed JSON in a tree.
 
 ## Show nested items
 
