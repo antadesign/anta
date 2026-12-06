@@ -239,7 +239,7 @@ export const SYSTEMS: System[] = [
   {
     id: 'primeui',
     name: 'PrimeUI',
-    version: 'PrimeReact 11.2.4, PrimeVue 5.0.6, PrimeNG 22.1.6',
+    version: 'PrimeReact 11.2.4',
     docs: 'https://primeui.dev/',
     tagline: 'PrimeTek component libraries with shared theming and a separate suite for advanced components.',
     kind: 'Styled framework component libraries',

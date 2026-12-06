@@ -11,7 +11,7 @@
 | [MUI (Material UI)](https://mui.com/material-ui/) | @mui/material 9.4.0 | React | CSS-in-JS (Emotion) | MIT core + paid MUI X | 2024 | Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later. |
 | [Astryx](https://astryx.atmeta.com) | @astryxdesign/core 0.5.3 | React | StyleX (precompiled atomic CSS) | MIT | 2024 / 2026 | Two documented tiers: functional support at Baseline 2024 and full fidelity at Baseline 2026. Older functional-tier browsers need a positioning fallback for anchored overlays. |
 | [Gravity UI](https://gravity-ui.com) | @gravity-ui/uikit 7.49.0 | React | CSS (BEM classes) + CSS variables | MIT | ~2023 | Estimated compatibility: Chrome / Edge 105+, Firefox 121+, and Safari 15.4+ (2023), based on :has() in theme CSS, Array.at() in tabs and tables, and ResizeObserver. Extension packages can add requirements. |
-| [PrimeUI](https://primeui.dev/) | PrimeReact 11.2.4, PrimeVue 5.0.6, PrimeNG 22.1.6 | React, Vue, Angular | CSS variables + design-token presets | Community for eligible users or Commercial | ~2023 | Estimated compatibility for styled PrimeReact: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline. |
+| [PrimeUI](https://primeui.dev/) | PrimeReact 11.2.4 | React, Vue, Angular | CSS variables + design-token presets | Community for eligible users or Commercial | ~2023 | Estimated compatibility for styled PrimeReact: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline. |
 | [Ant Design](https://ant.design) | antd 6.6.2 | React; Angular, Vue community ports | CSS-in-JS + CSS variables (v6) | MIT | ~2023 | Estimated compatibility: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on :has(), color-mix(), and ResizeObserver in current components. Ant Design officially targets modern browsers; some enhancements can require newer versions. |
 | [Blueprint](https://blueprintjs.com) | @blueprintjs/core 6.18.0 | React | Sass-compiled CSS (bp6- classes) | Apache-2.0 | ~2023 | Estimated compatibility: Chrome / Edge 111+, Firefox 113+, and Safari 16.2+ (2023), based on color-mix() in core CSS. Relative-color enhancements have fallbacks. The repository maintains a rolling Browserslist target. |
 | [shadcn](https://ui.shadcn.com) + [Base UI](https://base-ui.com) + [Tailwind](https://tailwindcss.com) | Base UI registry | React; Vue, Svelte community ports | Tailwind + CSS variables | MIT | 2024 | Depends on the selected primitives. Tailwind CSS 4 requires Safari 16.4 (2023), Chrome 111 (2023), and Firefox 128 (2024), or later. |
@@ -194,7 +194,7 @@ download costs.
 
 | Field | Value |
 | --- | --- |
-| Version | PrimeReact 11.2.4, PrimeVue 5.0.6, PrimeNG 22.1.6 |
+| Version | PrimeReact 11.2.4 |
 | Delivery | Styled framework component libraries |
 | Gzipped size | ~290 KiB |
 | Measured version | PrimeReact 11.2.4, styled package (December 2026) |
