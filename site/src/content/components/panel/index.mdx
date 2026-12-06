@@ -34,7 +34,7 @@ Panel manages its own state. Use `data-custom-event="paneltoggle"` on
 an Anta button to toggle maximization without a click handler.
 
 <Preview direction="column" align="stretch" height={240}>
-  <Panel style={{ background: 'var(--bg-3)' }}>
+  <Panel noBodyScroll style={{ background: 'var(--bg-3)' }}>
     <Box
       display="flex"
       gap={16}
@@ -53,7 +53,7 @@ import { Box, Button, Input, Panel } from '@antadesign/anta'
 
 function Workspace() {
   return (
-    <Panel style={{ background: 'var(--bg-3)' }}>
+    <Panel noBodyScroll style={{ background: 'var(--bg-3)' }}>
       <Box
         display="flex"
         gap={16}
@@ -107,12 +107,22 @@ function Workspace() {
 }
 ```
 
+### Hide the body scrollbar
+
+Pass `noBodyScroll` to set `overflow: hidden` on `document.body` while Panel is
+maximized. The body regains its previous overflow when no maximized Panel uses
+the prop. Panel content keeps scrolling, and any separate app scroll container
+keeps its own overflow settings.
+
 <Disclosure title="How does this work?" level={2}>
 
 Maximizing applies `popover="manual"` to the internal content slot and calls
 `showPopover()` to fill the viewport. Children keep their DOM ancestry, theme,
 and event bubbling. A placeholder preserves the panel's normal layout size.
-Restoring calls `hidePopover()` and returns the same content to normal layout.
+Panel transitions between its normal bounds and the viewport, including when
+restoring. It calls `hidePopover()` at the end of the restore transition to
+return the same content to normal layout. With reduced motion, the layout
+changes immediately.
 
 ```html folded title="Internal content while maximized"
 <!-- Managed by Panel inside its shadow root. -->
@@ -125,8 +135,7 @@ previous external control, when available.
 
 Provide a keyboard-accessible **Restore** control: Escape and outside clicks
 do not restore the panel. Panel adds no dialog role or background inertness.
-Maximizing Panel does not lock page scrolling; the page's viewport scrollbar
-may remain visible and usable. Use [Dialog](/dialog/) for modal interactions.
+Use [Dialog](/dialog/) for modal interactions.
 
 Panel fills the browser viewport, without invoking the Fullscreen API.
 Browsers without Popover API support keep it in normal layout.
@@ -172,7 +181,8 @@ The button toggles the nearest panel without JavaScript handlers.
 ```
 
 Use `state="normal"` or `state="maximized"` for controlled state, or `default-state="maximized"`
-for an initially maximized, uncontrolled panel.
+for an initially maximized, uncontrolled panel. Add `no-body-scroll` to hide
+body overflow while maximized.
 
 `requestMaximize()` and `requestRestore()` emit a cancelable, non-bubbling
 `statechange` with `{ next, prev }` using those state strings.

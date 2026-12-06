@@ -17,6 +17,7 @@ calls its `onClick`.
 `indicator` sets the open and closed mark for every item that can open. Pass a
 node for each state to show folder icons. An item's own `indicator` replaces the
 tree's, such as a file icon on a leaf.
+The folder and file shapes in this example use a [custom icon stylesheet](./icon.md#adding-and-replacing-icons).
 
 ```tsx
 const toItems = entries => entries.map(entry => ({

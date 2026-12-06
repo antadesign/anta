@@ -4,10 +4,41 @@ import { activeFocus, PanelFocusScope } from './panel-focus'
 import './a-panel.css'
 
 const parseState = (value: string | null): PanelState => value === 'maximized' ? 'maximized' : 'normal'
+const insetProperties = new Set(['top', 'right', 'bottom', 'left'])
+
+const bodyScrollLocks = new WeakMap<HTMLElement, { count: number; restore: () => void }>()
+
+function lockBodyScroll(body: HTMLElement): () => void {
+  let lock = bodyScrollLocks.get(body)
+  if (!lock) {
+    const { style } = body
+    // The shorthand can be absent when only one axis is set or priorities differ.
+    const properties = style.getPropertyValue('overflow') ? ['overflow'] : ['overflow-x', 'overflow-y']
+    const previous = properties.map(property => ({
+      property,
+      value: style.getPropertyValue(property),
+      priority: style.getPropertyPriority(property),
+    }))
+    style.setProperty('overflow', 'hidden', 'important')
+    lock = {
+      count: 0,
+      restore() {
+        for (const { property, value, priority } of previous) style.setProperty(property, value, priority)
+      },
+    }
+    bodyScrollLocks.set(body, lock)
+  }
+  lock.count++
+  return () => {
+    if (--lock.count > 0) return
+    lock.restore()
+    bodyScrollLocks.delete(body)
+  }
+}
 
 /** A persistent container whose slotted surface can occupy the viewport. */
 export class APanelElement extends HTMLElementBase {
-  static observedAttributes = ['state']
+  static observedAttributes = ['state', 'no-body-scroll']
 
   #surface: HTMLSlotElement
   #placeholder: HTMLDivElement
@@ -16,6 +47,8 @@ export class APanelElement extends HTMLElementBase {
   #seeded = false
   #ready = false
   #focus: PanelFocusScope
+  #unlockBodyScroll?: () => void
+  #restoreMotion?: Promise<unknown>
 
   constructor() {
     super()
@@ -40,8 +73,12 @@ export class APanelElement extends HTMLElementBase {
     this.addEventListener('paneltoggle', this.#onRequest)
   }
 
+  get #popoverOpen(): boolean {
+    return typeof this.#surface.showPopover === 'function' && this.#surface.matches(':popover-open')
+  }
+
   get #current(): PanelState {
-    return typeof this.#surface.showPopover === 'function' && this.#surface.matches(':popover-open') ? 'maximized' : 'normal'
+    return this.#popoverOpen && !this.#internals.states.has('restoring') ? 'maximized' : 'normal'
   }
 
   connectedCallback() {
@@ -61,10 +98,14 @@ export class APanelElement extends HTMLElementBase {
     this.#restoreSurface(false)
   }
 
-  attributeChangedCallback() {
+  attributeChangedCallback(name: string) {
+    if (name === 'no-body-scroll') {
+      if (this.#ready && this.isConnected) this.#syncBodyScroll(this.#current === 'maximized')
+      return
+    }
     if (!this.hasAttribute('state')) return
     this.#wanted = parseState(this.getAttribute('state'))
-    if (this.#ready && this.isConnected) this.#apply()
+    if (this.#ready && this.isConnected) this.#apply(true)
   }
 
   /** Request viewport maximization. Controlled panels wait for `state`. */
@@ -90,10 +131,23 @@ export class APanelElement extends HTMLElementBase {
     }))
     if (!accepted || this.hasAttribute('state')) return
     this.#wanted = next
-    if (this.#ready && this.isConnected) this.#apply()
+    if (this.#ready && this.isConnected) this.#apply(true)
   }
 
-  #apply() {
+  #apply(animate = false) {
+    const states = this.#internals.states
+    if (states.has('restoring')) {
+      if (this.#popoverOpen) {
+        if (this.#wanted === 'maximized') {
+          this.#restoreMotion = undefined
+          states.add('maximized')
+          states.delete('restoring')
+          this.#syncBodyScroll(true)
+        }
+        return
+      }
+      this.#restoreSurface()
+    }
     if (this.#current === this.#wanted && (this.#wanted === 'maximized' || !this.#surface.hasAttribute('popover'))) return
     if (this.#wanted === 'maximized') {
       if (typeof this.#surface.showPopover !== 'function') return
@@ -111,6 +165,8 @@ export class APanelElement extends HTMLElementBase {
         ? parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom) + borderHeight : 0) - scrollbarHeight
       this.#placeholder.style.width = `${Math.max(0, width || 0)}px`
       this.#placeholder.style.height = `${Math.max(0, height || 0)}px`
+      const starting = animate && this.#prepareMotion()
+      if (starting) states.add('panel-starting')
       this.#surface.tabIndex = -1
       this.#surface.setAttribute('popover', 'manual')
       this.#focus.activate(focused)
@@ -121,15 +177,57 @@ export class APanelElement extends HTMLElementBase {
         throw error
       }
       // Canceling native beforetoggle leaves the surface closed.
-      if (this.#current !== 'maximized') {
+      if (!this.#popoverOpen) {
         this.#abandonOpening()
         return
       }
-      this.#internals.states.add('maximized')
+      states.add('maximized')
+      this.#syncBodyScroll(true)
       this.#focus.focusInside(focused)
+      if (starting) {
+        // Establish the normal rectangle after the surface enters the top layer.
+        this.#surface.getBoundingClientRect()
+        states.delete('panel-starting')
+      }
     } else {
-      this.#restoreSurface()
+      this.#beginRestore(animate)
     }
+  }
+
+  #prepareMotion(): boolean {
+    if (!this.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: no-preference)').matches) return false
+    const { top, right, bottom, left, width, height } = this.getBoundingClientRect()
+    if (!width || !height) return false
+    this.#surface.style.setProperty('--_panel-resting-inset', `${top}px calc(100% - ${right}px) calc(100% - ${bottom}px) ${left}px`)
+    this.#internals.states.add('panel-motion')
+    return true
+  }
+
+  #beginRestore(animate: boolean) {
+    this.#syncBodyScroll(false)
+    if (!animate || !this.#popoverOpen || !this.#prepareMotion()) {
+      this.#restoreSurface()
+      return
+    }
+
+    const states = this.#internals.states
+    const surface = this.#surface
+    // Flush the start rectangle before changing the CSS transition target.
+    surface.getBoundingClientRect()
+    states.add('restoring')
+    states.delete('maximized')
+    surface.getBoundingClientRect()
+    const transitions = surface.getAnimations().filter(animation =>
+      'transitionProperty' in animation && typeof animation.transitionProperty === 'string' && insetProperties.has(animation.transitionProperty))
+    if (!transitions.length) {
+      this.#restoreSurface()
+      return
+    }
+    const motion = Promise.allSettled(transitions.map(transition => transition.finished))
+    this.#restoreMotion = motion
+    void motion.then(() => {
+      if (this.#restoreMotion === motion) this.#restoreSurface()
+    })
   }
 
   // An uncontrolled Panel must not retry a failed opening on reconnect.
@@ -139,12 +237,25 @@ export class APanelElement extends HTMLElementBase {
   }
 
   #restoreSurface(restoreFocus = true) {
+    this.#restoreMotion = undefined
     const returnFocus = this.#focus.deactivate()
-    if (this.#current === 'maximized') this.#surface.hidePopover()
+    if (this.#popoverOpen) this.#surface.hidePopover()
+    this.#syncBodyScroll(false)
     this.#surface.removeAttribute('popover')
     this.#surface.removeAttribute('tabindex')
-    this.#internals.states.delete('maximized')
+    this.#surface.style.removeProperty('--_panel-resting-inset')
+    for (const state of ['maximized', 'restoring', 'panel-motion', 'panel-starting']) this.#internals.states.delete(state)
     if (restoreFocus) returnFocus()
+  }
+
+  #syncBodyScroll(maximized: boolean) {
+    const { body } = this.ownerDocument
+    if (maximized && body && this.hasAttribute('no-body-scroll')) {
+      this.#unlockBodyScroll ??= lockBodyScroll(body)
+      return
+    }
+    this.#unlockBodyScroll?.()
+    this.#unlockBodyScroll = undefined
   }
 }
 

@@ -12,7 +12,7 @@
     overflow: auto;
   }
 
-  a-panel:not(:state(maximized))::part(content) {
+  a-panel:not(:state(maximized), :state(restoring))::part(content) {
     display: contents;
   }
 
@@ -43,10 +43,20 @@
     display: none;
   }
 
-  a-panel:state(maximized)::part(placeholder) {
+  a-panel:is(:state(maximized), :state(restoring))::part(placeholder) {
     display: block;
     flex: 0 0 auto;
     max-width: 100%;
     pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    a-panel:state(panel-motion)::part(content):popover-open {
+      transition: inset 180ms ease;
+    }
+
+    a-panel:is(:state(panel-starting), :state(restoring))::part(content):popover-open {
+      inset: var(--_panel-resting-inset);
+    }
   }
 }

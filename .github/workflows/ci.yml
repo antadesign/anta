@@ -367,6 +367,7 @@ jobs:
             'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
             src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
             src/{tokens,reset,theme-antune,theme-antithesis}.css \
+            site/src/components/TreeDemos.tsx site/src/icons/docs-icons.css \
             'tests/tree-*' scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \
             'tests/component*.mjs' package.json pnpm-lock.yaml pnpm-workspace.yaml site/package.json)
           if [ -n "$changed" ]; then

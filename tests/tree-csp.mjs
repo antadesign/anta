@@ -177,7 +177,7 @@ before(async () => {
       : ['tokens.css', 'reset.css', 'elements/a-tree', 'elements/a-menu', 'elements/a-menu-item', 'elements/a-button', 'elements/a-icon', 'elements/a-tooltip', 'elements/a-input']
         .map(path => `import '${source}/${path}';`).join(' ')
     const result = await build({
-      stdin: { contents, resolveDir: process.cwd() }, bundle: true, write: false,
+      stdin: { contents: `${contents} import './site/src/icons/docs-icons.css';`, resolveDir: process.cwd() }, bundle: true, write: false,
       outfile: `${mode}.js`, format: 'esm', target: 'es2022',
       alias: { react: requireSite.resolve('preact/compat') },
       nodePaths: [resolve('node_modules')],
@@ -672,6 +672,9 @@ for (const engine of engines) {
       assert.deepEqual(await shownIcon(page, 'src'), ['folder-open'])
       assert.deepEqual(await shownIcon(page, 'src/lib'), ['folder-close'])
       assert.deepEqual(await shownIcon(page, 'src/index.ts'), ['file'])
+      const masks = await page.locator('a-tree-item[item-id="src"] > a-tree-row > a-tree-indicator a-icon').evaluateAll(icons =>
+        icons.map(icon => getComputedStyle(icon).maskImage))
+      assert.ok(masks.every(mask => mask.startsWith('url(')))
       // `children: []` can still open.
       assert.ok(await page.locator('a-tree-item[item-id="src/empty"]').evaluate(item => item.matches(':state(closed)')))
       assert.equal(await page.locator('a-tree-item[item-id="src"]').getAttribute('data-kind'), 'folder')

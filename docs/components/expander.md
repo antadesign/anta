@@ -100,7 +100,8 @@ export default function ExpanderActionsDemo() {
 
 `indicator` changes the disclosure mark. Choose `chevron`, `triangle`, or
 `plus`, which becomes a minus when open. Use `indicatorPlacement="end"` to
-place it after the title and actions.
+place it after the title and actions. Chevrons and triangles point right when
+closed and down when open at either placement.
 
 ```tsx
 import { Box, Expander, Text } from '@antadesign/anta/bundle'

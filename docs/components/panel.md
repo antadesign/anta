@@ -25,7 +25,7 @@ import { Box, Button, Input, Panel } from '@antadesign/anta'
 
 function Workspace() {
   return (
-    <Panel style={{ background: 'var(--bg-3)' }}>
+    <Panel noBodyScroll style={{ background: 'var(--bg-3)' }}>
       <Box
         display="flex"
         gap={16}
@@ -75,12 +75,22 @@ function Workspace() {
 }
 ```
 
+### Hide the body scrollbar
+
+Pass `noBodyScroll` to set `overflow: hidden` on `document.body` while Panel is
+maximized. The body regains its previous overflow when no maximized Panel uses
+the prop. Panel content keeps scrolling, and any separate app scroll container
+keeps its own overflow settings.
+
 ## How does this work?
 
 Maximizing applies `popover="manual"` to the internal content slot and calls
 `showPopover()` to fill the viewport. Children keep their DOM ancestry, theme,
 and event bubbling. A placeholder preserves the panel's normal layout size.
-Restoring calls `hidePopover()` and returns the same content to normal layout.
+Panel transitions between its normal bounds and the viewport, including when
+restoring. It calls `hidePopover()` at the end of the restore transition to
+return the same content to normal layout. With reduced motion, the layout
+changes immediately.
 
 ```html title="Internal content while maximized"
 <!-- Managed by Panel inside its shadow root. -->
@@ -93,8 +103,7 @@ previous external control, when available.
 
 Provide a keyboard-accessible **Restore** control: Escape and outside clicks
 do not restore the panel. Panel adds no dialog role or background inertness.
-Maximizing Panel does not lock page scrolling; the page's viewport scrollbar
-may remain visible and usable. Use [Dialog](./dialog.md) for modal interactions.
+Use [Dialog](./dialog.md) for modal interactions.
 
 Panel fills the browser viewport, without invoking the Fullscreen API.
 Browsers without Popover API support keep it in normal layout.
@@ -110,6 +119,7 @@ uncontrolled transition. In controlled mode, reject a request by leaving
 |------|------|---------|-------------|
 | `defaultMaximized?` | boolean | — | Initial viewport maximization for an uncontrolled panel, read once on connect. |
 | `maximized?` | boolean | — | Fill the browser viewport and contain keyboard focus within the panel. When supplied, the application owns the state. |
+| `noBodyScroll?` | boolean | false | Hide the document body's overflow while the panel is maximized. |
 | `onStateChange?` | (event, detail) => void | — | Requested maximization change. Update `maximized` to accept a controlled request, or prevent the event to veto an uncontrolled request. |
 
 ## Web component
@@ -129,7 +139,8 @@ The button toggles the nearest panel without JavaScript handlers.
 ```
 
 Use `state="normal"` or `state="maximized"` for controlled state, or `default-state="maximized"`
-for an initially maximized, uncontrolled panel.
+for an initially maximized, uncontrolled panel. Add `no-body-scroll` to hide
+body overflow while maximized.
 
 `requestMaximize()` and `requestRestore()` emit a cancelable, non-bubbling
 `statechange` with `{ next, prev }` using those state strings.

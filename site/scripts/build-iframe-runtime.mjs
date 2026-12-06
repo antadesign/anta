@@ -21,6 +21,7 @@ import { createRequire } from 'node:module'
 const root = new URL('../..', import.meta.url)
 const distBundle = fileURLToPath(new URL('dist/bundle.js', root))
 const distBundleCss = fileURLToPath(new URL('dist/bundle.css', root))
+const docsIconCss = fileURLToPath(new URL('site/src/icons/docs-icons.css', root))
 const iframeDir = fileURLToPath(new URL('site/public/iframe', root))
 const manifestFile = fileURLToPath(new URL('site/src/generated/iframe-assets.ts', root))
 // Bare specifiers (`preact`) resolve from the site's node_modules.
@@ -38,6 +39,7 @@ await mkdir(iframeDir, { recursive: true })
 // publish everything the demo shim needs onto `window.__demo_modules__`.
 const entry = `
 import ${JSON.stringify(distBundleCss)};
+import ${JSON.stringify(docsIconCss)};
 import * as anta from ${JSON.stringify(distBundle)};
 import * as preact from 'preact';
 import * as preactHooks from 'preact/hooks';

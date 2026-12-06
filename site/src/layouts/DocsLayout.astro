@@ -52,7 +52,10 @@ const colorModes = {
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/'
 const catalog = await getAstroPageCatalog()
 const navigationGroups = getNavigationGroups(catalog)
+const guideGroups = navigationGroups.filter(group => !group.title)
+const componentGroups = navigationGroups.filter(group => group.title)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
+const activeGroup = navigationGroups.find(group => group.pages.some(page => page.key === currentPage?.key))
 const parentPages = []
 for (let parentKey = currentPage?.parentKey; parentKey;) {
   const parent = catalog.find((page) => page.key === parentKey)
@@ -344,25 +347,49 @@ if (hasStructuredBreadcrumbs && title) {
     <div class="layout">
       {/* ClientRouter persists the aside so sidebar scroll survives
           navigation. The stale aria-current is
-          re-pointed on astro:page-load below. */}
+          re-pointed after each swap. */}
       <div class="sidebar-slot">
         <aside id="site-navigation" class="sidebar" transition:persist="sidebar">
-          {navigationGroups.map((group) => (
-            <>
-              {group.title && <h4>{group.title}</h4>}
-              <menu>
-                {getNavigationTree(group.pages).map((page) => (
-                  <SidebarNavItem page={page} currentPath={path} />
+          <nav aria-label="Documentation">
+            <details data-sidebar-group="get-started" open={guideGroups.some(group => group === activeGroup)}>
+              <summary>Get started</summary>
+              <div class="sidebar-group-content">
+                {guideGroups.map(group => (
+                  <menu>
+                    {getNavigationTree(group.pages).map(page => (
+                      <SidebarNavItem page={page} currentPath={path} />
+                    ))}
+                  </menu>
                 ))}
-              </menu>
-            </>
-          ))}
-          <h4>Type Script reference</h4>
-          <menu>
-            <li><a href="/reference/index.html" data-astro-reload><Icon shape="braces" size={18} />{' '}Anta components</a></li>
-            <li><a href="/plot/reference/index.html" data-astro-reload><Icon shape="braces" size={18} />{' '}Plot package</a></li>
-            <li><a href="/virtual-scroll/reference/index.html" data-astro-reload><Icon shape="braces" size={18} />{' '}Virtual Scroll</a></li>
-          </menu>
+              </div>
+            </details>
+            <details data-sidebar-group="components" open={componentGroups.some(group => group === activeGroup)}>
+              <summary>Components</summary>
+              <div class="sidebar-group-content">
+                {componentGroups.map(group => (
+                  <>
+                    <h4 aria-disabled="true">{group.title}</h4>
+                    <menu>
+                      {getNavigationTree(group.pages).map(page => (
+                        <SidebarNavItem page={page} currentPath={path} />
+                      ))}
+                    </menu>
+                  </>
+                ))}
+              </div>
+            </details>
+            <details data-sidebar-group="reference">
+              <summary>TS reference</summary>
+              <div class="sidebar-group-content">
+                <menu>
+                  <li><a href="/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Anta components</a></li>
+                  <li><a href="/plot/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Plot package</a></li>
+                  <li><a href="/table/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Table package</a></li>
+                  <li><a href="/virtual-scroll/reference/index.html" data-astro-reload><Icon shape="braces" size={18} data-docs-icon="typescript-reference" />{' '}Virtual Scroll</a></li>
+                </menu>
+              </div>
+            </details>
+          </nav>
         </aside>
       </div>
       <div transition:persist="search-dialog"><SearchDialog client:load /></div>
@@ -599,13 +626,26 @@ if (hasStructuredBreadcrumbs && title) {
         const sidebar = document.querySelector<HTMLElement>('.sidebar')
         if (sidebar) {
           sidebar.scrollTop = sidebarScroll
+          revealSidebarCurrent(sidebar)
           sidebar.getBoundingClientRect()
           sidebar.style.removeProperty('transition')
         }
       })
 
-      // The persisted sidebar keeps the previous page's aria-current:
-      // re-point it at the new URL. Idempotent on the initial load.
+      function revealSidebarCurrent(sidebar: HTMLElement) {
+        const current = sidebar.querySelector('a[aria-current="page"]')
+        if (!current) return
+        const viewport = sidebar.getBoundingClientRect()
+        const link = current.getBoundingClientRect()
+        if (link.top < viewport.top) {
+          sidebar.scrollTop += link.top - viewport.top
+        } else if (link.bottom > viewport.bottom) {
+          sidebar.scrollTop += link.bottom - viewport.bottom
+        }
+      }
+
+      // The persisted sidebar keeps the previous page's aria-current.
+      // Update it for the new URL when the page swaps.
       function syncSidebarNavigation() {
         const here = location.pathname.replace(/\/+$/, '') || '/'
         for (const a of document.querySelectorAll<HTMLAnchorElement>('.sidebar menu a')) {
@@ -620,11 +660,20 @@ if (hasStructuredBreadcrumbs && title) {
           children.hidden = !active
           link.toggleAttribute('data-active-parent', Boolean(active && active !== link))
         }
+        for (const group of document.querySelectorAll<HTMLDetailsElement>('.sidebar [data-sidebar-group]')) {
+          if (group.open || !group.querySelector('a[aria-current="page"]')) continue
+          // The following scroll adjustment needs the expanded layout.
+          group.classList.add('no-anim')
+          group.open = true
+          group.getBoundingClientRect()
+          group.classList.remove('no-anim')
+        }
       }
+      document.addEventListener('astro:page-load', syncSidebarSearch)
       document.addEventListener('astro:page-load', () => {
-        syncSidebarNavigation()
-        syncSidebarSearch()
-      })
+        const sidebar = document.querySelector<HTMLElement>('.sidebar')
+        if (sidebar) revealSidebarCurrent(sidebar)
+      }, { once: true })
       syncSidebarSearch()
 
       startSearchHighlighting()
@@ -831,11 +880,11 @@ if (hasStructuredBreadcrumbs && title) {
 
   .sidebar h4 {
     font-size: 12px;
+    font-weight: 400;
     line-height: 16px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-2-brand);
-    margin: 24px 0 8px;
+    letter-spacing: 0.045ch;
+    color: var(--text-5);
+    margin: 10px 0 3px;
   }
 
   .sidebar menu {
@@ -845,8 +894,85 @@ if (hasStructuredBreadcrumbs && title) {
     margin-inline: -8px;
   }
 
-  .sidebar menu + menu {
-    margin-block-start: 12px;
+  .sidebar [data-sidebar-group] {
+    --sidebar-expander-motion: 150ms ease;
+  }
+
+  .sidebar [data-sidebar-group] > summary {
+    min-height: 30px;
+    margin-inline: -8px;
+    padding: 3px 8px;
+    border-radius: var(--radius-sm, 4px);
+    color: var(--text-3);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    user-select: none;
+    transition: color 160ms ease-out, background-color 280ms ease-out;
+  }
+
+  .sidebar [data-sidebar-group] > summary::before {
+    order: 1;
+    margin-inline-start: auto;
+    transition: transform var(--sidebar-expander-motion), background-color 120ms ease-out;
+  }
+
+  .sidebar [data-sidebar-group]:has(a[aria-current="page"]) > summary {
+    color: var(--text-2-brand);
+  }
+
+  .sidebar-group-content {
+    display: flow-root;
+  }
+
+  .sidebar-group-content > menu {
+    margin-block: 1px 6px;
+  }
+
+  .sidebar-group-content > menu + menu {
+    margin-block-start: 8px;
+  }
+
+  .sidebar [data-sidebar-group] + [data-sidebar-group] {
+    margin-block-start: 8px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sidebar [data-sidebar-group]::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      /* Clip at the same edge that moves the next section. */
+      overflow: clip;
+      overflow-clip-margin: 3px;
+      margin-inline: -8px;
+      padding-inline: 8px;
+      transition: grid-template-rows var(--sidebar-expander-motion), content-visibility var(--sidebar-expander-motion);
+      transition-behavior: allow-discrete;
+    }
+
+    .sidebar [data-sidebar-group][open]::details-content {
+      grid-template-rows: 1fr;
+    }
+
+    .sidebar-group-content {
+      align-self: start;
+      min-height: 0;
+    }
+
+    .sidebar [data-sidebar-group].no-anim::details-content {
+      transition: none;
+    }
+  }
+
+  .sidebar [data-sidebar-group].no-anim > summary::before {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar [data-sidebar-group] > summary::before {
+      transition: none;
+    }
   }
 
   /* Anta's global stylesheet already strips list-style, padding, and
@@ -877,7 +1003,9 @@ if (hasStructuredBreadcrumbs && title) {
     flex-shrink: 0;
   }
   .sidebar :global(menu li a:hover),
-  .sidebar :global(menu li a:focus-visible) {
+  .sidebar :global(menu li a:focus-visible),
+  .sidebar summary:hover,
+  .sidebar summary:focus-visible {
     color: var(--text-2);
     background: light-dark(
       color-mix(in oklch, currentColor 5%, transparent),
@@ -885,7 +1013,8 @@ if (hasStructuredBreadcrumbs && title) {
     );
     transition: color 160ms ease-out, background-color 60ms ease-in-out;
   }
-  .sidebar :global(menu li a:active) {
+  .sidebar :global(menu li a:active),
+  .sidebar summary:active {
     background: light-dark(
       color-mix(in oklch, currentColor 8%, transparent),
       color-mix(in oklch, currentColor 14%, transparent)
@@ -911,7 +1040,8 @@ if (hasStructuredBreadcrumbs && title) {
   .sidebar :global(menu li a[data-navigation-target] > a-icon) {
     color: inherit;
   }
-  .sidebar :global(a:focus-visible) {
+  .sidebar :global(a:focus-visible),
+  .sidebar summary:focus-visible {
     outline: 1px solid var(--focus-ring);
     outline-offset: 2px;
   }

@@ -39,16 +39,35 @@ changes are not listed.
   answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
   waits until its `<Menu context>` renders `data-menu-ready` for the request `onItemMenu` names, so it never shows the
   previous item's actions; Inspector uses it for its copy menu.
+- [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
+- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
+
+### Fixed
+
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
+
+### Breaking
+
+- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+
+## 0.3.40 — December 4, 2026
+
+### Added
+
 - [Button](/button/) accepts `native` to render a styled HTML button with native form behavior.
 - [Icon](/icon/) has a `sun-moon` shape for system color mode.
+- [Box](/box/#drag-to-scroll) accepts `dragScroll` for mouse dragging with hidden scrollbars and preserves the next control click when a drag ends without one. With `edgeScroll` and `fade`, clicking or tapping a faded horizontal edge scrolls by half a viewport, and Box checks edge hover at most once per frame.
 
 ### Changed
 
 - [Menu](/menu/) keeps submenus open when the pointer leaves. Opening a sibling submenu closes the previous branch and its descendants.
 
 - [SelectFaceted](/select-faceted/) defaults its active-filter count badge and selected-value chips to neutral. Set `toneCount` and `toneSummary` to color them independently.
-
-- The Antithesis theme gives tables from `@antadesign/table` square corners (1px).
 
 ### Breaking
 
@@ -62,8 +81,7 @@ changes are not listed.
   [Slider](/slider/), [InputTime](/input-time/), [InputAutocomplete](/input-autocomplete/),
   and [Calendar](/input-date/#calendar) accept a typed `form` prop for association with an external form.
 - [Dialog](/dialog/) applies overscroll containment to its body.
-- [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property.
-- [Button](/button/) follows the disabled state of its enclosing fieldset and honors the first legend exception.
+- [Button](/button/) submits and resets forms even when a field name or ID shadows a built-in form property. It follows the disabled state of its enclosing fieldset and honors the first legend exception.
 - [Switch](/switch/#label-and-hint) takes up only the track width when rendered without a label or hint.
 - [Select](/select/) and other button-backed Inputs show the Antithesis focus ring only for keyboard focus.
 - [Slider](/slider/) keeps committed drag values within the current bounds when they change mid-drag.

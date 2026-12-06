@@ -1656,6 +1656,11 @@ const antaTypeDefs = import.meta.glob(
   { eager: true, query: '?raw', import: 'default' }
 ) as Record<string, string>
 
+const docsIconTypes = import.meta.glob(
+  '/src/icons/docs-icons.ts',
+  { eager: true, query: '?raw', import: 'default' }
+) as Record<string, string>
+
 const preactTypeDefs = import.meta.glob(
   '/node_modules/preact/**/*.d.ts',
   { eager: true, query: '?raw', import: 'default' }
@@ -1697,7 +1702,7 @@ function configureTypeScript(monaco: any) {
     // `Demo` after compiling it, outside Monaco's source model.
     diagnosticCodesToIgnore: [2657, 6133],
   })
-  for (const [absPath, contents] of Object.entries(antaTypeDefs)) {
+  for (const [absPath, contents] of Object.entries({ ...antaTypeDefs, ...docsIconTypes })) {
     ts.typescriptDefaults.addExtraLib(contents, 'file://' + absPath)
   }
   // The bundler auto-imports every anta export into the compiled output

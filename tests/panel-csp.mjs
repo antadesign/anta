@@ -102,7 +102,7 @@ before(async () => {
 })
 after(async()=>{await Promise.all([...browsers.values()].map(b=>b.close()));if(server)await new Promise(r=>server.close(r))})
 async function pageFor(t,engine,mode,query='') {
-  const page=await browsers.get(engine).newPage({viewport:{width:800,height:600}});page.setDefaultTimeout(8000)
+  const page=await browsers.get(engine).newPage({viewport:{width:800,height:600},reducedMotion:'reduce'});page.setDefaultTimeout(8000)
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   const response=await page.goto(`${origin}/?mode=${mode}${query}`)
   assert.equal(response.headers()['content-security-policy'],policy)
@@ -127,10 +127,71 @@ test.fast('Panel SSR contains authored content and state without fixed style att
     assert.doesNotMatch(render({defaultMaximized:true}),/style=|<slot|part=/)
     assert.match(render({defaultMaximized:true}),/default-state="maximized"/)
     assert.match(render({maximized:false}),/state="normal"/)
+    assert.match(render({noBodyScroll:true}),/\bno-body-scroll(?:="")?(?=[\s>])/)
+    assert.doesNotMatch(render({noBodyScroll:false}),/no-body-scroll/)
   }
 })
 for(const engine of engines)for(const mode of ['granular','bundle']) {
   const name=`${engine.name()} ${mode}`
+  test.fast(`${name}: Panel moves between its bounds and the viewport and reverses an interrupted restore`, async t => {
+    const page = await pageFor(t, engine, mode)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await mount(page)
+    await register(page, mode)
+    const motion = await page.locator('#panel').evaluate(async panel => {
+      const surface = panel.shadowRoot.querySelector('[part="content"]')
+      const rect = node => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      }
+      const seek = time => {
+        rect(surface)
+        for (const transition of surface.getAnimations()) {
+          transition.pause()
+          transition.currentTime = time
+        }
+        return rect(surface)
+      }
+      const finish = () => {
+        for (const transition of surface.getAnimations()) transition.finish()
+      }
+      const normal = rect(panel)
+      panel.requestMaximize()
+      const start = seek(0)
+      const opening = seek(90)
+      finish()
+      const maximized = rect(surface)
+
+      panel.requestRestore()
+      const closing = seek(90)
+      const restoring = panel.matches(':state(restoring)') && surface.matches(':popover-open')
+      panel.requestMaximize()
+      const reversal = seek(0)
+      finish()
+      await Promise.resolve()
+      const reopened = panel.matches(':state(maximized)') && surface.matches(':popover-open')
+
+      panel.requestRestore()
+      seek(90)
+      finish()
+      return { normal, start, opening, maximized, closing, restoring, reversal, reopened }
+    })
+    const sameRect = (left, right) => left.every((value, index) => Math.abs(value - right[index]) < 1)
+    assert.ok(sameRect(motion.start, motion.normal), JSON.stringify(motion))
+    assert.ok(sameRect(motion.maximized, [0, 0, 800, 600]), JSON.stringify(motion))
+    for (const frame of [motion.opening, motion.closing]) {
+      assert.ok(frame[2] > motion.normal[2] && frame[2] < motion.maximized[2], JSON.stringify(motion))
+    }
+    assert.ok(motion.restoring)
+    assert.ok(sameRect(motion.reversal, motion.closing), JSON.stringify(motion))
+    assert.ok(motion.reopened)
+    await page.waitForFunction(() => !document.querySelector('#panel').shadowRoot.querySelector('slot').matches(':popover-open'))
+    assert.equal((await metrics(page))[1].display, 'contents')
+    assert.ok(sameRect(await page.locator('#panel').evaluate(el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [x, y, width, height]
+    }), motion.normal))
+  })
   test.fast(`${name}: external defaults preserve top layer, layout, owned dimensions and focus`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page);await register(page,mode)
     const before=await metrics(page)
@@ -144,6 +205,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.deepEqual(after[0],before[0]);assert.deepEqual(after[4],before[4])
     assert.deepEqual([after[1].x,after[1].y,after[1].width,after[1].height],[0,0,800,600])
     assert.equal(after[1].overflow,'auto');assert.equal(after[1].background,before[0].background)
+    assert.equal(await page.evaluate(() => document.body.style.overflow), '')
     assert.equal(after[2].display,'block')
     assert.deepEqual(await page.locator('#panel').evaluate(el=>({parts:[...el.shadowRoot.children].map(n=>n.getAttribute('part')),sheets:el.shadowRoot.querySelectorAll('style,link').length,adopted:el.shadowRoot.adoptedStyleSheets.length,dimensions:el.shadowRoot.querySelector('[part="placeholder"]').style.width,backdrop:getComputedStyle(el.shadowRoot.querySelector('slot'),'::backdrop').pointerEvents})),{parts:['placeholder','content'],sheets:0,adopted:0,dimensions:'360px',backdrop:'none'})
     assert.equal(await page.locator('#draft').evaluate(el=>el===document.activeElement),true)
@@ -156,6 +218,53 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.equal(await page.locator('#draft').inputValue(),'Retained')
     assert.equal(await page.evaluate(()=>field===document.querySelector('#draft')&&surface===document.querySelector('#panel').shadowRoot.querySelector('slot')&&authored===document.querySelector('#panel').outerHTML),true)
     assert.equal(await page.locator('#opener').evaluate(el=>el===document.activeElement),true)
+  })
+  test.fast(`${name}: no-body-scroll preserves body overflow until the last maximized Panel releases it`, async t => {
+    const page = await pageFor(t, engine, mode)
+    await mount(page, raw('no-body-scroll'))
+    await register(page, mode)
+
+    await page.evaluate(() => {
+      document.body.style.setProperty('overflow-x', 'auto', 'important')
+      document.body.style.overflowY = 'scroll'
+      document.body.classList.add('max-scroll')
+      const app = document.querySelector('#mount')
+      app.style.height = '100px'
+      app.style.overflow = 'auto'
+    })
+    const bodyOverflow = () => page.evaluate(() => {
+      const { style } = document.body
+      return [style.overflowX, style.getPropertyPriority('overflow-x'), style.overflowY, style.getPropertyPriority('overflow-y')]
+    })
+    const original = ['auto', 'important', 'scroll', '']
+    assert.deepEqual(await bodyOverflow(), original)
+    await page.locator('#panel').evaluate(panel => {
+      panel.shadowRoot.querySelector('slot').addEventListener('beforetoggle', event => event.preventDefault(), { once: true })
+    })
+    await request(page)
+    assert.equal(await maximized(page), false)
+    assert.deepEqual(await bodyOverflow(), original)
+
+    await request(page)
+    const computedBodyOverflow = () => page.evaluate(() => getComputedStyle(document.body).overflow)
+    assert.equal(await computedBodyOverflow(), 'hidden')
+    assert.deepEqual(await page.evaluate(() => {
+      const app = document.querySelector('#mount')
+      const surface = document.querySelector('#panel').shadowRoot.querySelector('slot')
+      app.scrollTop = 20
+      surface.scrollTop = 40
+      return [app.scrollTop, surface.scrollTop]
+    }), [20, 40])
+
+    await page.locator('#mount').evaluate(app => {
+      app.insertAdjacentHTML('beforeend', '<a-panel id="other" default-state="maximized" no-body-scroll>Other panel</a-panel>')
+    })
+    await frames(page)
+    assert.equal(await maximized(page, '#other'), true)
+    await request(page, 'requestRestore')
+    assert.equal(await computedBodyOverflow(), 'hidden')
+    await page.locator('#other').evaluate(panel => panel.remove())
+    assert.deepEqual(await bodyOverflow(), original)
   })
   test.fast(`${name}: controlled requests, vetoes, native toggles, nesting and reconnect retain state`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page,raw('state="normal"'));await register(page,mode)
@@ -286,8 +395,16 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     assert.deepEqual(await page.evaluate(()=>recoverableErrors),[])
     await page.evaluate(()=>{window.veto=false;renderPanel({maximized:false})});await frames(page);assert.equal(await maximized(page),false)
     await request(page);assert.equal(await maximized(page),false)
-    await page.evaluate(()=>renderPanel({maximized:true}));await frames(page);assert.equal(await maximized(page),true)
+    await page.evaluate(()=>renderPanel({maximized:true,noBodyScroll:true}));await frames(page);assert.equal(await maximized(page),true)
+    const bodyOverflow = () => page.evaluate(() => document.body.style.overflow)
+    assert.equal(await bodyOverflow(), 'hidden')
+    await page.evaluate(() => renderPanel({ maximized: true, noBodyScroll: false })); await frames(page)
+    assert.equal(await maximized(page), true)
+    assert.equal(await bodyOverflow(), '')
+    await page.evaluate(() => renderPanel({ maximized: true, noBodyScroll: true })); await frames(page)
+    assert.equal(await bodyOverflow(), 'hidden')
     await page.evaluate(()=>clearPanel());await frames(page);await page.locator('#opener').focus()
+    assert.equal(await bodyOverflow(), '')
     assert.equal(await page.locator('#opener').evaluate(el=>el===document.activeElement),true)
   })
   if(!consumerRoot) test(`${name}: appearance and layout match the starting implementation`,async t=>{
@@ -296,7 +413,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     for(const layout of ['normal','bounded','flex','grid','rtl','scrollbars']) {
       const values=[],screenshots=[]
       for(const original of [true,false]) {
-        const page=await browsers.get(engine).newPage({viewport:{width:800,height:600}})
+        const page=await browsers.get(engine).newPage({viewport:{width:800,height:600},reducedMotion:'reduce'})
         try {
           await page.goto(`${origin}/?mode=${mode}${original?'&original':''}${engine===webkit?'&capture':''}`)
           await mount(page);await register(page,original?'original':mode)

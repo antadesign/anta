@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 import { Icon, Menu, MenuItem, Tree as AntaTree, type TreeItem } from '@antadesign/anta'
+import type {} from '../../site/src/icons/docs-icons'
+import '../../site/src/icons/docs-icons.css'
 
 export type TreeFixtureProps = {
   id: string

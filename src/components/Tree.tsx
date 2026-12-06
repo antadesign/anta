@@ -199,6 +199,8 @@ function subtreeIds(item: TreeItem, into: string[] = []): string[] {
  * Open state follows the usual contract: controlled `open` with `onStateChange`,
  * or uncontrolled `defaultOpen`. The tree is one Tab stop.
  *
+ * This example uses folder shapes from a custom icon stylesheet.
+ *
  * @example
  * ```tsx
  * <Tree

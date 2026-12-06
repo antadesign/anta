@@ -73,6 +73,10 @@ const referenceProjects = [
     inputs: ['plot/src', 'plot/tsconfig.json', 'plot/tsconfig.build.json', 'plot/package.json'],
   },
   {
+    name: 'reference-table', config: 'typedoc.table.reference.mjs', output: 'table/reference',
+    inputs: ['table/src', 'table/tsconfig.build.json', 'table/package.json'],
+  },
+  {
     name: 'reference-virtual-scroll', config: 'typedoc.virtual-scroll.reference.mjs', output: 'virtual-scroll/reference',
     inputs: ['virtual-scroll/src', 'virtual-scroll/tsconfig.build.json', 'virtual-scroll/package.json'],
   },
@@ -83,13 +87,13 @@ const reference = () => together(referenceProjects.map(({ name, config, output, 
     () => cli('typedoc', ['--options', config]))))
 
 const iframe = () => cached('iframe', [
-  'dist', 'site/scripts/build-iframe-runtime.mjs',
+  'dist', 'site/src/icons/docs-icons.css', 'site/scripts/build-iframe-runtime.mjs',
 ], ['site/src/generated/iframe-assets.ts', 'site/public/iframe'],
 () => script('build-iframe-runtime.mjs'))
 
 const playground = () => cached('playground', [
   'dist', 'site/src/components', 'site/lib', 'site/tsconfig.json',
-  'site/src/api.json', 'site/src/generated/iframe-assets.ts',
+  'site/src/api.json', 'site/src/generated/iframe-assets.ts', 'site/src/icons/docs-icons.ts',
   'site/scripts/build-playground-runtime.mjs',
 ], ['site/src/generated/playground-assets.ts', 'site/public/playground'],
 () => script('build-playground-runtime.mjs'))

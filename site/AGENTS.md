@@ -48,8 +48,9 @@ cleanup. Use the root `pnpm run stop` command to stop development servers.
 
 ## Build preparation
 
-`pnpm --filter anta-site docs:reference` generates Anta, Plot, and Virtual Scroll
-TypeDoc references from their public entry points, using the shared Anta theme.
+`pnpm --filter anta-site docs:reference` generates TypeDoc references for Anta,
+Plot, Table, and Virtual Scroll from their public entry points using the shared
+Anta theme.
 Each reference has a separate cache record and output directory. Sidebar links
 use explicit `index.html` URLs because Astro dev does not serve public directory
 indexes at trailing-slash URLs.
@@ -131,6 +132,13 @@ MDX from retaining the client-only component's CSS in both page and island build
 
 ## CSS
 
+- Keep icons used only by docs navigation and demos in `site/src/icons/svgs/`.
+  Use `iconlist.json` there for matching Iconify artwork and SVGs for custom artwork.
+  Run `pnpm --filter anta-site icons` after changing those inputs.
+- Keep Antithesis navigation and search artwork in `site/src/icons/antithesis/`.
+  `scripts/copy-themes.mjs` generates its masks and adds them to the docs palette,
+  targeting `data-docs-icon` so Anta component examples retain their own icons.
+  Run `pnpm --filter anta-site icons` to regenerate their stylesheet and types.
 - Keep `Features.IsSelector` excluded in `vite.css.lightningcss`: Lightning CSS
   can wrap grouped `::part()` selectors in invalid `:is(...)` selectors, hiding
   Input adornments in production. The cold-home-page theme-chevron test covers this path.
@@ -306,8 +314,9 @@ nav:
 
 Groups are `content`, `media`, `controls`, `inputs`, `feedback`, and `layout`. `nav.label` is optional when the sidebar needs a shorter title. The catalog generates navigation, breadcrumbs, component classification, LLM indexes, and packaged Markdown exports from this metadata.
 
-Component pages sort alphabetically by sidebar label within each group. Group
-order stays fixed; `nav.order` controls standalone-guide and package ordering.
+The Components disclosure shows headings for the groups of components and
+add-ons defined in `lib/content/catalog.mjs`. Most groups sort by sidebar label.
+Guides appear under Get started. Guides and Data display use `nav.order`.
 
 After changing the group enum in `lib/content/schema.mjs`, restart the root
 development server. Astro can retain the old collection schema after HMR and
@@ -323,8 +332,8 @@ Package docs use separate `plotDocs`, `tableDocs`, and `stickersDocs` collection
 
 The sidebar nests catalog parents through `getNavigationTree()` and
 `SidebarNavItem.astro`. Children appear while their parent or a descendant is
-current. The persisted sidebar synchronizes branch visibility and active links
-on `astro:page-load`; keep cold loads and ClientRouter navigation consistent.
+current. The enclosing disclosure opens for the active page on first render
+and when the persisted sidebar updates after a ClientRouter navigation.
 Reset prose-list margins on nested navigation items so their row spacing
 matches the top-level links.
 

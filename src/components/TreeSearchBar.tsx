@@ -76,8 +76,8 @@ export const TreeSearchBar = ({
       trailing={
         <>
           <span aria-live="polite" aria-atomic="true">{text}</span>
-          <Button priority="tertiary" icon="chevron-up" aria-label="Previous match" disabled={count === 0} onClick={() => onStep(-1)} />
-          <Button priority="tertiary" icon="chevron-down" aria-label="Next match" disabled={count === 0} onClick={() => onStep(1)} />
+          <Button priority="tertiary" icon="arrow-narrow-up" aria-label="Previous match" disabled={count === 0} onClick={() => onStep(-1)} />
+          <Button priority="tertiary" icon="arrow-narrow-down" aria-label="Next match" disabled={count === 0} onClick={() => onStep(1)} />
         </>
       }
     />

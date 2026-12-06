@@ -239,7 +239,11 @@ for (const engine of engines) {
         const region = host.shadowRoot.querySelector('[part="region"]')
         const content = host.shadowRoot.querySelector('[part="content"]')
         const animations = () => [...host.getAnimations(), ...host.shadowRoot.getAnimations()]
-        const sample = () => ({height: region.getBoundingClientRect().height, overflow: getComputedStyle(content).overflow})
+        const sample = () => ({
+          height: region.getBoundingClientRect().height,
+          contentHeight: content.getBoundingClientRect().height,
+          overflow: getComputedStyle(region).overflow,
+        })
         const seek = time => {
           for (const animation of animations()) {
             animation.pause()
@@ -265,15 +269,18 @@ for (const engine of engines) {
       assert.equal(samples.start.height, 0)
       assert.equal(samples.middle.overflow, 'clip')
       assert.ok(samples.middle.height > 0 && samples.middle.height < samples.end.height)
+      assert.equal(samples.middle.contentHeight, samples.end.contentHeight)
       assert.equal(samples.end.overflow, 'visible')
       assert.equal(samples.closing.overflow, 'clip')
+      assert.equal(samples.closing.contentHeight, samples.end.contentHeight)
       assert.equal(samples.reopening.overflow, 'clip')
       assert.equal(samples.reopened.overflow, 'visible')
       assert.equal(samples.reopened.height, samples.end.height)
-      assert.deepEqual(samples.closed, {height: 0, overflow: 'clip'})
+      assert.equal(samples.closed.height, 0)
+      assert.equal(samples.closed.overflow, 'clip')
       await page.emulateMedia({reducedMotion:'reduce'})
       await button(page).evaluate(n=>n.click())
-      assert.equal(await page.locator('a-expander [part="content"]').evaluate(n=>getComputedStyle(n).overflow), 'visible')
+      assert.equal(await page.locator('a-expander [part="region"]').evaluate(n=>getComputedStyle(n).overflow), 'visible')
       assert.equal(await page.locator('a-expander [part="region"]').evaluate(n=>n.getAnimations().length), 0)
       assert.equal(await page.locator('a-expander [part="content"]').evaluate(n=>n.getAnimations().length), 0)
       assert.equal(await page.locator('a-expander').evaluate(n=>n.getAnimations().some(a=>a.animationName==='anta-expander-unclip')), false)
@@ -521,6 +528,20 @@ for (const engine of engines) {
       return [b.height,title.x-b.x,i.x-b.x,i.width,i.height]
     })
     assert.deepEqual(metrics,[32,24,6,16,16])
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const indicatorDirection = () => page.locator('a-expander [part="indicator"]').evaluate(node => {
+      const { a, b } = new DOMMatrix(getComputedStyle(node).transform)
+      return [a, b]
+    })
+    for (const shape of ['chevron', 'triangle']) {
+      const artwork = defaultArtwork.replace('shape="chevron"', `shape="${shape}"`)
+      await mount(page, withIndicator(markup, 'end', artwork))
+      assert.deepEqual(await indicatorDirection(), [1, 0], `${shape} points right when closed`)
+      await button(page).click()
+      assert.deepEqual(await indicatorDirection(), [0, 1], `${shape} points down when open`)
+    }
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await mount(page)
     await page.locator('a-expander').evaluate(n => {n.querySelector('a-expander-indicator').remove(); n.querySelector('a-expander-details').insertAdjacentHTML('beforebegin','<a-expander-indicator data-when="closed">C</a-expander-indicator><a-expander-indicator data-when="open">O</a-expander-indicator>')})
     await frames(page)
     assert.equal(await page.locator('[data-when="closed"]').isVisible(), true)
@@ -549,7 +570,7 @@ for (const engine of engines) {
     assert.equal(await page.locator('a-expander [part="indicator"]').evaluate(n=>getComputedStyle(n).transitionDuration),'0.15s, 0.15s')
     await button(page).click()
     await page.waitForTimeout(250)
-    assert.equal(await page.locator('a-expander').evaluate(n=>getComputedStyle(n.shadowRoot.querySelector('[part="content"]')).overflow),'visible')
+    assert.equal(await page.locator('a-expander').evaluate(n=>getComputedStyle(n.shadowRoot.querySelector('[part="region"]')).overflow),'visible')
     await button(page).evaluate(n => n.click())
     await page.waitForTimeout(250)
     assert.equal(await isClosed(page), true)
