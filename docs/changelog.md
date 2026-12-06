@@ -8,11 +8,20 @@ changes are not listed.
 ### Added
 
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
+
+### Fixed
+
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) now contains the shapes Anta and its companion packages use. Restore other shape names with [`anta-icons`](/icon/#fetch-icons-from-iconify) using Iconify IDs or local SVGs.
+- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
 
 ## 0.3.40 — December 4, 2026
 

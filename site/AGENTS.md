@@ -314,8 +314,9 @@ nav:
 
 Groups are `content`, `media`, `controls`, `inputs`, `feedback`, and `layout`. `nav.label` is optional when the sidebar needs a shorter title. The catalog generates navigation, breadcrumbs, component classification, LLM indexes, and packaged Markdown exports from this metadata.
 
-Component pages sort alphabetically by sidebar label within each group. Group
-order stays fixed; `nav.order` controls standalone-guide and package ordering.
+The Components disclosure shows headings for the groups of components and
+add-ons defined in `lib/content/catalog.mjs`. Most groups sort by sidebar label.
+Guides appear under Get started. Guides and Data display use `nav.order`.
 
 After changing the group enum in `lib/content/schema.mjs`, restart the root
 development server. Astro can retain the old collection schema after HMR and
@@ -331,8 +332,8 @@ Package docs use separate `plotDocs`, `tableDocs`, and `stickersDocs` collection
 
 The sidebar nests catalog parents through `getNavigationTree()` and
 `SidebarNavItem.astro`. Children appear while their parent or a descendant is
-current. The persisted sidebar synchronizes branch visibility and active links
-on `astro:page-load`; keep cold loads and ClientRouter navigation consistent.
+current. The enclosing disclosure opens for the active page on first render
+and when the persisted sidebar updates after a ClientRouter navigation.
 Reset prose-list margins on nested navigation items so their row spacing
 matches the top-level links.
 

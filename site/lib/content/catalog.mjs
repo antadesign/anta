@@ -173,11 +173,49 @@ function ordered(pages, alphabetical = false) {
   return visit(undefined)
 }
 
+const sidebarGroups = [
+  ['overview'],
+  ['setup'],
+  ['design'],
+  ['content', 'Content and media'],
+  ['actions', 'Actions and navigation'],
+  ['inputs', 'Forms and inputs'],
+  ['feedback', 'Feedback'],
+  ['layout', 'Layout and overlays'],
+  ['data', 'Data display'],
+]
+
+const sidebarGroupByCategory = { media: 'content', controls: 'actions', packages: 'data' }
+const sidebarGroupByComponent = {
+  card: 'layout',
+  checkbox: 'inputs',
+  dialog: 'layout',
+  expander: 'layout',
+  loader: 'feedback',
+  menu: 'actions',
+  progress: 'feedback',
+  radio: 'inputs',
+  slider: 'inputs',
+  switch: 'inputs',
+  tooltip: 'feedback',
+}
+
 export function getNavigationGroups(catalog) {
-  return NAV_GROUPS.map(id => ({
+  const pages = catalog.filter(page => page.nav !== false)
+  const byKey = new Map(pages.map(page => [page.key, page]))
+  const groupFor = page => {
+    const parent = byKey.get(page.parentKey)
+    if (parent) return groupFor(parent)
+    if (page.package === 'stickers') return 'content'
+    if (page.kind === 'component' && Object.hasOwn(sidebarGroupByComponent, page.id)) {
+      return sidebarGroupByComponent[page.id]
+    }
+    return sidebarGroupByCategory[page.nav.group] ?? page.nav.group
+  }
+  return sidebarGroups.map(([id, title]) => ({
     id,
-    ...(id === 'content' ? { title: 'Components' } : id === 'packages' ? { title: 'Packages' } : {}),
-    pages: ordered(catalog.filter(page => page.nav !== false && page.nav.group === id), COMPONENT_GROUPS.includes(id)),
+    title,
+    pages: ordered(pages.filter(page => groupFor(page) === id), Boolean(title && id !== 'data')),
   })).filter(group => group.pages.length)
 }
 

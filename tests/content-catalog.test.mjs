@@ -47,49 +47,51 @@ const expectedSidebar = [
   ["/colors/", "swatch-book", "Colors"],
   ["/accessibility/", "hat-glasses", "Accessibility"],
   ["/credits/", "heart-handshake", "Credits"],
-  ["/loader/", "loader-docs", "Loader"],
-  ["/progress/", "hourglass", "Progress"],
+  ["/avatar/", "circle-user", "Avatar"],
+  ["/icon/", "bug", "Icon"],
+  ["/stickers/", "sticker", "Stickers"],
   ["/tag/", "tag", "Tag"],
   ["/text/", "text-initial", "Text"],
   ["/title/", "case-sensitive", "Title"],
-  ["/tooltip/", "chat", "Tooltip"],
-  ["/avatar/", "circle-user", "Avatar"],
-  ["/icon/", "bug", "Icon"],
   ["/breadcrumbs/", "chevrons-right", "Breadcrumbs"],
   ["/button/", "pointer", "Button"],
-  ["/checkbox/", "square-check-big", "Checkbox"],
-  ["/radio/", "circle-dot", "Radio"],
-  ["/slider/", "settings-2", "Slider"],
+  ["/menu/", "square-menu", "Menu"],
   ["/steps/", "footprints", "Steps"],
-  ["/switch/", "toggle-right", "Switch"],
   ["/tabs/", "tabs", "Tabs"],
+  ["/checkbox/", "square-check-big", "Checkbox"],
   ["/input/", "text-cursor-input", "Input"],
   ["/input-autocomplete/", "search-slash", "InputAutocomplete"],
   ["/input-date/", "calendar-days", "InputDate"],
   ["/input-time/", "clock", "InputTime"],
+  ["/radio/", "circle-dot", "Radio"],
   ["/select/", "square-chevron-down", "Select"],
   ["/select-faceted/", "filter", "SelectFaceted"],
+  ["/slider/", "settings-2", "Slider"],
+  ["/switch/", "toggle-right", "Switch"],
   ["/banner/", "banner", "Banner"],
+  ["/loader/", "loader-docs", "Loader"],
+  ["/progress/", "hourglass", "Progress"],
+  ["/toaster/", "toaster", "Toaster"],
+  ["/tooltip/", "chat", "Tooltip"],
+  ["/box/", "square-dashed", "Box"],
+  ["/capture/", "vector-square", "Capture"],
   ["/card/", "card", "Card"],
   ["/dialog/", "dialog", "Dialog"],
   ["/expander/", "square-chevron-right", "Expander"],
-  ["/menu/", "square-menu", "Menu"],
-  ["/toaster/", "toaster", "Toaster"],
-  ["/box/", "square-dashed", "Box"],
-  ["/capture/", "vector-square", "Capture"],
   ["/panel/", "inspection-panel", "Panel"],
   ["/plot/", "chart-network", "Plot"],
   ["/table/", "table-2", "Table"],
   ["/virtual-scroll/", "scroll-text", "Virtual scroll"],
-  ["/stickers/", "sticker", "Stickers"],
 ]
 
 test('the content catalog supplies sidebar groups, links, icons, and labels', async () => {
   const catalog = await readPageCatalog()
   const groups = getNavigationGroups(catalog)
   assert.deepEqual(groups.flatMap(group => getNavigationTree(group.pages).map(page => [page.path, page.nav.icon, page.label])), expectedSidebar)
-  assert.deepEqual(groups.filter(group => group.title).map(group => group.title), ['Components', 'Packages'])
-  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 4, 6, 2, 8, 6, 6, 3, 4])
+  assert.deepEqual(groups.filter(group => group.title).map(group => group.title), [
+    'Content and media', 'Actions and navigation', 'Forms and inputs', 'Feedback', 'Layout and overlays', 'Data display',
+  ])
+  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 4, 6, 5, 10, 5, 6, 3])
   assert.equal(catalog.find(page => page.path === '/input-date/').breadcrumbLabel, 'InputDate')
   assert.equal(catalog.find(page => page.path === '/changelog/dev/').breadcrumbLabel, 'Changelog')
   assert.equal(catalog.find(page => page.path === '/table/').kind, 'package')
@@ -115,10 +117,10 @@ test('nested package pages derive public routes, export paths, and parent-first 
   assert.equal(byKey.get('plotDocs:interactions/drag').exportPath, 'packages/plot/interactions/drag.md')
   assert.equal(byKey.get('plotDocs:old-name').path, '/plot/legacy/')
   assert.equal(byKey.get('plotDocs:old-name').exportPath, 'packages/plot/legacy.md')
-  assert.deepEqual(getNavigationGroups(catalog).find(group => group.id === 'packages').pages.map(page => page.title), [
+  assert.deepEqual(getNavigationGroups(catalog).find(group => group.id === 'data').pages.map(page => page.title), [
     'Plot', 'Interactions', 'Dragging', 'Compatibility',
   ])
-  const tree = getNavigationTree(getNavigationGroups(catalog).find(group => group.id === 'packages').pages)
+  const tree = getNavigationTree(getNavigationGroups(catalog).find(group => group.id === 'data').pages)
   assert.equal(tree.length, 1)
   assert.equal(tree[0].title, 'Plot')
   assert.deepEqual(tree[0].children.map(page => page.title), ['Interactions', 'Compatibility'])
@@ -127,7 +129,7 @@ test('nested package pages derive public routes, export paths, and parent-first 
 
 test('Plot series share a navigation parent and have independent Markdown exports', async () => {
   const catalog = await readPageCatalog()
-  const pages = getNavigationGroups(catalog).find(group => group.id === 'packages').pages
+  const pages = getNavigationGroups(catalog).find(group => group.id === 'data').pages
   const plot = getNavigationTree(pages).find(page => page.path === '/plot/')
   assert.deepEqual(plot.children.map(page => page.id), ['scatter', 'line', 'bar', 'area', 'rect', 'rule', 'custom'])
   for (const page of plot.children) {

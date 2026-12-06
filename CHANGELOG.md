@@ -8,7 +8,16 @@ changes are not listed.
 ### Added
 
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
+
+### Fixed
+
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ### Breaking
 
