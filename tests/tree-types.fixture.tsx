@@ -38,3 +38,5 @@ void <Tree items={files} renderLabel={file => file.missing} />
 void <Tree items={[{ name: 'src', children: 'index.ts' }]} renderLabel={file => file.name} />
 // @ts-expect-error Actions go either after the label or at the end of the row.
 void <Tree items={[{ label: 'src' }]} actionsPlacement="center" />
+// @ts-expect-error Search controls are rendered beside the tree.
+void <Tree items={[{ label: 'src' }]} toolbar={<div />} />

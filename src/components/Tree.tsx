@@ -154,8 +154,6 @@ interface TreeCommonProps extends Omit<BaseProps, "children"> {
    *  scrolled into view after rendering, without moving focus or the keyboard's
    *  cursor. The first render doesn't scroll; only a change does. */
   current?: string
-  /** Content shown before the tree, outside it, such as a search field. */
-  toolbar?: React.ReactNode
   /** Accessible name. Give every tree one. */
   "aria-label"?: string
 }
@@ -295,7 +293,6 @@ export const Tree: {
   deferItemMenu,
   focusRequest,
   current,
-  toolbar,
   className,
   style,
   ...rest
@@ -450,7 +447,7 @@ export const Tree: {
     )
   }
 
-  const tree = (
+  return (
     <a-tree
       role="tree"
       actions-placement={actionsPlacement}
@@ -467,7 +464,4 @@ export const Tree: {
       {nodes.map((node, i) => renderItem(node, 0, String(i)))}
     </a-tree>
   )
-  // The toolbar sits before the tree, outside role="tree"; a following
-  // `<Menu context>` still has the tree as its trigger.
-  return toolbar == null ? tree : <>{<a-tree-toolbar>{toolbar}</a-tree-toolbar>}{tree}</>
 }

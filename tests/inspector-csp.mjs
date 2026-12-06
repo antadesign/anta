@@ -958,7 +958,7 @@ for (const engine of engines) {
 
   // Search: the field, its count, and the keys that step through matches.
   const searchField = page => page.getByRole('searchbox', { name: /^Search/ })
-  const countText = page => page.locator('a-tree-toolbar [aria-live]').textContent()
+  const countText = page => page.locator('a-inspector > a-input [aria-live]').textContent()
   const currentId = page => page.evaluate(() => document.querySelector('a-tree-item[data-current]')?.getAttribute('item-id') ?? null)
   const marks = (page, id) => page.locator(`a-tree-item[item-id="${id}"] > a-tree-row mark`).allTextContents()
 
@@ -966,11 +966,9 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     const value = { countries: ['Peru'], nested: { countries: ['France'], note: 'two countries' } }
     await renderInspector(page, { data: value, searchable: true })
-    // The field sits before the tree, outside role="tree".
-    assert.ok(await page.evaluate(() => {
-      const toolbar = document.querySelector('a-tree-toolbar')
-      return !!toolbar && !toolbar.closest('[role="tree"]') && toolbar.nextElementSibling?.localName === 'a-tree'
-    }))
+    // The field precedes the tree and the context menu follows it.
+    assert.equal(await page.locator('a-inspector > a-input').evaluate(field => field.nextElementSibling?.localName), 'a-tree')
+    assert.equal(await page.locator('a-inspector > a-tree').evaluate(tree => tree.nextElementSibling?.localName), 'a-menu')
     await searchField(page).fill('Countries')
     await until(page, async () => await countText(page) === '3 matches', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), null, 'nothing is current before the first step')
@@ -995,7 +993,7 @@ for (const engine of engines) {
     await searchField(page).press('Shift+Enter')
     await until(page, async () => await countText(page) === '3 of 3', 'Shift+Enter does not wrap to the last match')
     assert.equal(await currentId(page), 'r/.nested/.note')
-    assert.ok(await page.evaluate(() => !!document.activeElement?.closest('a-tree-toolbar')), 'focus left the field')
+    assert.ok(await searchField(page).evaluate(input => input.matches(':focus')), 'focus left the field')
 
     await searchField(page).press('Escape')
     await until(page, async () => await searchField(page).inputValue() === '', 'Escape did not clear the field')

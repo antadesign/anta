@@ -2,8 +2,9 @@ import { isComposingKey } from "../anta_helpers"
 import { Button } from "./Button"
 import { Input } from "./Input"
 
-/** Props for the search field above a tree. It knows nothing about what it
- *  searches: pair it with `treeSearch`, or the Inspector's `searchable`. */
+/** Props for a search field that displays a query, match count, and navigation.
+ *  Render it beside a Tree and pass the count and current match index.
+ *  Inspector renders this field when `searchable` is set. */
 export interface TreeSearchBarProps {
   /** The text typed. */
   query: string

@@ -250,25 +250,25 @@ export function FileSearchDemo({ byExtension = false }: { byExtension?: boolean 
   }
 
   return (
-    <Tree
-      aria-label={byExtension ? 'Repository, by extension' : 'Repository'}
-      items={toItems(repository, name => treeHighlight(name, matcher))}
-      indicator={folderIcons}
-      open={open}
-      onStateChange={(_event, { next }) => setOpen(next)}
-      current={current?.id}
-      toolbar={
-        <TreeSearchBar
-          query={query}
-          onQueryChange={next => { setQuery(next); setIndex(null) }}
-          count={matches.length}
-          index={index}
-          onStep={step}
-          aria-label={byExtension ? 'Search files by extension' : 'Search files'}
-          placeholder={byExtension ? 'Extension, such as ts or md' : 'File name'}
-        />
-      }
-    />
+    <Box display="grid" gap={8} style={{ width: '100%' }}>
+      <TreeSearchBar
+        query={query}
+        onQueryChange={next => { setQuery(next); setIndex(null) }}
+        count={matches.length}
+        index={index}
+        onStep={step}
+        aria-label={byExtension ? 'Search files by extension' : 'Search files'}
+        placeholder={byExtension ? 'Extension, such as ts or md' : 'File name'}
+      />
+      <Tree
+        aria-label={byExtension ? 'Repository, by extension' : 'Repository'}
+        items={toItems(repository, name => treeHighlight(name, matcher))}
+        indicator={folderIcons}
+        open={open}
+        onStateChange={(_event, { next }) => setOpen(next)}
+        current={current?.id}
+      />
+    </Box>
   )
 }
 

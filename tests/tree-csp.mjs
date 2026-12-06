@@ -147,14 +147,14 @@ const jsxApp = `
       onItemMenu: (event, detail) => { window.menuRequests.push(detail); setMenuItem(detail.id) },
       focusRequest: focus,
       current,
-      toolbar: props.toolbar ? React.createElement('input', { id: 'find', 'aria-label': 'Find' }) : undefined,
       ...(props.custom ? {
         indicator: 'chevron',
         indicatorPlacement: 'end',
         renderLabel: (item, s) => item.label + (s.open ? ' (open)' : '') + ' @' + s.depth,
       } : {}),
     })
-    return React.createElement(React.Fragment, null, tree,
+    const search = props.withSearchField ? React.createElement('input', { id: 'find', 'aria-label': 'Find' }) : null
+    return React.createElement(React.Fragment, null, search, tree,
       React.createElement(Menu, { context: true, 'data-menu-ready': ready }, React.createElement(MenuItem, { label: 'Rename ' + (menuItem ?? '…') })))
   }
   function RenderLabels({ defaultOpen = ['src/ledger'], fileId }) {
@@ -596,7 +596,9 @@ for (const engine of engines) {
     return page
   }
   const searchBox = page => page.getByRole('searchbox')
-  const searchCount = page => page.locator('a-tree-toolbar [aria-live]').textContent()
+  const searchCount = page => page.locator('a-input [aria-live]').textContent()
+  const waitForSearchCount = (page, text) =>
+    page.waitForFunction(text => document.querySelector('a-input [aria-live]')?.textContent === text, text)
   const currentItem = page => page.evaluate(() => document.querySelector('a-tree-item[data-current]')?.getAttribute('item-id') ?? null)
   const marksIn = (page, id) => page.locator(`a-tree-item[item-id="${id}"] > a-tree-row mark`).allTextContents()
   const isOpenItem = (page, id) => page.locator(`a-tree-item[item-id="${id}"]`).evaluate(item => item.matches(':state(open)'))
@@ -604,8 +606,9 @@ for (const engine of engines) {
   test.fast(`${name}: search on a plain Tree counts, steps, reveals nested matches, highlights, and clears`, async t => {
     const page = await searchPage(t)
     assert.equal(await isOpenItem(page, 'src/ledger'), false, 'the folder starts closed')
+    assert.equal(await page.locator('a-input').evaluate(field => field.nextElementSibling?.localName), 'a-tree')
     await searchBox(page).fill('Transfer')
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '2 matches')
+    await waitForSearchCount(page, '2 matches')
     assert.equal(await currentItem(page), null)
     // Enter reveals the first match, opening the folder above it, and marks its hit.
     await searchBox(page).press('Enter')
@@ -616,13 +619,13 @@ for (const engine of engines) {
     assert.deepEqual(await marksIn(page, 'src/ledger/transfer.test.ts'), ['transfer'])
     // Enter, Shift+Enter, and the buttons step and wrap.
     await searchBox(page).press('Enter')
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '2 of 2')
+    await waitForSearchCount(page, '2 of 2')
     await searchBox(page).press('Shift+Enter')
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '1 of 2')
+    await waitForSearchCount(page, '1 of 2')
     await page.getByRole('button', { name: 'Previous match' }).click()
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '2 of 2')
+    await waitForSearchCount(page, '2 of 2')
     await page.getByRole('button', { name: 'Next match' }).click()
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '1 of 2')
+    await waitForSearchCount(page, '1 of 2')
     // A match in another closed folder.
     await searchBox(page).fill('election')
     await searchBox(page).press('Enter')
@@ -630,7 +633,7 @@ for (const engine of engines) {
     assert.equal(await isOpenItem(page, 'src/raft'), true)
     // Escape clears the query, the count, the marks, and the current item.
     await searchBox(page).press('Escape')
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '')
+    await waitForSearchCount(page, '')
     assert.equal(await searchBox(page).inputValue(), '')
     assert.equal(await page.locator('a-tree mark').count(), 0)
     assert.equal(await currentItem(page), null)
@@ -639,7 +642,7 @@ for (const engine of engines) {
   test.fast(`${name}: a custom matcher finds files by extension and marks the whole name`, async t => {
     const page = await searchPage(t, { byExtension: true })
     await searchBox(page).fill('md')
-    await page.waitForFunction(() => document.querySelector('a-tree-toolbar [aria-live]').textContent === '2 matches')
+    await waitForSearchCount(page, '2 matches')
     await searchBox(page).press('Enter')
     await page.waitForFunction(() => document.querySelector('a-tree-item[data-current]')?.getAttribute('item-id') === 'src/raft/README.md')
     assert.deepEqual(await marksIn(page, 'src/raft/README.md'), ['README.md'])
@@ -1117,7 +1120,7 @@ for (const engine of engines) {
   })
 
   test.fast(`${name}: current marks an item and scrolls it into view without moving focus`, async t => {
-    const page = await pageFor(t, engine, { kind: 'jsx', props: { toolbar: true } })
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { withSearchField: true } })
     await page.setViewportSize({ width: 600, height: 120 })
     await page.locator('#find').focus()
     // Firefox scrolls a newly focused element into view on the next frame, which would undo a reveal in this one.
@@ -1131,9 +1134,9 @@ for (const engine of engines) {
     })
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'find', 'focus moved')
     assert.equal(await page.locator('a-tree-item[data-current]').count(), 1)
-    // The toolbar comes before the tree, outside role="tree".
+    // The search field is a sibling of the tree.
     assert.equal(await page.evaluate(() => document.querySelector('#find').closest('[role="tree"]')), null)
-    assert.equal(await page.evaluate(() => document.querySelector('a-tree-toolbar').nextElementSibling.localName), 'a-tree')
+    assert.equal(await page.locator('#find').evaluate(field => field.nextElementSibling?.localName), 'a-tree')
   })
 
   // ─── Actions ──────────────────────────────────────────────────────────────

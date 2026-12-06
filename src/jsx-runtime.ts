@@ -251,7 +251,6 @@ export interface AntaIntrinsicElements {
   'a-tree-value': BaseAttributes
   'a-tree-actions': BaseAttributes
   'a-tree-group': ATreeGroupAttributes
-  'a-tree-toolbar': BaseAttributes
   'a-inspector': AInspectorAttributes
   'a-inspector-key': BaseAttributes
   'a-inspector-value': BaseAttributes

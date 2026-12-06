@@ -406,24 +406,22 @@ export const Inspector = ({
       class={className}
       style={style}
     >
+      {searchable && (
+        <TreeSearchBar
+          query={query}
+          onQueryChange={next => { setQuery(next); setSearchIndex(null) }}
+          count={matches.length}
+          partial={!search.complete}
+          index={matchIndex}
+          onStep={step}
+          aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
+        />
+      )}
       <Tree
         items={items}
         actionsPlacement={actionsPlacement}
         open={openKeys}
         current={currentKey}
-        toolbar={searchable
-          ? (
-            <TreeSearchBar
-              query={query}
-              onQueryChange={next => { setQuery(next); setSearchIndex(null) }}
-              count={matches.length}
-              partial={!search.complete}
-              index={matchIndex}
-              onStep={step}
-              aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
-            />
-          )
-          : undefined}
         onStateChange={(event, { ids: [id], state: requested, scope }) => {
           if (id === undefined) return
           // Alt+click opens the whole subtree, reading it from the value, not

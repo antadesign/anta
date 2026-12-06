@@ -299,12 +299,10 @@ keep typing in a search field.
 To focus a visible item, pass its ID and a counter `n` to `focusRequest`. Change
 `n` to focus the same item again. Both props act on changes after the first render.
 
-Use `toolbar` to place controls such as a search field before the tree. Tree
-renders it in `a-tree-toolbar`, outside `role="tree"`.
-
 ## Search
 
-Use `TreeSearchBar` in the `toolbar` to enter a query and show its match count.
+Render `TreeSearchBar` before Tree to enter a query and show its match count.
+Use a `Box` to space the search field and tree.
 `treeSearch` returns matches in tree order, including collapsed branches.
 To reveal a match, add its `ancestors` to `open` and pass its `id` to `current`.
 Use `treeHighlight` to wrap matching label text in `<mark>`. Tree emphasizes
@@ -321,7 +319,7 @@ field or to search text in a label rendered as JSX.
 
 ```tsx
 import { useState } from 'react'
-import { Tree, TreeSearchBar, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta'
+import { Box, Tree, TreeSearchBar, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta'
 
 type FileEntry = { path: string; name: string; entries?: FileEntry[] }
 
@@ -346,23 +344,23 @@ function FileSearch({ files }: { files: FileEntry[] }) {
   }
 
   return (
-    <Tree
-      aria-label="Repository"
-      items={toItems(files, name => treeHighlight(name, query))}
-      open={open}
-      onStateChange={(_event, { next }) => setOpen(next)}
-      current={index === null ? undefined : matches[index]?.id}
-      toolbar={
-        <TreeSearchBar
-          query={query}
-          onQueryChange={next => { setQuery(next); setIndex(null) }}
-          count={matches.length}
-          index={index}
-          onStep={step}
-          aria-label="Search files"
-        />
-      }
-    />
+    <Box display="grid" gap={8}>
+      <TreeSearchBar
+        query={query}
+        onQueryChange={next => { setQuery(next); setIndex(null) }}
+        count={matches.length}
+        index={index}
+        onStep={step}
+        aria-label="Search files"
+      />
+      <Tree
+        aria-label="Repository"
+        items={toItems(files, name => treeHighlight(name, query))}
+        open={open}
+        onStateChange={(_event, { next }) => setOpen(next)}
+        current={index === null ? undefined : matches[index]?.id}
+      />
+    </Box>
   )
 }
 ```
@@ -434,7 +432,6 @@ available for navigation and block activation and expansion.
 | `style?` | CSSProperties | — | Inline CSS styles on the root element. |
 | `tabIndex?` | number | — | Tab order. Set to `-1` to skip the element when tabbing. |
 | `title?` | string | — | HTML `title` attribute, shown as a browser tooltip on hover. |
-| `toolbar?` | ReactNode | — | Content shown before the tree, outside it, such as a search field. |
 
 ## Item props
 
@@ -567,7 +564,7 @@ background. Target `[data-current]` for the current item, `:state(open)` and
 `:state(closed)` for branches, or `:state(active)` for the active item.
 
 Style `a-tree-item`, `a-tree-row`, `a-tree-value`, `a-tree-indicator`,
-`a-tree-actions`, `a-tree-group`, and `a-tree-toolbar` with plain CSS.
+`a-tree-actions`, and `a-tree-group` with plain CSS.
 Unlayered CSS takes precedence over Anta's default styles.
 
 For a compact sidebar tree, reduce the font size, indent, and vertical padding.

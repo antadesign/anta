@@ -34,10 +34,10 @@ changes are not listed.
   [keyboard](/tree/#keyboard-accessibility) as one Tab stop. Each `onStateChange` request names the items it changes in
   `ids` and their requested `state`, which `applyOpenRequest` applies to your latest open list, so requests that arrive
   before a render, as from a worker, all hold. Inspector's `onStateChange` works the same way.
-  [`current`](/tree/#mark-the-current-item) marks an item and scrolls it into view without moving focus, and `toolbar`
-  places content, such as a search field, before the tree. [Search](/tree/#search) attaches to any Tree with
-  `TreeSearchBar`, `treeSearch`, and `treeHighlight`; `TreeSearchBar`'s `partial` shows a count as `120+ matches` when a
-  search stopped early. Inspector is built on Tree, and its search uses the same search field. In a [hand-built
+  [`current`](/tree/#mark-the-current-item) marks an item and scrolls it into view without moving focus.
+  To add [search](/tree/#search), render `TreeSearchBar` beside Tree and use `treeSearch` and `treeHighlight`.
+  When a search stops early, `TreeSearchBar`'s `partial` shows a count such as `120+ matches`.
+  Inspector uses the same search field. In a [hand-built
   tree](/tree/#web-component), `data-opens-menu` marks an action that opens the context menu; behavior never reads ARIA
   attributes, and `a-tree` sends `itemstatechange` and `itemactivate` for every item, so one listener on the tree
   answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
