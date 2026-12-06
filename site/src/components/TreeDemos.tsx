@@ -23,34 +23,50 @@ const project: Entry[] = [
 ]
 
 const folderIcons = { closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }
+const file = (label: string): TreeItem => ({ label, indicator: <Icon shape="file" /> })
 
 const folderItems: TreeItem[] = [
   {
     label: 'src',
     children: [
-      { label: 'index.ts' },
+      file('index.ts'),
       {
         label: 'ledger',
-        children: [{ label: 'transfer.ts' }],
+        children: [file('transfer.ts')],
       },
     ],
   },
-  { label: 'README.md' },
+  file('README.md'),
 ]
 
 export function FolderDemo() {
-  return <Tree aria-label="Project files" items={folderItems} defaultOpen={['src/ledger']} />
+  return <Tree aria-label="Project files" items={folderItems} defaultOpen={['src']} indicator={folderIcons} />
 }
 
-type ProjectFile = { name: string; children?: ProjectFile[] }
+const buildChecks: TreeItem[] = [
+  {
+    label: 'Tests',
+    children: [
+      { label: 'Unit tests' },
+      { label: 'Integration', children: [{ label: 'API requests' }] },
+    ],
+  },
+  { label: 'Lint' },
+]
 
-const files: ProjectFile[] = [
-  { name: 'src', children: [{ name: 'index.ts' }] },
-  { name: 'README.md' },
+export function NestedItemsDemo() {
+  return <Tree aria-label="Build checks" items={buildChecks} defaultOpen={['Tests/Integration']} />
+}
+
+type Step = { name: string; children?: Step[] }
+
+const steps: Step[] = [
+  { name: 'Build', children: [{ name: 'Compile TypeScript' }] },
+  { name: 'Publish' },
 ]
 
 export function RenderLabelDemo() {
-  return <Tree aria-label="Project files" items={files} renderLabel={file => file.name} />
+  return <Tree aria-label="Release steps" items={steps} renderLabel={step => step.name} />
 }
 
 const checks: TreeItem[] = [
@@ -63,13 +79,13 @@ const checks: TreeItem[] = [
   ] },
 ]
 
-/** The same items with each built-in mark, and one at the end of its row. */
+/** Built-in indicators before and after the label. */
 export function IndicatorDemo() {
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
       <Tree aria-label="Chevron" items={checks} defaultOpen={['safety']} />
       <Tree aria-label="Triangle" items={checks} defaultOpen={['safety']} indicator="triangle" />
-      <Tree aria-label="Plus at the end" items={checks} defaultOpen={['safety']} indicator="plus" indicatorPlacement="end" />
+      <Tree aria-label="Plus after the label" items={checks} defaultOpen={['safety']} indicator="plus" indicatorPlacement="end" />
     </Box>
   )
 }
