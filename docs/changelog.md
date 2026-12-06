@@ -8,6 +8,7 @@ changes are not listed.
 ### Added
 
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
 ### Changed

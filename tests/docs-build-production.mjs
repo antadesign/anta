@@ -954,7 +954,7 @@ for (const engine of engines) {
     const bounds=()=>panel.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}})
     const before=await bounds()
     await island.getByRole('button',{name:'Maximize panel',exact:true}).click()
-    await page.waitForFunction(el=>el.matches(':state(maximized)'),await panel.elementHandle())
+    await page.waitForFunction(el=>el.matches(':state(maximized)') && !el.shadowRoot.querySelector('slot').getAnimations().length,await panel.elementHandle())
     const size=page.viewportSize()
     assert.deepEqual(await panel.evaluate(el=>{
       const surface=el.shadowRoot.querySelector('slot'),r=surface.getBoundingClientRect()
@@ -963,7 +963,7 @@ for (const engine of engines) {
     // A native request exercises the hydrated statechange listener, rather than
     // the demo button's separate click callback.
     await panel.evaluate(el=>el.requestRestore())
-    await page.waitForFunction(el=>!el.matches(':state(maximized)'),await panel.elementHandle())
+    await page.waitForFunction(el=>!el.shadowRoot.querySelector('slot').matches(':popover-open'),await panel.elementHandle())
     assert.deepEqual(await bounds(),before)
     assert.equal(await input.inputValue(),'Retained production draft')
     assert.equal(await panel.evaluate(el=>el.shadowRoot.querySelectorAll('style,link').length),0)

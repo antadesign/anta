@@ -53,7 +53,7 @@ after(async () => {
 })
 
 async function pageFor(t) {
-  const context = await browser.newContext({ viewport: { width: 800, height: 600 } })
+  const context = await browser.newContext({ viewport: { width: 800, height: 600 }, reducedMotion: 'reduce' })
   t.after(() => context.close())
   const page = await context.newPage()
   await page.goto(origin)

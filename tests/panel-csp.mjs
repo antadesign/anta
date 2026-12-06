@@ -102,7 +102,7 @@ before(async () => {
 })
 after(async()=>{await Promise.all([...browsers.values()].map(b=>b.close()));if(server)await new Promise(r=>server.close(r))})
 async function pageFor(t,engine,mode,query='') {
-  const page=await browsers.get(engine).newPage({viewport:{width:800,height:600}});page.setDefaultTimeout(8000)
+  const page=await browsers.get(engine).newPage({viewport:{width:800,height:600},reducedMotion:'reduce'});page.setDefaultTimeout(8000)
   const errors=[];page.on('pageerror',e=>errors.push(e.message))
   const response=await page.goto(`${origin}/?mode=${mode}${query}`)
   assert.equal(response.headers()['content-security-policy'],policy)
@@ -133,6 +133,65 @@ test.fast('Panel SSR contains authored content and state without fixed style att
 })
 for(const engine of engines)for(const mode of ['granular','bundle']) {
   const name=`${engine.name()} ${mode}`
+  test.fast(`${name}: Panel moves between its bounds and the viewport and reverses an interrupted restore`, async t => {
+    const page = await pageFor(t, engine, mode)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await mount(page)
+    await register(page, mode)
+    const motion = await page.locator('#panel').evaluate(async panel => {
+      const surface = panel.shadowRoot.querySelector('[part="content"]')
+      const rect = node => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      }
+      const seek = time => {
+        rect(surface)
+        for (const transition of surface.getAnimations()) {
+          transition.pause()
+          transition.currentTime = time
+        }
+        return rect(surface)
+      }
+      const finish = () => {
+        for (const transition of surface.getAnimations()) transition.finish()
+      }
+      const normal = rect(panel)
+      panel.requestMaximize()
+      const start = seek(0)
+      const opening = seek(90)
+      finish()
+      const maximized = rect(surface)
+
+      panel.requestRestore()
+      const closing = seek(90)
+      const restoring = panel.matches(':state(restoring)') && surface.matches(':popover-open')
+      panel.requestMaximize()
+      const reversal = seek(0)
+      finish()
+      await Promise.resolve()
+      const reopened = panel.matches(':state(maximized)') && surface.matches(':popover-open')
+
+      panel.requestRestore()
+      seek(90)
+      finish()
+      return { normal, start, opening, maximized, closing, restoring, reversal, reopened }
+    })
+    const sameRect = (left, right) => left.every((value, index) => Math.abs(value - right[index]) < 1)
+    assert.ok(sameRect(motion.start, motion.normal), JSON.stringify(motion))
+    assert.ok(sameRect(motion.maximized, [0, 0, 800, 600]), JSON.stringify(motion))
+    for (const frame of [motion.opening, motion.closing]) {
+      assert.ok(frame[2] > motion.normal[2] && frame[2] < motion.maximized[2], JSON.stringify(motion))
+    }
+    assert.ok(motion.restoring)
+    assert.ok(sameRect(motion.reversal, motion.closing), JSON.stringify(motion))
+    assert.ok(motion.reopened)
+    await page.waitForFunction(() => !document.querySelector('#panel').shadowRoot.querySelector('slot').matches(':popover-open'))
+    assert.equal((await metrics(page))[1].display, 'contents')
+    assert.ok(sameRect(await page.locator('#panel').evaluate(el => {
+      const { x, y, width, height } = el.getBoundingClientRect()
+      return [x, y, width, height]
+    }), motion.normal))
+  })
   test.fast(`${name}: external defaults preserve top layer, layout, owned dimensions and focus`,async t=>{
     const page=await pageFor(t,engine,mode);await mount(page);await register(page,mode)
     const before=await metrics(page)
@@ -354,7 +413,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']) {
     for(const layout of ['normal','bounded','flex','grid','rtl','scrollbars']) {
       const values=[],screenshots=[]
       for(const original of [true,false]) {
-        const page=await browsers.get(engine).newPage({viewport:{width:800,height:600}})
+        const page=await browsers.get(engine).newPage({viewport:{width:800,height:600},reducedMotion:'reduce'})
         try {
           await page.goto(`${origin}/?mode=${mode}${original?'&original':''}${engine===webkit?'&capture':''}`)
           await mount(page);await register(page,original?'original':mode)
