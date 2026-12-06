@@ -10,6 +10,11 @@ Pass an array to `items`. Give every item an `id` that is unique across the tree
 and a `label` for its row. Put files and subfolders in a folder's `children`
 array. A file needs only an `id` and a `label`.
 
+Use a stable key from your data as the `id`. For files, join the folder path
+and file name with `/` to build a project-relative path such as `src/index.ts`.
+The path distinguishes files with the same name. Stable IDs keep branches open
+when you reorder the items.
+
 Use `defaultOpen` to open `src` on first render. Expand `ledger` to see its file.
 
 ```tsx
