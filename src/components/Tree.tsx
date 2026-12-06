@@ -97,8 +97,8 @@ export interface TreeItemState {
   depth: number
 }
 
-/** @inline */
-interface TreeCommonProps extends Omit<BaseProps, "children"> {
+/** Props shared by both Tree label modes. */
+export interface TreeCommonProps extends Omit<BaseProps, "children"> {
   /** Controlled open items, by id. When set, you own open and close: the tree
    *  shows exactly this, and a click or key only requests a change through
    *  `onStateChange`. `[]` is controlled with nothing open. Leave it undefined

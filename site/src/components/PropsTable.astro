@@ -229,6 +229,7 @@ const props = all
 const inherited = all
   .filter((p) => p.fromBase && !/^on[A-Z]/.test(p.name))
   .sort((a, b) => a.name.localeCompare(b.name))
+const forwardsDomEvents = all.some((p) => p.fromBase && /^on[A-Z]/.test(p.name))
 ---
 
 {props.length > 0 && (
@@ -382,10 +383,10 @@ const inherited = all
       </table>
     </div>
     <p class="inherited-note">
-      Plus every standard DOM event handler (<code>onClick</code>,
-      <code>onFocus</code>, <code>onKeyDown</code>, …) and any
-      <code>data-*</code> or <code>aria-*</code> attribute — forwarded as-is to
-      the underlying <code>&lt;a-*&gt;</code> element.
+      The component forwards <code>data-*</code> and <code>aria-*</code> attributes
+      {forwardsDomEvents && <>, along with DOM event handlers such as <code>onClick</code>,
+        <code>onFocus</code>, and <code>onKeyDown</code>,</>}
+      {' '}to its root element.
     </p>
   </details>
 )}

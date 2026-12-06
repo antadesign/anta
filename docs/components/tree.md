@@ -410,17 +410,18 @@ available for navigation and block activation and expansion.
 
 ## Component props
 
+Tree forwards `id`, `className`, `style`, `title`, `slot`, and `tabIndex` to its
+root element.
+
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | readonly TreeItem[] \| readonly TreeRenderData[] | — | Nested data. Supply a `label` for each item or pass `renderLabel`. |
 | `actionsPlacement?` | 'start' \| 'end' | 'start' | Place row actions after the label or at the end of the row. |
 | `aria-label?` | string | — | Accessible name. Give every tree one. |
-| `className?` | string | — | Adds CSS classes to the root element and preserves its existing classes. |
 | `current?` | string | — | The current item, such as a search match: it's marked `data-current` and scrolled into view after rendering, without moving focus or the keyboard's cursor. The first render doesn't scroll; only a change does. |
 | `defaultOpen?` | string[] | — | IDs of items to reveal on first render. Tree opens their ancestors and any listed items that can open. |
 | `deferItemMenu?` | boolean | — | The context menu waits for its content, for a menu whose items depend on the item, such as Inspector's. A right-click, Shift+F10, the Menu key or an `opensMenu` action closes the open menu and fires `onItemMenu` with a `request`; the menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the same update as that item's menu items. Only the latest request opens; Escape, a press outside the tree and its menu, or removing the item cancels it. Leave it off for a menu whose items don't change, which opens at once. |
 | `focusRequest?` | — | — | Moves focus to an item and scrolls it into view. A new `n` repeats the request, so the same item can be focused again. The first render never focuses; only a change does. The item must be shown: every ancestor open. |
-| `id?` | string | — | HTML `id` attribute. |
 | `indicator?` | TreeIndicator | 'chevron' | The open/closed mark for every item that can open. |
 | `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the mark before the label or after it. |
 | `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does, or set `deferItemMenu`. With `deferItemMenu`, `detail.request` names the request your menu acknowledges. |
@@ -428,10 +429,6 @@ available for navigation and block activation and expansion.
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
 | `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
 | `renderLabel?` | (item, state) => ReactNode | — | Renders each row's label from the item and its state. |
-| `slot?` | string | — | Named slot in a parent web component, such as `slot="header"` in a `<Dialog>`. |
-| `style?` | CSSProperties | — | Inline CSS styles on the root element. |
-| `tabIndex?` | number | — | Tab order. Set to `-1` to skip the element when tabbing. |
-| `title?` | string | — | HTML `title` attribute, shown as a browser tooltip on hover. |
 
 ## Item props
 
