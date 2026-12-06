@@ -78,7 +78,7 @@ export function treeSearch(items: readonly TreeItem[], query: TreeSearchQuery,
   if (!test) return []
   const getText = options.getText ?? ((item: TreeItem) => typeof item.label === 'string' ? item.label : undefined)
   const matches: TreeSearchMatch[] = []
-  const visit = (list: TreeNode[], ancestors: string[]) => {
+  const visit = (list: TreeNode<TreeItemWithId>[], ancestors: string[]) => {
     for (const { item, children } of list) {
       const text = getText(item)
       if (text !== undefined && test(text)) matches.push({ id: item.id, ancestors })

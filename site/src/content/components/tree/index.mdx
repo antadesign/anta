@@ -10,7 +10,7 @@ import Playground from '../../../components/PlaygroundEmbed.astro'
 import Preview from '../../../components/Preview.astro'
 import PropsTable from '../../../components/PropsTable.astro'
 import treeDemo from './tree.demo.ts'
-import { ActionsAlignDemo, ActionsDemo, ControlledDemo, FileSearchDemo, FolderDemo, IndicatorDemo, StylingDemo } from '../../../components/TreeDemos'
+import { ActionsAlignDemo, ActionsDemo, ControlledDemo, FileSearchDemo, FolderDemo, IndicatorDemo, RenderLabelDemo, StylingDemo } from '../../../components/TreeDemos'
 
 # Tree
 
@@ -28,9 +28,6 @@ JavaScript objects and parsed JSON in a tree.
 
 Pass an array to `items` with a `label` for each row. Put files and subfolders
 in a folder's `children` array. A file needs only a `label`.
-
-Tree generates `src` as the folder's ID. Pass it to `defaultOpen` to open that
-folder on first render.
 
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
@@ -54,7 +51,7 @@ const items: TreeItem[] = [
 ]
 
 export function ProjectFiles() {
-  return <Tree aria-label="Project files" items={items} defaultOpen={['src']} />
+  return <Tree aria-label="Project files" items={items} defaultOpen={['src', 'src/ledger']} />
 }
 ```
 
@@ -64,25 +61,54 @@ with a pointer, Enter, or Space calls that handler.
 ### Generate item IDs
 
 When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
-In the example, `index.ts` becomes `src/index.ts`, and `transfer.ts` becomes
-`src/ledger/transfer.ts`. Use these IDs in `open`, `defaultOpen`, `current`,
-and `focusRequest`. Events and `treeSearch` return the same IDs.
+Use `defaultOpen={['src', 'src/ledger']}` to open `ledger` and its parent on
+first render. Include each ancestor to show a nested branch. Use the same IDs
+in `open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
+
+If two sibling folders are named `ledger`, the first gets `src/ledger` and the
+second gets `src/ledger~2`, as long as those IDs are available.
 
 A supplied `id` takes precedence and must be unique across the tree. Use one
 when a label or location can change and other code needs to keep referring to
 the same item.
 
 Tree escapes `/`, `%`, and `~` inside labels. An empty or non-string label uses
-its position among siblings, such as `~1` for the first item. If a generated
-path is already taken, Tree adds a suffix such as `~2`.
+its position among siblings, such as `~1` for the first item.
+
+### Render labels from your data
+
+If your items already have `children` arrays, pass them to `items` and use
+`renderLabel` to choose what each row displays. The callback receives the
+item's fields, its resolved `id`, and the row's `open` state and `depth`.
+
+<Preview direction="column" align="stretch">
+  <RenderLabelDemo client:load />
+</Preview>
+
+```tsx folded
+import { Tree } from '@antadesign/anta/bundle'
+
+type ProjectFile = { name: string; children?: ProjectFile[] }
+
+const files: ProjectFile[] = [
+  { name: 'src', children: [{ name: 'index.ts' }] },
+  { name: 'README.md' },
+]
+
+export function ProjectFiles() {
+  return <Tree aria-label="Project files" items={files} renderLabel={file => file.name} />
+}
+```
+
+Items without `id` or a string `label` get positional IDs, such as `~1` for
+`src` in this example. Supply an `id` when you need to refer to a branch by name.
 
 ## Choose the mark
 
 `indicator` accepts `chevron`, the default, `triangle`, or `plus`.
 `indicatorPlacement="end"` moves the mark after the label. Leaves keep the
-mark's space at the start, so labels line up. `renderIndicator` and
-`renderLabel` replace the mark or the label of every row, with the item and
-whether it's open.
+mark's space at the start, so labels line up. Use `renderIndicator` to render
+each row's mark from its item and open state.
 
 Pass `closed` and `open` nodes to `indicator` to use different icons for each
 state. An item's `indicator` takes precedence over the tree's, so a leaf can

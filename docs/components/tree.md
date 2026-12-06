@@ -9,9 +9,6 @@ JavaScript objects and parsed JSON in a tree.
 Pass an array to `items` with a `label` for each row. Put files and subfolders
 in a folder's `children` array. A file needs only a `label`.
 
-Tree generates `src` as the folder's ID. Pass it to `defaultOpen` to open that
-folder on first render.
-
 ```tsx
 import { Tree, type TreeItem } from '@antadesign/anta/bundle'
 
@@ -30,7 +27,7 @@ const items: TreeItem[] = [
 ]
 
 export function ProjectFiles() {
-  return <Tree aria-label="Project files" items={items} defaultOpen={['src']} />
+  return <Tree aria-label="Project files" items={items} defaultOpen={['src', 'src/ledger']} />
 }
 ```
 
@@ -40,25 +37,50 @@ with a pointer, Enter, or Space calls that handler.
 ### Generate item IDs
 
 When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
-In the example, `index.ts` becomes `src/index.ts`, and `transfer.ts` becomes
-`src/ledger/transfer.ts`. Use these IDs in `open`, `defaultOpen`, `current`,
-and `focusRequest`. Events and `treeSearch` return the same IDs.
+Use `defaultOpen={['src', 'src/ledger']}` to open `ledger` and its parent on
+first render. Include each ancestor to show a nested branch. Use the same IDs
+in `open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
+
+If two sibling folders are named `ledger`, the first gets `src/ledger` and the
+second gets `src/ledger~2`, as long as those IDs are available.
 
 A supplied `id` takes precedence and must be unique across the tree. Use one
 when a label or location can change and other code needs to keep referring to
 the same item.
 
 Tree escapes `/`, `%`, and `~` inside labels. An empty or non-string label uses
-its position among siblings, such as `~1` for the first item. If a generated
-path is already taken, Tree adds a suffix such as `~2`.
+its position among siblings, such as `~1` for the first item.
+
+### Render labels from your data
+
+If your items already have `children` arrays, pass them to `items` and use
+`renderLabel` to choose what each row displays. The callback receives the
+item's fields, its resolved `id`, and the row's `open` state and `depth`.
+
+```tsx
+import { Tree } from '@antadesign/anta/bundle'
+
+type ProjectFile = { name: string; children?: ProjectFile[] }
+
+const files: ProjectFile[] = [
+  { name: 'src', children: [{ name: 'index.ts' }] },
+  { name: 'README.md' },
+]
+
+export function ProjectFiles() {
+  return <Tree aria-label="Project files" items={files} renderLabel={file => file.name} />
+}
+```
+
+Items without `id` or a string `label` get positional IDs, such as `~1` for
+`src` in this example. Supply an `id` when you need to refer to a branch by name.
 
 ## Choose the mark
 
 `indicator` accepts `chevron`, the default, `triangle`, or `plus`.
 `indicatorPlacement="end"` moves the mark after the label. Leaves keep the
-mark's space at the start, so labels line up. `renderIndicator` and
-`renderLabel` replace the mark or the label of every row, with the item and
-whether it's open.
+mark's space at the start, so labels line up. Use `renderIndicator` to render
+each row's mark from its item and open state.
 
 Pass `closed` and `open` nodes to `indicator` to use different icons for each
 state. An item's `indicator` takes precedence over the tree's, so a leaf can
@@ -338,19 +360,25 @@ still find it.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `items` | TreeItem[] | — | The items, as data: the tree's single source. |
+| `items` | readonly TreeItem[] \| readonly TreeRenderData[] | — | Nested data. Supply a `label` for each item or pass `renderLabel`. |
 | `aria-label?` | string | — | Accessible name. Give every tree one. |
+| `className?` | string | — | Adds CSS classes to the root element and preserves its existing classes. |
 | `current?` | string | — | The current item, such as a search match: it's marked `data-current` and scrolled into view after rendering, without moving focus or the keyboard's cursor. The first render doesn't scroll; only a change does. |
-| `defaultOpen?` | string[] | — | Items open on first render, uncontrolled. After that the Tree owns open and close itself. |
+| `defaultOpen?` | string[] | — | IDs of items open on first render. Include each ancestor to show a nested branch. After that the Tree owns open and close itself. |
 | `deferItemMenu?` | boolean | — | The context menu waits for its content, for a menu whose items depend on the item, such as Inspector's. A right-click, Shift+F10, the Menu key or an `opensMenu` action closes the open menu and fires `onItemMenu` with a `request`; the menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the same update as that item's menu items. Only the latest request opens; Escape, a press outside the tree and its menu, or removing the item cancels it. Leave it off for a menu whose items don't change, which opens at once. |
 | `focusRequest?` | — | — | Moves focus to an item and scrolls it into view. A new `n` repeats the request, so the same item can be focused again. The first render never focuses; only a change does. The item must be shown: every ancestor open. |
+| `id?` | string | — | HTML `id` attribute. |
 | `indicator?` | TreeIndicator | 'chevron' | The open/closed mark for every item that can open. |
 | `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the mark before the label or after it. |
 | `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does, or set `deferItemMenu`. With `deferItemMenu`, `detail.request` names the request your menu acknowledges. |
 | `onStateChange?` | (event, detail) => void | — | Fired before items open or close. `detail.ids` are the items the request changes, the requested item first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open ids and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, which open or close the item and everything under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree request to the `items` it has; a controlled caller with children it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, as when the tree renders from a worker, and both carry the same `prev`, so setting `open` to `next` would drop the first. |
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
 | `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
-| `renderLabel?` | (item, state) => ReactNode | — | Replaces each row's label. The actions keep their own container, so this never renders them. |
+| `renderLabel?` | (item, state) => ReactNode | — | Renders each row's label from the item and its state. |
+| `slot?` | string | — | Named slot in a parent web component, such as `slot="header"` in a `<Dialog>`. |
+| `style?` | CSSProperties | — | Inline CSS styles on the root element. |
+| `tabIndex?` | number | — | Tab order. Set to `-1` to skip the element when tabbing. |
+| `title?` | string | — | HTML `title` attribute, shown as a browser tooltip on hover. |
 | `toolbar?` | ReactNode | — | Content shown before the tree, outside it, such as a search field. |
 
 ## Item props
@@ -359,7 +387,7 @@ still find it.
 |------|------|---------|-------------|
 | `label` | ReactNode | — | The row's content. A string gets the default styling; a node is rendered as given. The Tree's `renderLabel` overrides both. |
 | `actions?` | TreeAction[] | — | Buttons at the end of the row, in their own container. They show on hover and on the focused row. Right from the row reaches the first one; they're never Tab stops. |
-| `children?` | TreeItem[] | — | Child items. Defined means the item can open, even when empty: pass `[]` for children that aren't loaded yet, as for a closed item whose children you only compute once it opens. Leave it out for a leaf. |
+| `children?` | TreeItem[] | — | Child items. Use `[]` for a branch whose children haven't loaded. |
 | `className?` | string | — | CSS class on the option's rendered row. |
 | `disabled?` | boolean | — | Can't open or be selected; still focusable, as a disabled tab is. |
 | `id?` | string | — | The item's identity, unique in the tree. Omit it to generate an ID from the parent's ID and this item's label, such as `src/index.ts`. Use IDs with `open`, `defaultOpen`, and `onStateChange`. |

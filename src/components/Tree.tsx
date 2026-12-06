@@ -12,19 +12,29 @@ import { resolveTreeItems, type TreeNode } from "../tree-items"
 import { Button } from "./Button"
 import { Tooltip } from "./Tooltip"
 
-/** One item in a `<Tree>`, as plain data. Tree renders every row from these. */
-export interface TreeItem extends OptionPresentationProps {
+/** One item in a `<Tree>` that supplies its own label. */
+export interface TreeItem extends TreeData {
+  /** The row's content. A string gets the default styling; a node is rendered
+   *  as given. The Tree's `renderLabel` overrides both. */
+  label: React.ReactNode
+  /** Child items. Use `[]` for a branch whose children haven't loaded. */
+  children?: TreeItem[]
+}
+
+/** Common fields for Tree items, including items labeled by `renderLabel`. */
+export interface TreeData extends TreeItemFields {
+  /** Child items. Use `[]` for a branch whose children haven't loaded. */
+  children?: readonly TreeData[]
+}
+
+interface TreeItemFields extends OptionPresentationProps {
   /** The item's identity, unique in the tree. Omit it to generate an ID from
    *  the parent's ID and this item's label, such as `src/index.ts`. Use IDs
    *  with `open`, `defaultOpen`, and `onStateChange`. */
   id?: string
   /** The row's content. A string gets the default styling; a node is rendered
    *  as given. The Tree's `renderLabel` overrides both. */
-  label: React.ReactNode
-  /** Child items. Defined means the item can open, even when empty: pass `[]`
-   *  for children that aren't loaded yet, as for a closed item whose children
-   *  you only compute once it opens. Leave it out for a leaf. */
-  children?: TreeItem[]
+  label?: React.ReactNode
   /** This item's mark, overriding the Tree's `indicator`. On a leaf, only a
    *  node renders (a file icon, say); a leaf without one keeps the mark's
    *  space, so labels line up. */
@@ -42,6 +52,12 @@ export interface TreeItem extends OptionPresentationProps {
 
 /** A Tree item with its supplied or generated ID. */
 export type TreeItemWithId = TreeItem & { id: string }
+
+// Infer data attributes from the item so named interfaces need no index signature.
+type TreeRenderData<Item extends object> = Item & Omit<TreeItemFields, `data-${string}`> & {
+  children?: readonly TreeRenderData<Item>[]
+}
+type TreeRender<Item> = (item: Item & { id: string }, state: TreeItemState) => React.ReactNode
 
 /** A button in a row's actions. */
 export interface TreeAction {
@@ -76,17 +92,15 @@ export interface TreeItemState {
   depth: number
 }
 
-/** Public props for `<Tree>`. */
-export interface TreeProps extends Omit<BaseProps, "children"> {
-  /** The items, as data: the tree's single source. */
-  items: TreeItem[]
+/** @inline */
+interface TreeCommonProps extends Omit<BaseProps, "children"> {
   /** Controlled open items, by id. When set, you own open and close: the tree
    *  shows exactly this, and a click or key only requests a change through
    *  `onStateChange`. `[]` is controlled with nothing open. Leave it undefined
    *  (and use `defaultOpen`) for uncontrolled. */
   open?: string[]
-  /** Items open on first render, uncontrolled. After that the Tree owns open
-   *  and close itself. */
+  /** IDs of items open on first render. Include each ancestor to show a
+   *  nested branch. After that the Tree owns open and close itself. */
   defaultOpen?: string[]
   /** Fired before items open or close. `detail.ids` are the items the request
    *  changes, the requested item first, and `detail.state` is what it asks
@@ -107,11 +121,6 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
   /** Put the mark before the label or after it.
    *  @defaultValue 'start' */
   indicatorPlacement?: "start" | "end"
-  /** Replaces each row's label. The actions keep their own container, so this
-   *  never renders them. */
-  renderLabel?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
-  /** Replaces each row's mark. */
-  renderIndicator?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
   /** Fired when a context menu opens on an item: a right-click, Shift+F10, the
    *  Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your
    *  own `<Menu context>` right after the Tree: it opens by itself, since a root
@@ -141,6 +150,35 @@ export interface TreeProps extends Omit<BaseProps, "children"> {
   toolbar?: React.ReactNode
   /** Accessible name. Give every tree one. */
   "aria-label"?: string
+}
+
+/** @inline */
+interface TreeLabelProps {
+  /** @hidden */
+  items: readonly TreeItem[]
+  /** Renders each row's label from the item and its state. */
+  renderLabel?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
+  /** Replaces each row's mark. */
+  renderIndicator?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
+}
+
+interface TreeRenderLabelProps<Item extends object> {
+  renderLabel: TreeRender<TreeRenderData<Item>>
+  renderIndicator?: TreeRender<TreeRenderData<Item>>
+  items: readonly TreeRenderData<Item>[]
+}
+
+/** Public props for `<Tree>`. Supply a label per item or render labels from the data. */
+export type TreeProps<Item extends object = object> = TreeCommonProps & {
+  /** Nested data. Supply a `label` for each item or pass `renderLabel`. */
+  items: readonly TreeItem[] | readonly TreeRenderData<Item>[]
+} & (TreeLabelProps | TreeRenderLabelProps<Item>)
+
+type TreeRenderProps = TreeCommonProps & {
+  items: readonly TreeData[]
+  // The public props tie both renderers to the item type supplied in `items`.
+  renderLabel?(item: TreeData & { id: string }, state: TreeItemState): React.ReactNode
+  renderIndicator?(item: TreeData & { id: string }, state: TreeItemState): React.ReactNode
 }
 
 type ElementEvent<D> = CustomEvent<D> | { nativeEvent: CustomEvent<D> }
@@ -216,7 +254,11 @@ function subtreeIds({ item, children }: TreeNode, into: string[] = []): string[]
  * />
  * ```
  */
-export const Tree = ({
+export const Tree: {
+  <Item extends object>(props: TreeCommonProps & TreeRenderLabelProps<Item>): React.ReactElement
+  (props: TreeCommonProps & TreeLabelProps): React.ReactElement
+  <Item extends object>(props: TreeProps<Item>): React.ReactElement
+} = ({
   items,
   open,
   defaultOpen,
@@ -233,7 +275,7 @@ export const Tree = ({
   className,
   style,
   ...rest
-}: TreeProps) => {
+}: TreeRenderProps) => {
   // Releasing `open` keeps the last list it applied, as other controlled props do.
   const [openIds, setOwnOpen] = useValueMirror<string[]>(open, defaultOpen ?? NO_IDS)
   const openSet = useMemo(() => new Set(openIds), [openIds])
@@ -305,7 +347,7 @@ export const Tree = ({
     },
   })
 
-  const indicatorNodes = (item: TreeItemWithId, state: TreeItemState, expandable: boolean) => {
+  const indicatorNodes = (item: TreeData & { id: string }, state: TreeItemState, expandable: boolean) => {
     if (renderIndicator)
       return [<a-tree-indicator key="indicator" aria-hidden="true" inert>{renderIndicator(item, state)}</a-tree-indicator>]
     const own = item.indicator

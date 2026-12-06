@@ -156,7 +156,16 @@ const jsxApp = `
     return React.createElement(React.Fragment, null, tree,
       React.createElement(Menu, { context: true, 'data-menu-ready': ready }, React.createElement(MenuItem, { label: 'Rename ' + (menuItem ?? '…') })))
   }
-  window.renderTree = props => render(React.createElement(App, props), document.querySelector('#mount'))
+  function RenderLabels({ defaultOpen = ['src', 'src/ledger'] }) {
+    const items = [{ label: 'src', name: 'Source files', children: [
+      { label: 'ledger', name: 'First ledger', children: [{ name: 'transfer.ts' }] },
+      { label: 'ledger', name: 'Second ledger', children: [{ name: 'transactions.ts' }] },
+    ] }, { name: 'README.md' }]
+    return React.createElement(Tree, {
+      'aria-label': 'Files', items, defaultOpen, renderLabel: item => item.name,
+    })
+  }
+  window.renderTree = props => render(React.createElement(props.renderLabels ? RenderLabels : App, props), document.querySelector('#mount'))
   // A leaf that removes itself when activated, as the Inspector's last "Show more" row does.
   function Shrinking() {
     const [more, setMore] = useState(true)
@@ -772,6 +781,23 @@ for (const engine of engines) {
     await page.locator('a-tree-item[item-id="src/lib/util.ts"][data-current]:focus').waitFor()
     await page.keyboard.press('Enter')
     assert.equal((await log(page)).at(-1), 'open:src/lib/util.ts')
+  })
+
+  test.fast(`${name}: renderLabel displays raw data and defaultOpen opens the first matching path`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { renderLabels: true } })
+    assert.deepEqual(await shown(page), ['src', 'src/ledger', 'src/ledger/~1', 'src/ledger~2', '~2'])
+    assert.equal(await rowText(page, 'src').textContent(), 'Source files')
+    assert.equal(await rowText(page, 'src/ledger').textContent(), 'First ledger')
+    assert.equal(await rowText(page, 'src/ledger/~1').textContent(), 'transfer.ts')
+    await rowText(page, 'src/ledger~2').click()
+    assert.equal(await rowText(page, 'src/ledger~2/~1').textContent(), 'transactions.ts')
+  })
+
+  test.fast(`${name}: defaultOpen on a nested branch takes effect when its parent opens`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { renderLabels: true, defaultOpen: ['src/ledger'] } })
+    assert.deepEqual(await shown(page), ['src', '~2'])
+    await rowText(page, 'src').click()
+    assert.equal(await rowText(page, 'src/ledger/~1').textContent(), 'transfer.ts')
   })
 
   test.fast(`${name}: uncontrolled, clicks open and close items; a veto holds; Alt+click opens a subtree`, async t => {

@@ -19,7 +19,7 @@ export const componentSuites = {
   calendar: { tests: ['tests/calendar-controlled.mjs'] },
   expander: { tests: ['tests/expander-csp.mjs'], slow: ['tests/expander-package.mjs'] },
   inspector: { tests: ['tests/inspector-csp.mjs'] },
-  tree: { tests: ['tests/tree-csp.mjs'] },
+  tree: { tests: ['tests/tree-csp.mjs', 'tests/tree-types.mjs'] },
   card: { tests: ['tests/card-csp.mjs'] },
   progress: { tests: ['tests/progress-csp.mjs'] },
   tooltip: { tests: ['tests/tooltip-csp.mjs'], slow: ['tests/tooltip-package.mjs'] },
