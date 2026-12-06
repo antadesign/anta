@@ -419,11 +419,13 @@ export function segmentKey(segment: InspectorPathSegment): string {
 }
 
 /**
- * A path as a string, for use in sets, maps, and as a Tree item id. Strings
- * and numbers are written as themselves, a symbol property by its description
- * and occurrence, a Map entry with a primitive key by that key, and one with an
- * object key by position, since an object's identity doesn't survive replacing
- * the value. The root's key is `r`.
+ * Converts a data path into a string key for Inspector's `open` and
+ * `defaultOpen` props. The root's key is `r`. Property steps use names, and
+ * array steps use indices. Symbol properties use the symbol's name and an
+ * occurrence index to distinguish symbols with the same name.
+ *
+ * Map entries with string, number, bigint, boolean, null, or undefined keys
+ * use the key's value. Entries with object or symbol keys use their position.
  */
 export function inspectorPathKey(path: InspectorPath): string {
   let key = 'r'

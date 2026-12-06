@@ -1,7 +1,7 @@
 import { Fragment } from 'preact'
 import { useState } from 'preact/hooks'
 import {
-  Box, Button, Checkbox, Inspector, Slider, Text, inspectorExpandToPath, inspectorRepr, inspectorSearch,
+  Box, Button, Checkbox, Inspector, Slider, Text, applyOpenRequest, inspectorExpandToPath, inspectorPathKey, inspectorRepr, inspectorSearch,
   type InspectorPath, type InspectorProps, type InspectorReprVisitor,
 } from '@antadesign/anta'
 import { inspectorKinds, rootPrimitives, type InspectorKindName } from '../../../fixtures/inspector/kinds'
@@ -51,7 +51,7 @@ export function CopyDemo() {
     results: [{ test: 'withdraw', details: { error: { code: 'E_BALANCE', account: 'acct_2' } } }],
     byKey: new Map([['api-1', { role: 'leader' }]]),
     tags: new Set(['flaky']),
-    options: { retries: 2, timeout_ms: 2500 },
+    options: { retries: 2, timeout_ms: 2500, previous: undefined },
   }))
   return <Inspector data={value} expandDepth={3} aria-label="Run" />
 }
@@ -68,10 +68,11 @@ export function ControlledDemo() {
   const errorPath: InspectorPath = [
     { type: 'property', key: 'results' }, { type: 'index', index: 1 }, { type: 'property', key: 'error' },
   ]
-  const [open, setOpen] = useState<string[]>(['r'])
+  const rootKey = inspectorPathKey([])
+  const [open, setOpen] = useState<string[]>([rootKey])
   const [current, setCurrent] = useState<InspectorPath>()
   // Every row's ancestors, from a search that matches everything.
-  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), ['r'])
+  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), [rootKey])
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
       <Box display="flex" gap={8} style={{ flexWrap: 'wrap' }}>
@@ -80,7 +81,13 @@ export function ControlledDemo() {
         <Button size="small" priority="secondary" label="Expand all" onClick={() => setOpen(all())} />
         <Button size="small" priority="secondary" label="Collapse all" onClick={() => { setOpen([]); setCurrent(undefined) }} />
       </Box>
-      <Inspector data={run} open={open} onStateChange={(_event, { next }) => setOpen(next)} current={current} aria-label="Run" />
+      <Inspector
+        data={run}
+        open={open}
+        onStateChange={(_event, detail) => setOpen(keys => applyOpenRequest(keys, detail))}
+        current={current}
+        aria-label="Run"
+      />
     </Box>
   )
 }
@@ -91,13 +98,16 @@ export function ReplaceDemo() {
     { seed: 42, status: 'failing', nodes: { 'api-1': { role: 'leader', term: 7 }, 'api-2': { role: 'follower', term: 7 } } },
     { seed: 43, status: 'passing', nodes: { 'api-2': { role: 'leader', term: 8 }, 'api-3': { role: 'follower', term: 8 } } },
   ]
+  const nodesPath: InspectorPath = [{ type: 'property', key: 'nodes' }]
+  const peerPath: InspectorPath = [...nodesPath, { type: 'property', key: 'api-2' }]
+  const defaultOpen = [[], nodesPath, peerPath].map(inspectorPathKey)
   const [index, setIndex] = useState(0)
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
       <Box>
         <Button size="small" priority="secondary" label={`Show seed ${runs[1 - index].seed}`} onClick={() => setIndex(1 - index)} />
       </Box>
-      <Inspector data={runs[index]} defaultOpen={['r', 'r/.nodes', 'r/.nodes/.api-2']} aria-label="Run" />
+      <Inspector data={runs[index]} defaultOpen={defaultOpen} aria-label="Run" />
     </Box>
   )
 }
@@ -116,7 +126,14 @@ export function SearchDemo() {
   return <Inspector data={report} searchable aria-label="Region report" />
 }
 
-/** A search that reads the query as a regular expression. An invalid pattern matches nothing. */
+function matchHost(query: string) {
+  try {
+    return new RegExp(query, 'i')
+  } catch {
+    return () => false
+  }
+}
+
 export function RegexSearchDemo() {
   const [hosts] = useState(() => ({
     cluster: 'ledger-prod',
@@ -133,15 +150,17 @@ export function RegexSearchDemo() {
       data={hosts}
       expandDepth={3}
       searchable
-      searchMatcher={query => {
-        try { return new RegExp(query, 'i') } catch { return () => false }
-      }}
+      searchMatcher={matchHost}
       aria-label="Cluster nodes"
     />
   )
 }
 
-/** A search with a function matcher: the query is a number, and values above it match. */
+function matchThreshold(query: string) {
+  const limit = Number(query)
+  return (text: string) => Number.isFinite(limit) && text.trim() !== '' && Number(text) > limit
+}
+
 export function ThresholdSearchDemo() {
   const [latency] = useState(() => ({
     window: '5m',
@@ -157,10 +176,7 @@ export function ThresholdSearchDemo() {
       data={latency}
       expandDepth={3}
       searchable
-      searchMatcher={query => {
-        const limit = Number(query)
-        return text => Number.isFinite(limit) && text.trim() !== '' && Number(text) > limit
-      }}
+      searchMatcher={matchThreshold}
       aria-label="Route latency in milliseconds"
     />
   )

@@ -10,56 +10,49 @@ import { treeHighlight } from "./tree-search"
 import { TreeSearchBar } from "./TreeSearchBar"
 import { Tooltip } from "./Tooltip"
 
-/** The request an Inspector's `onStateChange` receives. */
+/** A request to open or close Inspector rows. */
 export type InspectorStateChangeDetail = {
-  /** The path keys this request opens or closes, the requested row first. */
+  /** Path keys affected by the request, starting with the requested row. */
   ids: string[]
-  /** What the request asks `ids` to become. */
+  /** The requested state for the rows in `ids`. */
   state: "open" | "closed"
-  /** The requested open path keys, from the open keys of the last render. */
+  /** The result of applying this request to the open keys from the last render. */
   next: string[]
   /** The open path keys of the last render. */
   prev: string[]
-  /** `'subtree'` for Alt+click and Alt+Enter, `'reveal'` for a search step, else `'item'`. */
+  /** `'subtree'` for Alt+click or Alt+Enter, `'reveal'` when search opens a
+   *  match's ancestors, or `'item'` for a single row. */
   scope: "item" | "subtree" | "reveal"
 }
 
 /** Public props for the `<Inspector>` tree. */
 export interface InspectorProps extends Omit<BaseProps, "children"> {
-  /** Data to display. Pass any JavaScript value, including parsed JSON,
-   *  cyclic objects, errors, and Maps. Inspector reads each value when its row
-   *  is shown and caches what it reads. Pass a new object to `data` to show
-   *  changes made in place. */
+  /** Any JavaScript value to inspect, including parsed JSON. Inspector caches
+   *  what it reads. Pass a new object to show changes made in place. */
   data: unknown
-  /** `block` shows the tree on its own lines. `inline` shows a one-line
-   *  summary that sits in a sentence or table cell, and becomes a block when
-   *  opened.
+  /** `block` shows the tree on its own lines. `inline` fits a closed summary
+   *  into surrounding content and displays the tree as a block when opened.
    *  @defaultValue 'block' */
   layout?: "block" | "inline"
-  /** Levels open when the value first renders. `0` starts with the value
-   *  closed to a one-line summary. Strings always start closed.
-   *  @defaultValue 1, or 0 with `layout="inline"` */
+  /** Number of levels to open on first render. Use `0` to show a closed
+   *  summary. Strings start closed when using `expandDepth`.
+   *  @defaultValue 1 in block layout, 0 in inline layout */
   expandDepth?: number
-  /** An array, object, Map, or Set with more children than this shows them
-   *  in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens
-   *  until a level has at most 10: 100,000 items show as ranges of 10,000,
-   *  then 1,000, then 100. A range reads its children only when it opens. A
-   *  custom type's `iterable_like` list, which may never end, shows this many
-   *  items a page at a time instead.
+  /** Maximum children in the smallest range. Arrays, objects, Maps, and
+   *  Sets with more children use ranges, which nest by powers of ten. A
+   *  custom list from `iterable_like` uses this many items per page.
    *  @defaultValue 100 */
   chunkSize?: number
-  /** Characters in a closed row's one-line summary, counting the space after
-   *  each comma and colon. Strings longer than this can open. In block layout,
-   *  a summary without one ends at the row's edge; with one, it ends at this
-   *  many characters, or at the edge if that comes first. `Infinity` shows the
-   *  whole value.
-   *  @defaultValue 80 with `layout="inline"`; none in block layout */
+  /** Character limit for closed summaries, including spaces after commas and
+   *  colons. Pass `Infinity` to remove this limit. Block summaries also
+   *  truncate at the row's edge. A string can open if it contains a newline
+   *  or exceeds this limit, with an 80-character threshold when omitted.
+   *  @defaultValue 80 in inline layout, unset in block layout */
   previewBudget?: number
-  /** Characters per page of an open string. Long and multiline strings open
-   *  into lines of text.
+  /** Characters to show per page when a string is open.
    *  @defaultValue 5000 */
   textPageSize?: number
-  /** Base for numbers.
+  /** Number base used when displaying numbers.
    *  @defaultValue 'decimal' */
   numericBase?: "binary" | "octal" | "decimal" | "hex"
   /** Show strings without quotes. */
@@ -67,47 +60,32 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   /** Place the copy menu button after the value or at the end of the row.
    *  @defaultValue 'start' */
   actionsPlacement?: "start" | "end"
-  /** Controlled open rows, as path keys (`inspectorPathKey`). When set, you
-   *  own open and close: a click or key only requests a change through
-   *  `onStateChange`. Keys that name no row, as after `data` changes, are
-   *  ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which
-   *  name positions and can stop matching when a list's length or `chunkSize`
-   *  changes. Leave it undefined for uncontrolled. */
+  /** Path keys of open rows in controlled mode. Update them in `onStateChange`
+   *  to accept a request. Inspector ignores keys for missing rows. Range keys
+   *  depend on list length and `chunkSize`. Omit for uncontrolled state. */
   open?: string[]
-  /** Rows open on first render, as path keys, uncontrolled. When omitted,
-   *  `expandDepth` decides. Replacing `data` keeps the open rows whose paths
-   *  still exist. */
+  /** Initial open rows in uncontrolled mode, as path keys. Include the keys
+   *  of each row's ancestors. Omit to use `expandDepth`. */
   defaultOpen?: string[]
-  /** Fired before rows open or close. `detail.ids` are the path keys the
-   *  request changes, the requested row first, and `detail.state` is what it
-   *  asks them to become. `detail.next` is the requested list of open path
-   *  keys and `detail.prev` the current one, both as of the last render.
-   *  `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a
-   *  search step opens a match's ancestors. `event.preventDefault()` vetoes an
-   *  uncontrolled change. In controlled mode, apply `ids` and `state` to your
-   *  latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands,
-   *  and both carry the same `prev`, so setting `open` to `next` would drop
-   *  the first. A subtree close lists the rows open at the last render. */
+  /** Runs when a row requests an open or close. In controlled mode, pass
+   *  `detail` and the latest open keys to `applyOpenRequest` so requests
+   *  that arrive before a render can all apply. In uncontrolled mode, call
+   *  `event.preventDefault()` to cancel the change. */
   onStateChange?: (event: CustomEvent, detail: InspectorStateChangeDetail) => void
-  /** The row to reveal, by path: it's scrolled into view and marked
-   *  `data-current`. Open its ancestors with `inspectorExpandToPath` so it's
-   *  shown. Focus doesn't move. */
+  /** Highlights the row at this path. When the current row changes, Inspector
+   *  scrolls it into view and leaves focus in place. Use `inspectorExpandToPath`
+   *  to open its ancestors. A selected search match takes precedence. */
   current?: InspectorPath
-  /** Shows a search field above the tree. A row matches on its key or its own
-   *  value: a primitive's text, a string's text, or a container's type, such
-   *  as `Array(3)`, never a closed row's preview of its children. Array
-   *  indices don't match. Enter or the next button reveals the next match,
-   *  opening the rows above it; Shift+Enter or the previous button reveals
-   *  the previous one; Escape clears the field. */
+  /** Adds a search field for row keys and values. Navigating to a match opens
+   *  its ancestors and scrolls it into view. */
   searchable?: boolean
-  /** Turns the typed query into a matcher: a RegExp, whose hits are
-   *  highlighted, or a function of a row's text, which highlights the whole
-   *  field. The default ignores case and treats spaces as any whitespace.
-   *  Pass a stable function, defined outside the component or memoized: a
-   *  new one on each render searches the whole value again each render. */
+  /** Creates a matcher from the search query. Return a RegExp to highlight
+   *  matching text or a predicate to highlight entire matching fields. The
+   *  default ignores case and matches whitespace flexibly. Define the
+   *  function outside the component or memoize it to reuse search results. */
   searchMatcher?: (query: string) => InspectorMatcher
-  /** Accessible name for the tree. Give every Inspector one, such as the name
-   *  of the value it shows, so screen readers can tell several apart. */
+  /** Accessible name for the tree, such as `"Test result"`. Inspector uses it
+   *  to name the search field as well. */
   "aria-label"?: string
 }
 
@@ -202,15 +180,12 @@ function findRow(rows: readonly InspectTreeRow[], id: string): InspectTreeRow | 
 }
 
 /**
- * Interactive tree of any JavaScript value, for exploring test output, errors,
- * and logs. Rows read like an object in browser DevTools and open one level at
- * a time, so a large value is read only as far as it's shown.
+ * Shows JavaScript data or parsed JSON in an expandable tree. Use it to
+ * explore test output, errors, and logs.
  *
- * Select a row, or use the arrow keys, to open it. Right-click a row, select
- * its ⋯ button, or press Shift+F10, to copy its value, its JSON, or its path.
- * `layout="inline"` shows a one-line summary that fits in a sentence and
- * becomes a block when opened. Classes can
- * control how they appear with `inspectorRepr`. Built on `Tree`.
+ * Open a row to inspect its children. Use its **More actions** menu to copy
+ * the value, JSON, or path. Set `layout="inline"` to place a summary in
+ * surrounding text. Use `inspectorRepr` to customize a class's representation.
  *
  * @example
  * ```tsx
