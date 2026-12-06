@@ -96,7 +96,7 @@ export default function FormTanStackFormPreview() {
         onReset={(event: Event) => { event.preventDefault(); form.reset(); setLaunched(null) }}
       >
         <form.Field name="image" validators={{ onChange: ({ value }) => (value ? undefined : 'Enter a config image') }}>
-          {field => <Input label="Config image" placeholder="<repository>/<image name>:<tag>" {...valueProps(held(field))} {...feedback(field, 'An image with the orchestration and config files for your software.')} />}
+          {field => <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} {...valueProps(held(field))} {...feedback(field, 'An image with the orchestration and config files for your software.')} />}
         </form.Field>
         <form.Field name="tier">
           {field => <Select label="Performance tier" options={TIERS} {...valueProps(held(field))} />}

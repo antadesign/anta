@@ -420,9 +420,10 @@ const FORM_STATE_SEPARATOR = '\u001f'
 
 // The length fixes where the name ends, so a name that contains the separator
 // cannot read as a shorter name followed by state.
-const formStateMark = (el: Element, key?: string) => {
+const formStateMark = (el: Element, key?: string | null) => {
   const name = el.getAttribute('name') ?? ''
-  const own = key === undefined ? '' : `${key.length}${FORM_STATE_SEPARATOR}${key}${FORM_STATE_SEPARATOR}`
+  // A missing key (`null`) and an empty one are different fields: `-` stands for missing.
+  const own = key === undefined ? '' : key === null ? `-${FORM_STATE_SEPARATOR}` : `${key.length}${FORM_STATE_SEPARATOR}${key}${FORM_STATE_SEPARATOR}`
   return `${el.localName}${FORM_STATE_SEPARATOR}${name.length}${FORM_STATE_SEPARATOR}${name}${FORM_STATE_SEPARATOR}${own}`
 }
 
@@ -438,9 +439,9 @@ const formStateMark = (el: Element, key?: string) => {
  * state on reload.
  *
  * `key` tells apart fields that share a name: each Checkbox in a group passes
- * its `value`.
+ * its `value` attribute, or `null` when it has none.
  */
-export function ownFormState(el: Element, state: string, key?: string): string {
+export function ownFormState(el: Element, state: string, key?: string | null): string {
   return formStateMark(el, key) + state
 }
 
@@ -449,7 +450,7 @@ export function ownFormState(el: Element, state: string, key?: string): string {
  * browser restore belongs to another field. Only `mode: 'restore'` carries a
  * mark; autofill and direct calls pass their value through.
  */
-export function restoredFormState<T>(el: Element, state: T, mode?: string, key?: string): T | string | undefined {
+export function restoredFormState<T>(el: Element, state: T, mode?: string, key?: string | null): T | string | undefined {
   if (mode !== 'restore') return state
   if (typeof state !== 'string') return undefined
   const own = formStateMark(el, key)

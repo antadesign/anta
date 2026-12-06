@@ -26,8 +26,8 @@ const EVERY_FIELD = `<form id="plain" action="javascript:void(0)">
   <a-checkbox name="setup" role="checkbox" tabindex="0"></a-checkbox>
 </form>`
 // The mark a field puts ahead of the state it saves: tag, the name's length, name.
-// A Checkbox or Switch adds its value's length and its value.
-const mark = (tag, name, value) => `${tag}\u001f${name.length}\u001f${name}\u001f${value === undefined ? '' : `${value.length}\u001f${value}\u001f`}`
+// A Checkbox or Switch adds its value's length and its value, or `-` when it has no value.
+const mark = (tag, name, value) => `${tag}\u001f${name.length}\u001f${name}\u001f${value === undefined ? '' : value === null ? '-\u001f' : `${value.length}\u001f${value}\u001f`}`
 const upgraded = page => page.waitForFunction(() => document.querySelector('a-input')?.shadowRoot && customElements.get('a-checkbox'))
 const values = page => page.evaluate(() => ({
   image: document.querySelector('a-input').value,
@@ -49,7 +49,7 @@ for (const engine of engines) {
     await restore('a-input', 'a-input\u001fimage\u001fx\u001fregistry/other')
     assert.deepEqual(await values(page), { image: 'registry/shop:v1', setup: null }, 'state saved under a longer name changes nothing')
     await restore('a-input', mark('a-input', 'image') + 'registry/shop:v2')
-    await restore('a-checkbox', mark('a-checkbox', 'setup', '') + 'checked')
+    await restore('a-checkbox', mark('a-checkbox', 'setup', null) + 'checked')
     assert.deepEqual(await values(page), { image: 'registry/shop:v2', setup: 'on' }, 'each field applies the state it saved')
     assert.deepEqual(errors, [])
   })
@@ -60,6 +60,8 @@ for (const engine of engines) {
       <a-checkbox name="tags" value="b" role="checkbox" tabindex="0"></a-checkbox>
       <a-switch name="notify" value="email" role="switch" tabindex="0"></a-switch>
       <a-switch name="notify" value="chat" role="switch" tabindex="0"></a-switch>
+      <a-checkbox name="plain" role="checkbox" tabindex="0"></a-checkbox>
+      <a-checkbox name="plain" value="" role="checkbox" tabindex="0"></a-checkbox>
     </form>`)
     await page.waitForFunction(() => customElements.get('a-checkbox') && customElements.get('a-switch'))
     // Record what the first of each pair saves when the user checks it.
@@ -68,25 +70,28 @@ for (const engine of engines) {
       const states = {}
       ElementInternals.prototype.setFormValue = function (value, state) { states[this.shadowRoot?.host?.localName ?? 'last'] = state; states.last = state; return original.call(this, value, state) }
       const out = {}
-      for (const selector of ['a-checkbox[value="a"]', 'a-switch[value="email"]']) { document.querySelector(selector).click(); out[selector] = states.last }
+      for (const selector of ['a-checkbox[value="a"]', 'a-switch[value="email"]', 'a-checkbox[name="plain"]:not([value])']) { document.querySelector(selector).click(); out[selector] = states.last }
       ElementInternals.prototype.setFormValue = original
       return out
     })
-    const entries = () => page.evaluate(() => { const data = new FormData(document.getElementById('plain')); return { tags: data.getAll('tags'), notify: data.getAll('notify') } })
-    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'] })
+    const entries = () => page.evaluate(() => { const data = new FormData(document.getElementById('plain')); return { tags: data.getAll('tags'), notify: data.getAll('notify'), plain: data.getAll('plain') } })
+    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'], plain: ['on'] })
     // A reload that hands each sibling the state of the field beside it changes nothing.
     await page.evaluate(saved => {
       document.querySelector('a-checkbox[value="b"]').formStateRestoreCallback(saved['a-checkbox[value="a"]'], 'restore')
       document.querySelector('a-switch[value="chat"]').formStateRestoreCallback(saved['a-switch[value="email"]'], 'restore')
+      // A box with no value and a sibling with an empty value are two fields.
+      document.querySelector('a-checkbox[name="plain"][value=""]').formStateRestoreCallback(saved['a-checkbox[name="plain"]:not([value])'], 'restore')
     }, saved)
-    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'] }, 'a sibling does not take the saved state')
+    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'], plain: ['on'] }, 'a sibling does not take the saved state')
     // Each field still takes back its own.
     await page.evaluate(saved => {
       document.getElementById('plain').reset()
       document.querySelector('a-checkbox[value="a"]').formStateRestoreCallback(saved['a-checkbox[value="a"]'], 'restore')
       document.querySelector('a-switch[value="email"]').formStateRestoreCallback(saved['a-switch[value="email"]'], 'restore')
+      document.querySelector('a-checkbox[name="plain"]:not([value])').formStateRestoreCallback(saved['a-checkbox[name="plain"]:not([value])'], 'restore')
     }, saved)
-    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'] }, 'each field applies the state it saved')
+    assert.deepEqual(await entries(), { tags: ['a'], notify: ['email'], plain: ['on'] }, 'each field applies the state it saved')
     assert.deepEqual(errors, [])
   })
 

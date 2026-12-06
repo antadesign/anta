@@ -110,7 +110,7 @@ export default function FormFormikPreview() {
     <Box display="grid" gap={16} style={{ inlineSize: 'min(100%, 560px)' }}>
       <FormikProvider value={formik}>
         <Form id={FORM_ID} noValidate labelWidth="100%" onSubmit={formik.handleSubmit} onReset={formik.handleReset}>
-          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" {...value('image')} {...feedback(formik, 'image', 'An image with the orchestration and config files for your software.')} />
+          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={formik.isSubmitting} {...value('image')} {...feedback(formik, 'image', 'An image with the orchestration and config files for your software.')} />
           <Select label="Performance tier" options={TIERS} {...value('tier')} />
           <Select label="Faults" selection="multiple" options={FAULTS} {...value('faults')} />
           <Input label="Duration" type="number" {...value('duration')} {...feedback(formik, 'duration', 'The longest the run explores, in minutes.')} />

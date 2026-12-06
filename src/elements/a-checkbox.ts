@@ -189,7 +189,7 @@ export class ACheckboxElement extends HTMLElementBase {
     // Submit value/"on" when checked, nothing otherwise; 2nd arg is the bfcache state.
     i.setFormValue?.(
       this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
-      ownFormState(this, this.currentState, this.getAttribute("value") ?? ""),
+      ownFormState(this, this.currentState, this.getAttribute("value")),
     );
   }
 
@@ -210,7 +210,7 @@ export class ACheckboxElement extends HTMLElementBase {
 
   formStateRestoreCallback(saved: string, mode?: string) {
     if (this.#isControlled) return;
-    const state = restoredFormState(this, saved, mode, this.getAttribute("value") ?? "");
+    const state = restoredFormState(this, saved, mode, this.getAttribute("value"));
     if (state === undefined) return;
     this.dirty = true;
     this.currentState = parseState(state);

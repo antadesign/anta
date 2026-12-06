@@ -90,7 +90,7 @@ export default function FormReactHookFormPreview() {
         onReset={(event: Event) => { event.preventDefault(); reset(); setLaunched(null) }}
       >
         <Controller name="image" control={control} rules={{ required: 'Enter a config image' }} render={({ field, fieldState }) => (
-          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" {...valueProps(field)} {...feedback(fieldState, 'An image with the orchestration and config files for your software.')} />
+          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} {...valueProps(field)} {...feedback(fieldState, 'An image with the orchestration and config files for your software.')} />
         )} />
         <Controller name="tier" control={control} render={({ field }) => (
           <Select label="Performance tier" options={TIERS} {...valueProps(field)} />
