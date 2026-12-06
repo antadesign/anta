@@ -12,7 +12,7 @@ const require = createRequire(import.meta.url)
 const { chromium, firefox, webkit } = requireSite('playwright')
 const engines = componentEngines([chromium, firefox, webkit])
 const source = resolve('src')
-const fixtures = resolve('fixtures')
+const fixtures = resolve('tests/fixtures')
 // The chevron is a data: SVG mask, as Expander's is, so images allow data:.
 const policy = "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'none'; img-src 'self' data:; object-src 'none'"
 const browsers = new Map()

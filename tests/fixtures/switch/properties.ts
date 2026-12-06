@@ -1,7 +1,7 @@
 import { always, next } from '@antithesishq/bombadil'
 import { extract } from '@antithesishq/bombadil/browser'
 import { lastAction } from '@antithesishq/bombadil/browser/defaults/actions'
-import type { ASwitchElement } from '../../src/elements/a-switch'
+import type { ASwitchElement } from '../../../src/elements/a-switch'
 import type {} from './Switch'
 
 const control = extract(state => {

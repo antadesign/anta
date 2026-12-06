@@ -70,18 +70,18 @@ Start `pnpm run dev` from the repository root, then use the displayed server por
 
 ```sh
 pnpm exec bombadil browser test --time-limit=1m \
-  'http://localhost:4321/test/?editor=off&seed=42' fixtures/bombadil.spec.ts
+  'http://localhost:4321/test/?editor=off&seed=42' tests/fixtures/bombadil.spec.ts
 ```
 
 Add `--headless` to hide Chrome. For a focused run, use the same URL with
-`fixtures/calendar/locale.spec.ts` or `fixtures/form.spec.ts`. For Plot, add
-`&only=plot` to the URL and use `fixtures/plot/bombadil.spec.ts`. The Plot-only
+`tests/fixtures/calendar/locale.spec.ts` or `tests/fixtures/form.spec.ts`. For Plot, add
+`&only=plot` to the URL and use `tests/fixtures/plot/bombadil.spec.ts`. The Plot-only
 campaign also resizes the browser. For the Inspector, add `&only=inspector` and
-use `fixtures/inspector/bombadil.spec.ts`. That campaign mostly presses the
+use `tests/fixtures/inspector/bombadil.spec.ts`. That campaign mostly presses the
 tree's and the ⋯ button's keys, so the ⋯ properties, which the combined
 campaign rarely reaches, run often. For Tree, add `&only=tree` and use
-`fixtures/tree/bombadil.spec.ts`, which does the same for a row's actions. Type-check with
-`pnpm exec tsc -p fixtures/tsconfig.json`.
+`tests/fixtures/tree/bombadil.spec.ts`, which does the same for a row's actions. Type-check with
+`pnpm exec tsc -p tests/fixtures/tsconfig.json`.
 
 For Plot heap checks, use a production preview and run the Plot-only campaign
 for at least two minutes. The development server can retain old component

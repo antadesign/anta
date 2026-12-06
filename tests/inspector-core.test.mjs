@@ -1336,7 +1336,7 @@ test('a match deep in a long list reveals with the ranges above it', () => {
 // The docs walkthrough's values: every kind the Inspector shows.
 
 test('every walkthrough value: a row that can open has children, and the rows spell out repr', async () => {
-  const { inspectorKinds, rootPrimitives } = await import('../fixtures/inspector/kinds.ts')
+  const { inspectorKinds, rootPrimitives } = await import('./fixtures/inspector/kinds.ts')
   const values = [
     ...Object.entries(inspectorKinds).map(([name, kind]) => [name, kind.values()]),
     ...rootPrimitives().map(({ label, value }) => [`root ${label}`, value]),
@@ -1365,7 +1365,7 @@ test('every walkthrough value: a row that can open has children, and the rows sp
 })
 
 test('an empty class and an instance with no fields show no arrow', async () => {
-  const { Marker } = await import('../fixtures/inspector/kinds.ts')
+  const { Marker } = await import('./fixtures/inspector/kinds.ts')
   for (const value of [Marker, new Marker(), {}, [], new Map(), new Set()]) {
     const [row] = core.visibleRows(core.describe(value), { style: 'tree', expandDepth: 1 })
     assert.equal(row.expandable, false, `${line(row)} can open`)

@@ -4,7 +4,7 @@ import {
   Box, Button, Checkbox, Inspector, Slider, Text, applyOpenRequest, inspectorExpandToPath, inspectorPathKey, inspectorRepr, inspectorSearch,
   type InspectorPath, type InspectorProps, type InspectorReprVisitor,
 } from '@antadesign/anta'
-import { inspectorKinds, rootPrimitives, type InspectorKindName } from '../../../fixtures/inspector/kinds'
+import { inspectorKinds, rootPrimitives, type InspectorKindName } from '../../../tests/fixtures/inspector/kinds'
 
 // Demo islands for the Inspector page. The Inspector keeps its open rows in the
 // JSX wrapper, so a demo must be hydrated for its rows to open.
@@ -192,7 +192,7 @@ export function LargeSearchDemo() {
 // How many levels each walkthrough kind opens, so its interesting rows show.
 const KIND_DEPTH: Partial<Record<InspectorKindName, number>> = { nested: 3, collections: 2, symbols: 2, builtins: 2, classes: 2, circular: 3 }
 
-/** One kind of value from the walkthrough fixtures (fixtures/inspector/kinds.ts). */
+/** One kind of value from the walkthrough fixtures (tests/fixtures/inspector/kinds.ts). */
 export function KindDemo({ kind }: { kind: InspectorKindName }) {
   const [value] = useState(() => inspectorKinds[kind].values())
   return <Inspector data={value} expandDepth={KIND_DEPTH[kind] ?? 1} aria-label={inspectorKinds[kind].title} />
