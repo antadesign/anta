@@ -9,15 +9,21 @@ changes are not listed.
 
 - [Form](./components/form.md) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](./components/form.md#submit-hotkey) and [sticky actions](./components/form.md#actions).
 - [Panel](./components/panel.md#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- [Panel](./components/panel.md#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](./components/icon.md#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Expander](./components/expander.md#indicators) chevrons and triangles point right when closed and down when open at either placement.
+
+### Fixed
+
+- [Expander](./components/expander.md) keeps the content reveal aligned with the panel edge as it opens and closes.
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](./components/input.md) with a [Checkbox](./components/checkbox.md)'s state.
 
 ### Breaking
 
 - The [built-in icon catalog](./components/icon.md#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
-
-### Fixed
-
-- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](./components/input.md) with a [Checkbox](./components/checkbox.md)'s state.
 
 ## 0.3.40 — December 4, 2026
 

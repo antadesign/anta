@@ -87,7 +87,10 @@ keeps its own overflow settings.
 Maximizing applies `popover="manual"` to the internal content slot and calls
 `showPopover()` to fill the viewport. Children keep their DOM ancestry, theme,
 and event bubbling. A placeholder preserves the panel's normal layout size.
-Restoring calls `hidePopover()` and returns the same content to normal layout.
+Panel transitions between its normal bounds and the viewport, including when
+restoring. It calls `hidePopover()` at the end of the restore transition to
+return the same content to normal layout. With reduced motion, the layout
+changes immediately.
 
 ```html title="Internal content while maximized"
 <!-- Managed by Panel inside its shadow root. -->
