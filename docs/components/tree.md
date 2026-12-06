@@ -410,9 +410,6 @@ available for navigation and block activation and expansion.
 
 ## Component props
 
-Tree forwards `id`, `className`, `style`, `title`, `slot`, and `tabIndex` to its
-root element.
-
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `items` | readonly TreeItem[] \| readonly TreeRenderData[] | — | Nested data. Supply a `label` for each item or pass `renderLabel`. |
