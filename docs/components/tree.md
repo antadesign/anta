@@ -9,6 +9,9 @@ JavaScript objects and parsed JSON in a tree.
 Pass an array to `items` with a `label` for each row. Put files and subfolders
 in a folder's `children` array. A file needs only a `label`.
 
+Use `defaultOpen={['src/ledger']}` to show the contents of `ledger` on first
+render.
+
 ```tsx
 import { Tree, type TreeItem } from '@antadesign/anta/bundle'
 
@@ -34,28 +37,6 @@ export function ProjectFiles() {
 To open a file when it is selected, set the item's `onClick`. Selecting a leaf
 with a pointer, Enter, or Space calls that handler.
 
-### Generate item IDs
-
-When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
-Use `defaultOpen={['src/ledger']}` to open `ledger` and its ancestors on first
-render. A file ID opens the folders leading to that file. Use the same IDs in
-`open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
-
-If two sibling folders are named `ledger`, the first gets `src/ledger` and the
-second gets `src/ledger~2`, as long as those IDs are available.
-
-A supplied `id` takes precedence and must be unique across the tree. Use one
-when a label or location can change and other code needs to keep referring to
-the same item.
-
-Tree displays labels as written and escapes reserved characters in generated
-IDs. `/` separates path segments, so a label of `a/b` contributes `a%2Fb` to
-the ID. `%` starts an escape, so a literal `a%2Fb` contributes `a%252Fb`. `~`
-marks generated suffixes and positions, so `ledger~2` contributes `ledger%7E2`.
-
-An empty or non-string label uses its position among siblings, such as `~1`
-for the first item.
-
 ### Render labels from your data
 
 If your items already have `children` arrays, pass them to `items` and use
@@ -76,9 +57,6 @@ export function ProjectFiles() {
   return <Tree aria-label="Project files" items={files} renderLabel={file => file.name} />
 }
 ```
-
-Items without `id` or a string `label` get positional IDs, such as `~1` for
-`src` in this example. Supply an `id` when you need to refer to a branch by name.
 
 ## Choose the mark
 
@@ -395,7 +373,7 @@ still find it.
 | `children?` | TreeItem[] | — | Child items. Use `[]` for a branch whose children haven't loaded. |
 | `className?` | string | — | CSS class on the option's rendered row. |
 | `disabled?` | boolean | — | Can't open or be selected; still focusable, as a disabled tab is. |
-| `id?` | string | — | The item's identity, unique in the tree. Omit it to generate an ID from the parent's ID and this item's label, such as `src/index.ts`. Use IDs with `open`, `defaultOpen`, and `onStateChange`. |
+| `id?` | string | — | The item's ID, unique across the tree. Supply one to keep it stable when the label or parent changes. Supplied IDs take precedence. When omitted, Tree joins the parent's ID and the label with `/`, as in `src/ledger`. It escapes `/`, `%`, and `~` in generated IDs and displays labels as written. A missing, empty, or non-string label uses its sibling position, such as `~1` for the first item. If a generated ID is taken, Tree appends `~2`, `~3`, and so on. |
 | `indicator?` | TreeIndicator | — | This item's mark, overriding the Tree's `indicator`. On a leaf, only a node renders (a file icon, say); a leaf without one keeps the mark's space, so labels line up. |
 | `onClick?` | (event) => void | — | Selecting a leaf, by click, Enter, or Space. An item that can open opens instead. |
 | `style?` | CSSProperties | — | Inline styles on the option's rendered row. |

@@ -28,9 +28,14 @@ export interface TreeData extends TreeItemFields {
 }
 
 interface TreeItemFields extends OptionPresentationProps {
-  /** The item's identity, unique in the tree. Omit it to generate an ID from
-   *  the parent's ID and this item's label, such as `src/index.ts`. Use IDs
-   *  with `open`, `defaultOpen`, and `onStateChange`. */
+  /** The item's ID, unique across the tree. Supply one to keep it stable when
+   *  the label or parent changes. Supplied IDs take precedence.
+   *
+   *  When omitted, Tree joins the parent's ID and the label with `/`, as in
+   *  `src/ledger`. It escapes `/`, `%`, and `~` in generated IDs and displays
+   *  labels as written. A missing, empty, or non-string label uses its sibling
+   *  position, such as `~1` for the first item. If a generated ID is taken,
+   *  Tree appends `~2`, `~3`, and so on. */
   id?: string
   /** The row's content. A string gets the default styling; a node is rendered
    *  as given. The Tree's `renderLabel` overrides both. */

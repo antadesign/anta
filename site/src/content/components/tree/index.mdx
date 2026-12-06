@@ -29,6 +29,9 @@ JavaScript objects and parsed JSON in a tree.
 Pass an array to `items` with a `label` for each row. Put files and subfolders
 in a folder's `children` array. A file needs only a `label`.
 
+Use `defaultOpen={['src/ledger']}` to show the contents of `ledger` on first
+render.
+
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
 </Preview>
@@ -58,28 +61,6 @@ export function ProjectFiles() {
 To open a file when it is selected, set the item's `onClick`. Selecting a leaf
 with a pointer, Enter, or Space calls that handler.
 
-### Generate item IDs
-
-When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
-Use `defaultOpen={['src/ledger']}` to open `ledger` and its ancestors on first
-render. A file ID opens the folders leading to that file. Use the same IDs in
-`open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
-
-If two sibling folders are named `ledger`, the first gets `src/ledger` and the
-second gets `src/ledger~2`, as long as those IDs are available.
-
-A supplied `id` takes precedence and must be unique across the tree. Use one
-when a label or location can change and other code needs to keep referring to
-the same item.
-
-Tree displays labels as written and escapes reserved characters in generated
-IDs. `/` separates path segments, so a label of `a/b` contributes `a%2Fb` to
-the ID. `%` starts an escape, so a literal `a%2Fb` contributes `a%252Fb`. `~`
-marks generated suffixes and positions, so `ledger~2` contributes `ledger%7E2`.
-
-An empty or non-string label uses its position among siblings, such as `~1`
-for the first item.
-
 ### Render labels from your data
 
 If your items already have `children` arrays, pass them to `items` and use
@@ -104,9 +85,6 @@ export function ProjectFiles() {
   return <Tree aria-label="Project files" items={files} renderLabel={file => file.name} />
 }
 ```
-
-Items without `id` or a string `label` get positional IDs, such as `~1` for
-`src` in this example. Supply an `id` when you need to refer to a branch by name.
 
 ## Choose the mark
 
