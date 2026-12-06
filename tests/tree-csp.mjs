@@ -693,6 +693,45 @@ for (const engine of engines) {
     assert.deepEqual(violations, [])
   })
 
+  test.fast(`${name}: Tree reserves the indicator slot before registration`, async t => {
+    const page = await browsers.get(engine).newPage({ reducedMotion: 'reduce' })
+    t.after(() => page.close())
+    await page.goto(origin)
+    const preset = '<a-tree-indicator shape="chevron" aria-hidden="true"></a-tree-indicator>'
+    const pair = ['open', 'closed'].map(state =>
+      `<a-tree-indicator data-when="${state}" aria-hidden="true">${state}</a-tree-indicator>`).join('')
+    const items = [
+      ['preset', 'state="open"', preset],
+      ['open-pair', 'default-state="open"', pair],
+      ['closed-pair', 'state="closed" default-state="open"', pair],
+      ['leaf', '', preset],
+    ].map(([id, state, marks]) => `<a-tree-item item-id="${id}" ${state}>
+      <a-tree-row>${marks}<a-tree-value>${id}</a-tree-value></a-tree-row>
+    </a-tree-item>`).join('')
+    await page.evaluate(items => {
+      document.querySelector('#mount').innerHTML = `<a-tree>${items}</a-tree>`
+    }, items)
+    const layout = () => page.locator('a-tree-row').evaluateAll(rows => rows.map(line => ({
+      labelOffset: line.querySelector('a-tree-value').getBoundingClientRect().left - line.getBoundingClientRect().left,
+      marks: [...line.querySelectorAll('a-tree-indicator')].filter(mark => getComputedStyle(mark).display !== 'none').map(mark => ({
+        size: [mark.getBoundingClientRect().width, mark.getBoundingClientRect().height],
+        visibility: getComputedStyle(mark).visibility,
+        state: mark.getAttribute('data-when'),
+        rotate: getComputedStyle(mark, '::before').rotate,
+      })),
+    })))
+    assert.equal(await page.evaluate(() => Boolean(customElements.get('a-tree-item'))), false)
+    const before = await layout()
+    await page.evaluate(() => import('/granular.js'))
+    assert.deepEqual(await layout(), before)
+    assert.deepEqual(before.map(({ marks }) => marks), [
+      [{ size: [16, 16], visibility: 'visible', state: null, rotate: '90deg' }],
+      [{ size: [16, 16], visibility: 'visible', state: 'open', rotate: 'none' }],
+      [{ size: [16, 16], visibility: 'visible', state: 'closed', rotate: 'none' }],
+      [{ size: [16, 16], visibility: 'hidden', state: null, rotate: 'none' }],
+    ])
+  })
+
   // ─── The Tree wrapper ─────────────────────────────────────────────────────
 
   const tabStops = page => page.$$eval('a-tree-item[tabindex="0"]', items => items.map(item => item.getAttribute('item-id')))

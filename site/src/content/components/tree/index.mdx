@@ -474,9 +474,10 @@ once it has `data-menu-ready` set to that request.
 
 <Disclosure title="Styling">
 
-Tree uses the page's font and sizes in `em`. `--tree-indent` sets the indent per
-level, `--tree-row-padding` the space above and below each row,
-`--tree-indicator-size` the mark's size, `--tree-gap` the space between a row's
+Tree inherits the page's font. Each row reserves a 16 px indicator slot before
+and after registration. Set `--tree-indicator-size` to change that size.
+`--tree-indent` sets the indent per level, `--tree-row-padding` the space above
+and below each row, `--tree-gap` the space between a row's
 parts, `--tree-row-hover` the background of a hovered or focused row, and
 `--tree-row-current` the background of the current item.
 `--tree-action-size` sets the actions' size, the row's line height by default,

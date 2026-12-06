@@ -39,6 +39,7 @@ changes are not listed.
   answers for all of them. With [`deferItemMenu`](/tree/#add-actions-and-a-context-menu), a context menu closes and
   waits until its `<Menu context>` renders `data-menu-ready` for the request `onItemMenu` names, so it never shows the
   previous item's actions; Inspector uses it for its copy menu.
+  Tree shows its initial indicators from the HTML and reserves a 16 px slot through registration.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
