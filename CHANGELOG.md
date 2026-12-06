@@ -26,9 +26,9 @@ changes are not listed.
   search early.
 - [Tree](/tree/) shows nested items that open and close, rendered from `items` data, such as a folder browser. Pass
   `renderLabel` to [render directly from items without a label](/tree/#render-labels-from-your-data). Omit an item's `id`
-  to [generate it from its path](/tree/#generate-item-ids). Rows can carry
-  [actions and a context menu](/tree/#add-actions-and-a-context-menu), the open items can be
-  [controlled](/tree/#control-the-open-items) and their children loaded when they open, and the tree supports the
+  to [generate it from its path](/tree/#generate-item-ids). `defaultOpen` opens each listed branch and its ancestors.
+  Rows can carry [actions and a context menu](/tree/#add-actions-and-a-context-menu). The open items can be
+  [controlled](/tree/#control-the-open-items) and their children loaded when they open. The tree supports the
   [keyboard](/tree/#keyboard-accessibility) as one Tab stop. Each `onStateChange` request names the items it changes in
   `ids` and their requested `state`, which `applyOpenRequest` applies to your latest open list, so requests that arrive
   before a render, as from a worker, all hold. Inspector's `onStateChange` works the same way.

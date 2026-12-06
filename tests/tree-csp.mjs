@@ -156,9 +156,9 @@ const jsxApp = `
     return React.createElement(React.Fragment, null, tree,
       React.createElement(Menu, { context: true, 'data-menu-ready': ready }, React.createElement(MenuItem, { label: 'Rename ' + (menuItem ?? '…') })))
   }
-  function RenderLabels({ defaultOpen = ['src', 'src/ledger'] }) {
+  function RenderLabels({ defaultOpen = ['src/ledger'], fileId }) {
     const items = [{ label: 'src', name: 'Source files', children: [
-      { label: 'ledger', name: 'First ledger', children: [{ name: 'transfer.ts' }] },
+      { label: 'ledger', name: 'First ledger', children: [{ id: fileId, name: 'transfer.ts' }] },
       { label: 'ledger', name: 'Second ledger', children: [{ name: 'transactions.ts' }] },
     ] }, { name: 'README.md' }]
     return React.createElement(Tree, {
@@ -793,11 +793,14 @@ for (const engine of engines) {
     assert.equal(await rowText(page, 'src/ledger~2/~1').textContent(), 'transactions.ts')
   })
 
-  test.fast(`${name}: defaultOpen on a nested branch takes effect when its parent opens`, async t => {
-    const page = await pageFor(t, engine, { kind: 'jsx', props: { renderLabels: true, defaultOpen: ['src/ledger'] } })
+  test.fast(`${name}: defaultOpen reveals a nested item by its explicit ID`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx', props: { renderLabels: true, fileId: 'transfer', defaultOpen: ['transfer'] } })
+    assert.deepEqual(await shown(page), ['src', 'src/ledger', 'transfer', 'src/ledger~2', '~2'])
+    assert.equal(await rowText(page, 'transfer').textContent(), 'transfer.ts')
+    await rowText(page, 'src').click()
     assert.deepEqual(await shown(page), ['src', '~2'])
     await rowText(page, 'src').click()
-    assert.equal(await rowText(page, 'src/ledger/~1').textContent(), 'transfer.ts')
+    assert.equal(await rowText(page, 'transfer').textContent(), 'transfer.ts')
   })
 
   test.fast(`${name}: uncontrolled, clicks open and close items; a veto holds; Alt+click opens a subtree`, async t => {

@@ -20,7 +20,7 @@ function Demo() {
       <Tree
         aria-label="Project files"
         items={items}
-        defaultOpen={['src']}
+        defaultOpen={['src/ledger']}
         indicator={{ closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }}
       />
       <Menu context>

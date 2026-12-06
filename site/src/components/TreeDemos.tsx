@@ -39,7 +39,7 @@ const folderItems: TreeItem[] = [
 ]
 
 export function FolderDemo() {
-  return <Tree aria-label="Project files" items={folderItems} defaultOpen={['src', 'src/ledger']} />
+  return <Tree aria-label="Project files" items={folderItems} defaultOpen={['src/ledger']} />
 }
 
 type ProjectFile = { name: string; children?: ProjectFile[] }

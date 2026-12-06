@@ -27,7 +27,7 @@ const items: TreeItem[] = [
 ]
 
 export function ProjectFiles() {
-  return <Tree aria-label="Project files" items={items} defaultOpen={['src', 'src/ledger']} />
+  return <Tree aria-label="Project files" items={items} defaultOpen={['src/ledger']} />
 }
 ```
 
@@ -37,9 +37,9 @@ with a pointer, Enter, or Space calls that handler.
 ### Generate item IDs
 
 When you omit `id`, Tree joins the parent's ID and the item's label with `/`.
-Use `defaultOpen={['src', 'src/ledger']}` to open `ledger` and its parent on
-first render. Include each ancestor to show a nested branch. Use the same IDs
-in `open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
+Use `defaultOpen={['src/ledger']}` to open `ledger` and its ancestors on first
+render. A file ID opens the folders leading to that file. Use the same IDs in
+`open`, `current`, and `focusRequest`. Events and `treeSearch` return those IDs.
 
 If two sibling folders are named `ledger`, the first gets `src/ledger` and the
 second gets `src/ledger~2`, as long as those IDs are available.
@@ -48,8 +48,13 @@ A supplied `id` takes precedence and must be unique across the tree. Use one
 when a label or location can change and other code needs to keep referring to
 the same item.
 
-Tree escapes `/`, `%`, and `~` inside labels. An empty or non-string label uses
-its position among siblings, such as `~1` for the first item.
+Tree displays labels as written and escapes reserved characters in generated
+IDs. `/` separates path segments, so a label of `a/b` contributes `a%2Fb` to
+the ID. `%` starts an escape, so a literal `a%2Fb` contributes `a%252Fb`. `~`
+marks generated suffixes and positions, so `ledger~2` contributes `ledger%7E2`.
+
+An empty or non-string label uses its position among siblings, such as `~1`
+for the first item.
 
 ### Render labels from your data
 
@@ -364,7 +369,7 @@ still find it.
 | `aria-label?` | string | — | Accessible name. Give every tree one. |
 | `className?` | string | — | Adds CSS classes to the root element and preserves its existing classes. |
 | `current?` | string | — | The current item, such as a search match: it's marked `data-current` and scrolled into view after rendering, without moving focus or the keyboard's cursor. The first render doesn't scroll; only a change does. |
-| `defaultOpen?` | string[] | — | IDs of items open on first render. Include each ancestor to show a nested branch. After that the Tree owns open and close itself. |
+| `defaultOpen?` | string[] | — | IDs of items to reveal on first render. Tree opens their ancestors and any listed items that can open. |
 | `deferItemMenu?` | boolean | — | The context menu waits for its content, for a menu whose items depend on the item, such as Inspector's. A right-click, Shift+F10, the Menu key or an `opensMenu` action closes the open menu and fires `onItemMenu` with a `request`; the menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the same update as that item's menu items. Only the latest request opens; Escape, a press outside the tree and its menu, or removing the item cancels it. Leave it off for a menu whose items don't change, which opens at once. |
 | `focusRequest?` | — | — | Moves focus to an item and scrolls it into view. A new `n` repeats the request, so the same item can be focused again. The first render never focuses; only a change does. The item must be shown: every ancestor open. |
 | `id?` | string | — | HTML `id` attribute. |
@@ -546,7 +551,7 @@ function Demo() {
       <Tree
         aria-label="Project files"
         items={items}
-        defaultOpen={['src']}
+        defaultOpen={['src/ledger']}
         indicator={{ closed: <Icon shape="folder-close" />, open: <Icon shape="folder-open" /> }}
       />
       <Menu context>

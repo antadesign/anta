@@ -99,8 +99,8 @@ interface TreeCommonProps extends Omit<BaseProps, "children"> {
    *  `onStateChange`. `[]` is controlled with nothing open. Leave it undefined
    *  (and use `defaultOpen`) for uncontrolled. */
   open?: string[]
-  /** IDs of items open on first render. Include each ancestor to show a
-   *  nested branch. After that the Tree owns open and close itself. */
+  /** IDs of items to reveal on first render. Tree opens their ancestors and
+   *  any listed items that can open. */
   defaultOpen?: string[]
   /** Fired before items open or close. `detail.ids` are the items the request
    *  changes, the requested item first, and `detail.state` is what it asks
@@ -233,6 +233,21 @@ function subtreeIds({ item, children }: TreeNode, into: string[] = []): string[]
   return into
 }
 
+function withOpenAncestors(nodes: TreeNode[], ids: string[]): string[] {
+  if (!ids.length) return ids
+  const expanded = new Set(ids)
+  const visit = (list: TreeNode[]): boolean => {
+    let containsOpenItem = false
+    for (const { item, children } of list) {
+      if (children && visit(children)) expanded.add(item.id)
+      if (expanded.has(item.id)) containsOpenItem = true
+    }
+    return containsOpenItem
+  }
+  visit(nodes)
+  return [...expanded]
+}
+
 /**
  * A tree of items that open and close, from a folder browser to a value
  * inspector. Every row is rendered from `items`. Select a row, or use the arrow
@@ -276,8 +291,10 @@ export const Tree: {
   style,
   ...rest
 }: TreeRenderProps) => {
+  const nodes = resolveTreeItems(items)
+  const [initialOpen] = useState(() => open === undefined ? withOpenAncestors(nodes, defaultOpen ?? NO_IDS) : NO_IDS)
   // Releasing `open` keeps the last list it applied, as other controlled props do.
-  const [openIds, setOwnOpen] = useValueMirror<string[]>(open, defaultOpen ?? NO_IDS)
+  const [openIds, setOwnOpen] = useValueMirror<string[]>(open, initialOpen)
   const openSet = useMemo(() => new Set(openIds), [openIds])
   // The roving Tab stop, kept current from the element's `navigate`.
   const [active, setActive] = useState<string | null>(null)
@@ -295,7 +312,6 @@ export const Tree: {
   }
 
   // Ids are an item's identity, so duplicates make open state ambiguous.
-  const nodes = resolveTreeItems(items)
   const byId = new Map<string, TreeNode>()
   const visible: string[] = []
   const walk = (list: TreeNode[], shown: boolean) => {
