@@ -61,8 +61,8 @@ for (const browserShim of [false, true]) test(`Tree and Inspector render without
     })
     const cycle = { name: 'run' }
     cycle.self = cycle
-    assert.equal(runtime.Inspector({ value: 1, 'aria-label': 'One' }).type, 'a-inspector')
-    assert.equal(runtime.Inspector({ value: cycle, searchable: true, 'aria-label': 'Run' }).type, 'a-inspector')
+    assert.equal(runtime.Inspector({ data: 1, 'aria-label': 'One' }).type, 'a-inspector')
+    assert.equal(runtime.Inspector({ data: cycle, searchable: true, 'aria-label': 'Run' }).type, 'a-inspector')
     assert.equal(runtime.Tree({ items: [{ id: 'a', label: 'A', children: [] }], 'aria-label': 'Files' }).type, 'a-tree')
   } finally { if (browserShim) delete globalThis.window }
 })

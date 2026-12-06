@@ -36,5 +36,5 @@ export function Inspector({ id, expandDepth, layout }: { id: string; expandDepth
     return () => { delete window.__antaInspector }
   }, [id, expandDepth, layout])
 
-  return <AntaInspector id={id} value={value} expandDepth={expandDepth} layout={layout} chunkSize={5} aria-label="Fixture value" />
+  return <AntaInspector id={id} data={value} expandDepth={expandDepth} layout={layout} chunkSize={5} aria-label="Fixture value" />
 }

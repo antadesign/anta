@@ -31,10 +31,10 @@ function Demo() {
     <div style={{ display: 'grid', gap: 16 }}>
       <Text>
         Assertion failed with{' '}
-        <Inspector layout="inline" value={{ expected: 1000000, observed: 999987.5, account: 'acct_9f31' }} aria-label="Assertion details" />{' '}
+        <Inspector layout="inline" data={{ expected: 1000000, observed: 999987.5, account: 'acct_9f31' }} aria-label="Assertion details" />{' '}
         after 3 retries.
       </Text>
-      <Inspector value={run} aria-label="Test run" />
+      <Inspector data={run} aria-label="Test run" />
     </div>
   )
 }

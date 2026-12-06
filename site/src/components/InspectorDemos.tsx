@@ -27,7 +27,7 @@ export function LevelsDemo() {
     balances: Array.from({ length: 250 }, (_, i) => Math.round(1000 + Math.sin(i / 7) * 400) / 100),
     stack: stackTrace('total mismatch'),
   }
-  return <Inspector value={result} aria-label="Test result" />
+  return <Inspector data={result} aria-label="Test result" />
 }
 
 /** A 1,500-item list with the default ranges, and 100,000 items with chunkSize 50. */
@@ -38,8 +38,8 @@ export function LongListDemo() {
   }))
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
-      <Inspector value={{ samples: values.samples }} expandDepth={2} aria-label="1,500 samples" />
-      <Inspector value={{ events: values.events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
+      <Inspector data={{ samples: values.samples }} expandDepth={2} aria-label="1,500 samples" />
+      <Inspector data={{ events: values.events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
     </Box>
   )
 }
@@ -53,7 +53,7 @@ export function CopyDemo() {
     tags: new Set(['flaky']),
     options: { retries: 2, timeout_ms: 2500 },
   }))
-  return <Inspector value={value} expandDepth={3} aria-label="Run" />
+  return <Inspector data={value} expandDepth={3} aria-label="Run" />
 }
 
 /** Open rows held by the page, with buttons that reveal a row, open everything, and close everything. */
@@ -80,7 +80,7 @@ export function ControlledDemo() {
         <Button size="small" priority="secondary" label="Expand all" onClick={() => setOpen(all())} />
         <Button size="small" priority="secondary" label="Collapse all" onClick={() => { setOpen([]); setCurrent(undefined) }} />
       </Box>
-      <Inspector value={run} open={open} onStateChange={(_event, { next }) => setOpen(next)} current={current} aria-label="Run" />
+      <Inspector data={run} open={open} onStateChange={(_event, { next }) => setOpen(next)} current={current} aria-label="Run" />
     </Box>
   )
 }
@@ -97,7 +97,7 @@ export function ReplaceDemo() {
       <Box>
         <Button size="small" priority="secondary" label={`Show seed ${runs[1 - index].seed}`} onClick={() => setIndex(1 - index)} />
       </Box>
-      <Inspector value={runs[index]} defaultOpen={['r', 'r/.nodes', 'r/.nodes/.api-2']} aria-label="Run" />
+      <Inspector data={runs[index]} defaultOpen={['r', 'r/.nodes', 'r/.nodes/.api-2']} aria-label="Run" />
     </Box>
   )
 }
@@ -113,7 +113,7 @@ export function SearchDemo() {
     ],
     notes: 'countries are ISO 3166 names',
   }
-  return <Inspector value={report} searchable aria-label="Region report" />
+  return <Inspector data={report} searchable aria-label="Region report" />
 }
 
 /** A search that reads the query as a regular expression. An invalid pattern matches nothing. */
@@ -130,7 +130,7 @@ export function RegexSearchDemo() {
   }))
   return (
     <Inspector
-      value={hosts}
+      data={hosts}
       expandDepth={3}
       searchable
       searchMatcher={query => {
@@ -154,7 +154,7 @@ export function ThresholdSearchDemo() {
   }))
   return (
     <Inspector
-      value={latency}
+      data={latency}
       expandDepth={3}
       searchable
       searchMatcher={query => {
@@ -170,7 +170,7 @@ export function ThresholdSearchDemo() {
 export function LargeSearchDemo() {
   const [samples] = useState(() => Array.from({ length: 100000 }, (_, i) =>
     i === 900 || i === 50000 ? 'timeout' : Math.round(Math.sin(i / 50) * 1000) / 10))
-  return <Inspector className="inspector-scroll" value={{ samples }} searchable aria-label="Latency samples" />
+  return <Inspector className="inspector-scroll" data={{ samples }} searchable aria-label="Latency samples" />
 }
 
 // How many levels each walkthrough kind opens, so its interesting rows show.
@@ -179,7 +179,7 @@ const KIND_DEPTH: Partial<Record<InspectorKindName, number>> = { nested: 3, coll
 /** One kind of value from the walkthrough fixtures (fixtures/inspector/kinds.ts). */
 export function KindDemo({ kind }: { kind: InspectorKindName }) {
   const [value] = useState(() => inspectorKinds[kind].values())
-  return <Inspector value={value} expandDepth={KIND_DEPTH[kind] ?? 1} aria-label={inspectorKinds[kind].title} />
+  return <Inspector data={value} expandDepth={KIND_DEPTH[kind] ?? 1} aria-label={inspectorKinds[kind].title} />
 }
 
 /** A primitive as the whole value: one row that can't open. */
@@ -189,7 +189,7 @@ export function RootPrimitivesDemo() {
       {rootPrimitives().map(({ label, value }) => (
         <Fragment key={label}>
           <Text size="small">{label}</Text>
-          <Inspector value={value} aria-label={`Root value: ${label}`} />
+          <Inspector data={value} aria-label={`Root value: ${label}`} />
         </Fragment>
       ))}
     </Box>
@@ -202,14 +202,14 @@ export function InlineDemo() {
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
       <Text>
-        The assertion failed with <Inspector layout="inline" value={details} aria-label="Assertion details" /> after
+        The assertion failed with <Inspector layout="inline" data={details} aria-label="Assertion details" /> after
         three retries.
       </Text>
       <table>
         <thead><tr><th>Property</th><th>Last value</th></tr></thead>
         <tbody>
-          <tr><td>No account goes negative</td><td><Inspector layout="inline" value={{ account: 'acct_2', balance: 12.5 }} aria-label="Last value for No account goes negative" /></td></tr>
-          <tr><td>Leader elected after a partition</td><td><Inspector layout="inline" value={{ term: 7, leader: 'api-1' }} aria-label="Last value for Leader elected after a partition" /></td></tr>
+          <tr><td>No account goes negative</td><td><Inspector layout="inline" data={{ account: 'acct_2', balance: 12.5 }} aria-label="Last value for No account goes negative" /></td></tr>
+          <tr><td>Leader elected after a partition</td><td><Inspector layout="inline" data={{ term: 7, leader: 'api-1' }} aria-label="Last value for Leader elected after a partition" /></td></tr>
         </tbody>
       </table>
     </Box>
@@ -234,9 +234,9 @@ export function CharacterLimitDemo() {
         </Box>
         <Checkbox label="No limit (Infinity)" checked={unlimited} onStateChange={(_event, { next }) => setUnlimited(next === true)} />
       </Box>
-      <Inspector value={{ run: value }} previewBudget={previewBudget} aria-label="Run, block layout" />
+      <Inspector data={{ run: value }} previewBudget={previewBudget} aria-label="Run, block layout" />
       <Text>
-        Inline: <Inspector layout="inline" value={value} previewBudget={previewBudget} aria-label="Run, inline layout" />
+        Inline: <Inspector layout="inline" data={value} previewBudget={previewBudget} aria-label="Run, inline layout" />
       </Text>
     </Box>
   )
@@ -255,7 +255,7 @@ export function NarrowDemo() {
       <Slider label="Container width" min={160} max={640} step={10} value={width} valueSuffix="px"
         onValueChange={(_event, { value: next }) => setWidth(next)} />
       <Box style={{ width: `${width}px`, maxWidth: '100%', border: '1px solid var(--border-2)', borderRadius: 4, padding: 4 }}>
-        <Inspector value={value} expandDepth={10} aria-label="Nested failure" />
+        <Inspector data={value} expandDepth={10} aria-label="Nested failure" />
       </Box>
     </Box>
   )
@@ -276,7 +276,7 @@ export function LogDemo() {
       {entries.map(entry => (
         <Text key={`${entry.time}-${entry.message}`}>
           <span style={{ color: 'var(--text-3)' }}>{entry.time}</span> {entry.message}{' '}
-          <Inspector layout="inline" value={entry.value} aria-label={entry.message} />
+          <Inspector layout="inline" data={entry.value} aria-label={entry.message} />
         </Text>
       ))}
     </Box>
@@ -291,7 +291,7 @@ export function ErrorsDemo() {
   failure.stack = stackTrace('commit failed')
   const node: Record<string, unknown> = { id: 'api-1', role: 'leader', failure }
   node.self = node
-  return <Inspector value={node} expandDepth={2} aria-label="Cluster node" />
+  return <Inspector data={node} expandDepth={2} aria-label="Cluster node" />
 }
 
 class Moment {
@@ -322,10 +322,10 @@ export function CustomTypesDemo() {
     took: new Duration(92500),
     container: new Container('api-1', 'demo/api:1.4.2', 311),
   }
-  return <Inspector value={event} expandDepth={2} aria-label="Event" />
+  return <Inspector data={event} expandDepth={2} aria-label="Event" />
 }
 
 /** A value for the styling recipes. */
 export function StylingDemo({ className }: { className?: string }) {
-  return <Inspector className={className} value={{ run: 'run_4f2a', results: [{ id: 't1', ok: true }] }} expandDepth={2} aria-label="Run" />
+  return <Inspector className={className} data={{ run: 'run_4f2a', results: [{ id: 't1', ok: true }] }} expandDepth={2} aria-label="Run" />
 }

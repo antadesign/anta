@@ -46,53 +46,53 @@ const app = `
   window.revealBig = index => {
     const value = { big: Array.from({ length: 100000 }, (_, i) => i) }
     const path = [{ type: 'property', key: 'big' }, { type: 'index', index }]
-    render(React.createElement(Inspector, { value, 'aria-label': 'Big', open: inspectorExpandToPath(value, [], path), current: path }), mount())
+    render(React.createElement(Inspector, { data: value, 'aria-label': 'Big', open: inspectorExpandToPath(value, [], path), current: path }), mount())
   }
   // Search over a controlled Inspector: each request's scope is logged, then applied.
   window.scopes = []
   function ControlledSearch({ value }) {
     const [open, setOpen] = useState(['r'])
     const onStateChange = (_event, { next, scope }) => { window.scopes.push(scope); setOpen(next) }
-    return React.createElement(Inspector, { value, open, onStateChange, searchable: true, 'aria-label': 'Run' })
+    return React.createElement(Inspector, { data: value, open, onStateChange, searchable: true, 'aria-label': 'Run' })
   }
   window.renderControlledSearch = () => render(React.createElement(ControlledSearch, { value: { a: { deep: 'needle' } } }), mount())
   window.renderClassSearch = () => {
     class Box { constructor() { this.box = 1 } }
-    render(React.createElement(Inspector, { value: { x: new Box() }, searchable: true, 'aria-label': 'Run' }), mount())
+    render(React.createElement(Inspector, { data: { x: new Box() }, searchable: true, 'aria-label': 'Run' }), mount())
   }
   window.renderBigSearch = () => {
     const value = { big: Array.from({ length: 100000 }, (_, i) => (i === 900 || i === 50000 ? 'needle' : i)) }
-    render(React.createElement(Inspector, { value, searchable: true, 'aria-label': 'Big' }), mount())
+    render(React.createElement(Inspector, { data: value, searchable: true, 'aria-label': 'Big' }), mount())
   }
   // An Inspector whose app later stops passing \`open\`.
   function Releasable({ open }) {
     const [owned, setOwned] = useState(true)
     window.release = () => setOwned(false)
-    return React.createElement(Inspector, { value: sample(), 'aria-label': 'Run', ...(owned ? { open } : {}) })
+    return React.createElement(Inspector, { data: sample(), 'aria-label': 'Run', ...(owned ? { open } : {}) })
   }
   window.renderReleasable = open => render(React.createElement(Releasable, { open }), mount())
   // Values too large to copy: a string whose JSON is over the limit, and a list
   // whose text is. Built here, so the test doesn't send a megabyte to the page.
   window.renderHuge = () => render(React.createElement(Inspector, {
-    value: { text: 'x'.repeat(1_000_000), list: Array.from({ length: 300_000 }, (_, i) => i) },
+    data: { text: 'x'.repeat(1_000_000), list: Array.from({ length: 300_000 }, (_, i) => i) },
     'aria-label': 'Huge',
   }), mount())
   // A value JSON.stringify drops parts of: a symbol key, an undefined, and a Date.
   window.renderLossy = () => render(React.createElement(Inspector, {
-    value: { run: { id: 't1', [Symbol('internal')]: 1, note: undefined, at: new Date(0) } },
+    data: { run: { id: 't1', [Symbol('internal')]: 1, note: undefined, at: new Date(0) } },
     'aria-label': 'Run',
   }), mount())
   // A custom type whose list never ends.
   window.renderStream = () => {
     function* endless() { for (let i = 0; ; i++) yield i }
     class Stream { [to_repr](v) { v.iterable_like('Stream', endless()) } }
-    render(React.createElement(Inspector, { value: new Stream(), searchable: true, chunkSize: 10, 'aria-label': 'Stream' }), mount())
+    render(React.createElement(Inspector, { data: new Stream(), searchable: true, chunkSize: 10, 'aria-label': 'Stream' }), mount())
   }
   // 40 nested [x, x] pairs: 2^40 rows if every copy were searched in full.
   window.renderSharedSearch = () => {
     let value = ['needle']
     for (let i = 0; i < 40; i++) value = [value, value]
-    render(React.createElement(Inspector, { value, searchable: true, 'aria-label': 'Shared' }), mount())
+    render(React.createElement(Inspector, { data: value, searchable: true, 'aria-label': 'Shared' }), mount())
   }
   // The docs walkthrough's values, by name, or a root primitive by label.
   window.kindNames = [...Object.keys(inspectorKinds), ...rootPrimitives().map(({ label }) => 'root ' + label)]
@@ -100,9 +100,9 @@ const app = `
     const value = name.startsWith('root ')
       ? rootPrimitives().find(({ label }) => label === name.slice(5)).value
       : inspectorKinds[name].values()
-    render(React.createElement(Inspector, { value, expandDepth: 0, chunkSize: 100, 'aria-label': name }), mount())
+    render(React.createElement(Inspector, { data: value, expandDepth: 0, chunkSize: 100, 'aria-label': name }), mount())
   }
-  window.renderInspector = props => render(React.createElement(Inspector, { value: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
+  window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
   // keeping an open set as the Inspector does, and answers each request after a
@@ -536,7 +536,7 @@ for (const engine of engines) {
 
   test.fast(`${name}: Alt+click and Alt+Enter on a range row open and close everything in it`, async t => {
     const page = await pageFor(t, engine)
-    await renderInspector(page, { value: Array.from({ length: 7 }, (_, i) => ({ i })), chunkSize: 6 })
+    await renderInspector(page, { data: Array.from({ length: 7 }, (_, i) => ({ i })), chunkSize: 6 })
     await until(page, async () => (await ids(page)).includes('r~g1~0-5'), 'the list did not show its ranges')
     await page.locator(rowText('r~g1~0-5')).click({ modifiers: ['Alt'] })
     await until(page, async () => (await ids(page)).includes('r/5/.i'), 'Alt+click on a range did not open its items')
@@ -737,7 +737,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await page.setViewportSize({ width: 480, height: 600 })
     const numbers = Array.from({ length: 200 }, (_, i) => i * 37)
-    await renderInspector(page, { value: { n: numbers, a_much_longer_key: numbers.map(String) } })
+    await renderInspector(page, { data: { n: numbers, a_much_longer_key: numbers.map(String) } })
     const rows = await page.$$eval('a-tree-item[item-id="r"] > a-tree-group > a-tree-item > a-tree-row', rows => rows.map(row => {
       const key = row.querySelector('a-inspector-key')
       const value = row.querySelector('a-inspector-value')
@@ -760,7 +760,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await page.setViewportSize({ width: 480, height: 600 })
     await page.evaluate(() => { document.querySelector('#mount').style.cssText = 'display: flex; flex-direction: column; align-items: center; width: 400px' })
-    await renderInspector(page, { value: { n: Array.from({ length: 200 }, (_, i) => i * 37) } })
+    await renderInspector(page, { data: { n: Array.from({ length: 200 }, (_, i) => i * 37) } })
     const sizes = await page.evaluate(() => ({
       mount: document.querySelector('#mount').getBoundingClientRect().width,
       inspector: document.querySelector('a-inspector').getBoundingClientRect().width,
@@ -779,7 +779,7 @@ for (const engine of engines) {
     await page.evaluate(() => { document.querySelector('#mount').style.cssText = 'display: block; width: 220px' })
     let value = { leaf: 'a long string value that cannot fit in the box' }
     for (let i = 0; i < 12; i++) value = { [`level_${i}_key_name`]: value }
-    await renderInspector(page, { value, expandDepth: 20 })
+    await renderInspector(page, { data: value, expandDepth: 20 })
     const sizes = await page.evaluate(() => {
       const tree = document.querySelector('a-inspector > a-tree')
       const probe = document.createElement('span')
@@ -807,12 +807,12 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await page.setViewportSize({ width: 1400, height: 600 })
     const value = { list: Array.from({ length: 60 }, (_, i) => i * 37) }
-    await renderInspector(page, { value, previewBudget: 20 })
+    await renderInspector(page, { data: value, previewBudget: 20 })
     const summary = await page.locator('a-tree-item[item-id="r/.list"] a-inspector-value').textContent()
     assert.ok(summary.endsWith('…'), `the summary ${JSON.stringify(summary)} was not cut`)
     // Spacing is CSS, so the text is shorter than the drawn count.
     assert.ok(summary.length <= 20, `the summary has ${summary.length} characters`)
-    await renderInspector(page, { value })
+    await renderInspector(page, { data: value })
     const full = await page.locator('a-tree-item[item-id="r/.list"] a-inspector-value').textContent()
     assert.ok(full.length > 100, 'without previewBudget, block rows render to the edge')
   })
@@ -821,7 +821,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await page.setViewportSize({ width: 1600, height: 600 })
     const numbers = Array.from({ length: 200 }, (_, i) => i * 37)
-    await renderInspector(page, { value: { n: numbers, a_much_longer_key: numbers.map(String), nested: { deeper: numbers } } })
+    await renderInspector(page, { data: { n: numbers, a_much_longer_key: numbers.map(String), nested: { deeper: numbers } } })
     const sizes = await page.evaluate(() => {
       const inspector = document.querySelector('a-inspector')
       const probe = document.createElement('span')
@@ -905,14 +905,14 @@ for (const engine of engines) {
   test.fast(`${name}: closing a row that expandDepth opened sticks, even after the value changes`, async t => {
     const page = await pageFor(t, engine)
     // expandDepth 2 opens the root and its containers, including b.
-    await renderInspector(page, { value: { a: { x: 1 }, b: { y: 2 } }, expandDepth: 2 })
+    await renderInspector(page, { data: { a: { x: 1 }, b: { y: 2 } }, expandDepth: 2 })
     await until(page, async () => (await ids(page)).includes('r/.b/.y'), 'b did not start open')
     await page.locator(rowText('r/.b')).click()
     await until(page, async () => !(await ids(page)).includes('r/.b/.y'), 'b did not close')
     await page.waitForTimeout(200)
     assert.equal(await isOpen(page, 'r/.b'), false, 'b reopened on its own')
     // A new value with the same paths: b stays closed, and a stays open.
-    await renderInspector(page, { value: { a: { x: 9 }, b: { y: 8 } }, expandDepth: 2 })
+    await renderInspector(page, { data: { a: { x: 9 }, b: { y: 8 } }, expandDepth: 2 })
     await page.waitForTimeout(200)
     assert.equal(await isOpen(page, 'r/.b'), false, 'b reopened after the value changed')
     assert.equal(await isOpen(page, 'r/.a'), true, 'a closed after the value changed')
@@ -920,12 +920,12 @@ for (const engine of engines) {
 
   test.fast(`${name}: replacing the value keeps open the rows whose paths still exist`, async t => {
     const page = await pageFor(t, engine)
-    await renderInspector(page, { value: { a: { x: 1 }, b: { y: 2 }, c: [1, 2] } })
+    await renderInspector(page, { data: { a: { x: 1 }, b: { y: 2 }, c: [1, 2] } })
     await page.locator(rowText('r/.b')).click()
     await page.locator(rowText('r/.c')).click()
     await until(page, async () => (await ids(page)).includes('r/.c/1'), 'c did not open')
     // Reordered keys, and no `c`: `b` stays open by its key, `c` is ignored.
-    await renderInspector(page, { value: { b: { y: 3 }, a: { x: 1 } } })
+    await renderInspector(page, { data: { b: { y: 3 }, a: { x: 1 } } })
     await until(page, async () => JSON.stringify(await ids(page)) === JSON.stringify(['r', 'r/.b', 'r/.b/.y', 'r/.a']), `rows are ${await ids(page)}`)
   })
 
@@ -933,11 +933,11 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await page.setViewportSize({ width: 800, height: 200 })
     const value = { list: Array.from({ length: 60 }, (_, i) => i) }
-    await renderInspector(page, { value, expandDepth: 2, chunkSize: 100 })
+    await renderInspector(page, { data: value, expandDepth: 2, chunkSize: 100 })
     await page.locator('#before').focus()
     // Firefox scrolls a newly focused element into view on the next frame, which would undo a reveal in this one.
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-    await renderInspector(page, { value, expandDepth: 2, chunkSize: 100, current: [{ type: 'property', key: 'list' }, { type: 'index', index: 50 }] })
+    await renderInspector(page, { data: value, expandDepth: 2, chunkSize: 100, current: [{ type: 'property', key: 'list' }, { type: 'index', index: 50 }] })
     await until(page, async () => await page.evaluate(() => {
       const item = document.querySelector('a-tree-item[data-current]')
       const box = item?.querySelector(':scope > a-tree-row').getBoundingClientRect()
@@ -965,7 +965,7 @@ for (const engine of engines) {
   test.fast(`${name}: search counts matches, steps with Enter and Shift+Enter, and Escape clears`, async t => {
     const page = await pageFor(t, engine)
     const value = { countries: ['Peru'], nested: { countries: ['France'], note: 'two countries' } }
-    await renderInspector(page, { value, searchable: true })
+    await renderInspector(page, { data: value, searchable: true })
     // The field sits before the tree, outside role="tree".
     assert.ok(await page.evaluate(() => {
       const toolbar = document.querySelector('a-tree-toolbar')
@@ -1007,7 +1007,7 @@ for (const engine of engines) {
   test.fast(`${name}: the previous and next buttons step through matches`, async t => {
     const page = await pageFor(t, engine)
     const value = { countries: ['Peru'], nested: { countries: ['France'], note: 'two countries' } }
-    await renderInspector(page, { value, searchable: true })
+    await renderInspector(page, { data: value, searchable: true })
     const previous = page.getByRole('button', { name: 'Previous match' })
     const next = page.getByRole('button', { name: 'Next match' })
     assert.ok(await next.isDisabled() && await previous.isDisabled(), 'the buttons are enabled with no matches')
@@ -1094,7 +1094,7 @@ for (const engine of engines) {
 
   test.fast(`${name}: a closed inline summary counts its spacing and stays inline`, async t => {
     const page = await pageFor(t, engine)
-    await renderInspector(page, { layout: 'inline', value: Array.from({ length: 100 }, (_, i) => i) })
+    await renderInspector(page, { layout: 'inline', data: Array.from({ length: 100 }, (_, i) => i) })
     const line = page.locator(row('r'))
     assert.equal(await line.evaluate(line => getComputedStyle(line).display), 'inline')
     const tokens = await line.locator('a-inspector-token').evaluateAll(tokens => tokens.map(token => [token.getAttribute('type'), token.textContent]))

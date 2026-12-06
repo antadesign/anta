@@ -24,13 +24,13 @@ export type InspectorStateChangeDetail = {
   scope: "item" | "subtree" | "reveal"
 }
 
-/** Public props for the `<Inspector>` value tree. */
+/** Public props for the `<Inspector>` tree. */
 export interface InspectorProps extends Omit<BaseProps, "children"> {
-  /** The value to show. Any JavaScript value works, including cycles, Maps,
-   *  errors, and proxies; nothing is read until its row is shown. Rows show a
-   *  snapshot: what's been read stays until `value` is a different object, so
-   *  pass a new value to show a change made in place. */
-  value: unknown
+  /** Data to display. Pass any JavaScript value, including parsed JSON,
+   *  cyclic objects, errors, and Maps. Inspector reads each value when its row
+   *  is shown and caches what it reads. Pass a new object to `data` to show
+   *  changes made in place. */
+  data: unknown
   /** `block` shows the tree on its own lines. `inline` shows a one-line
    *  summary that sits in a sentence or table cell, and becomes a block when
    *  opened.
@@ -66,13 +66,13 @@ export interface InspectorProps extends Omit<BaseProps, "children"> {
   unquotedStrings?: boolean
   /** Controlled open rows, as path keys (`inspectorPathKey`). When set, you
    *  own open and close: a click or key only requests a change through
-   *  `onStateChange`. Keys that name no row, as after `value` changes, are
+   *  `onStateChange`. Keys that name no row, as after `data` changes, are
    *  ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which
    *  name positions and can stop matching when a list's length or `chunkSize`
    *  changes. Leave it undefined for uncontrolled. */
   open?: string[]
   /** Rows open on first render, as path keys, uncontrolled. When omitted,
-   *  `expandDepth` decides. Replacing `value` keeps the open rows whose paths
+   *  `expandDepth` decides. Replacing `data` keeps the open rows whose paths
    *  still exist. */
   defaultOpen?: string[]
   /** Fired before rows open or close. `detail.ids` are the path keys the
@@ -211,12 +211,12 @@ function findRow(rows: readonly InspectTreeRow[], id: string): InspectTreeRow | 
  *
  * @example
  * ```tsx
- * <Inspector value={testResult} aria-label="Test result" />
- * <Text>Failed with <Inspector layout="inline" value={error} aria-label="Error" /></Text>
+ * <Inspector data={testResult} aria-label="Test result" />
+ * <Text>Failed with <Inspector layout="inline" data={error} aria-label="Error" /></Text>
  * ```
  */
 export const Inspector = ({
-  value,
+  data,
   layout = "block",
   expandDepth = layout === "inline" ? 0 : 1,
   chunkSize,
@@ -235,8 +235,8 @@ export const Inspector = ({
   ...rest
 }: InspectorProps) => {
   const root = useMemo(
-    () => describe(value, { numeric_base: numericBase, unquoted_strings: unquotedStrings, symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }),
-    [value, numericBase, unquotedStrings],
+    () => describe(data, { numeric_base: numericBase, unquoted_strings: unquotedStrings, symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }),
+    [data, numericBase, unquotedStrings],
   )
   const inline = layout === "inline"
   const summaryLimit = inline ? undefined : previewBudget ?? BLOCK_SUMMARY_LIMIT

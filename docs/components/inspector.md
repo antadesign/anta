@@ -1,7 +1,7 @@
 # Inspector
 
-Inspector shows any JavaScript value as a tree you can explore, such as test
-results, errors, and logs. Rows read like an object in browser DevTools and
+Pass `data` to Inspector to explore parsed JSON, test results, errors, or any
+other JavaScript value in a tree. Rows read like an object in browser DevTools and
 open one level at a time, so a large value is read only as far as it's shown.
 Select a row to open or close it. Inspector is an implementation of
 [Tree](./tree.md): its rows are Tree items, with a monospace look, a copy menu, and
@@ -36,7 +36,7 @@ function Demo() {
     balances: Array.from({ length: 250 }, (_, i) => Math.round(1000 + Math.sin(i / 7) * 400) / 100),
     stack: stackTrace('total mismatch'),
   }
-  return <Inspector value={result} aria-label="Test result" />
+  return <Inspector data={result} aria-label="Test result" />
 }
 ```
 
@@ -73,9 +73,9 @@ function Demo() {
         </Box>
         <Checkbox label="No limit (Infinity)" checked={unlimited} onStateChange={(_event, { next }) => setUnlimited(next === true)} />
       </Box>
-      <Inspector value={{ run }} previewBudget={previewBudget} aria-label="Run, block layout" />
+      <Inspector data={{ run }} previewBudget={previewBudget} aria-label="Run, block layout" />
       <Text>
-        Inline: <Inspector layout="inline" value={run} previewBudget={previewBudget} aria-label="Run, inline layout" />
+        Inline: <Inspector layout="inline" data={run} previewBudget={previewBudget} aria-label="Run, inline layout" />
       </Text>
     </Box>
   )
@@ -105,7 +105,7 @@ function Demo() {
       <Slider label="Container width" min={160} max={640} step={10} value={width} valueSuffix="px"
         onValueChange={(_event, { value }) => setWidth(value)} />
       <Box style={{ width: `${width}px`, maxWidth: '100%', border: '1px solid var(--border-2)', borderRadius: 4, padding: 4 }}>
-        <Inspector value={failure} expandDepth={10} aria-label="Nested failure" />
+        <Inspector data={failure} expandDepth={10} aria-label="Nested failure" />
       </Box>
     </Box>
   )
@@ -133,9 +133,9 @@ function Demo() {
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
       {/* 1,500 items: ranges of 1,000, then 100. */}
-      <Inspector value={{ samples }} expandDepth={2} aria-label="1,500 samples" />
+      <Inspector data={{ samples }} expandDepth={2} aria-label="1,500 samples" />
       {/* 100,000 items with chunkSize 50: ranges of 50,000, 5,000, 500, then 50. */}
-      <Inspector value={{ events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
+      <Inspector data={{ events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
     </Box>
   )
 }
@@ -187,7 +187,7 @@ function Demo() {
         <Button size="small" priority="secondary" label="Expand all" onClick={() => setOpen(all())} />
         <Button size="small" priority="secondary" label="Collapse all" onClick={() => { setOpen([]); setCurrent(undefined) }} />
       </Box>
-      <Inspector value={run} open={open} onStateChange={(_event, { next }) => setOpen(next)} current={current} aria-label="Run" />
+      <Inspector data={run} open={open} onStateChange={(_event, { next }) => setOpen(next)} current={current} aria-label="Run" />
     </Box>
   )
 }
@@ -200,21 +200,17 @@ symbol's description, with a count that tells apart symbols sharing one.
 
 ## Replace the value
 
-Open rows are path keys, so they belong to the paths, not to one value. When
-`value` changes, rows whose paths still exist stay open, and keys that name no
-row are ignored. `expandDepth` applies only to the first value; after that, the
-open rows carry over. Select the button to switch runs: the `nodes` row and
-`api-2`, which both runs have, stay open.
+When `data` changes, rows whose paths still exist stay open. `expandDepth`
+applies to the initial data. Select **Show seed 43** to switch runs. The `nodes`
+and `api-2` rows stay open because both runs have them.
 
 The open keys also hold the ranges of long lists, such as `r~g1~0-99`. A range
 key names positions in the list, not a path, so it can stop matching when the
 list's length or `chunkSize` changes. Save only path keys, from
 `inspectorPathKey`, when open rows need to outlast such changes.
 
-The Inspector shows a snapshot. It reads `value` when it renders and keeps what
-it read until `value` is a different object, so changing an object or Map in
-place doesn't update the rows. Pass a new value, such as a copy, to show a
-change.
+Inspector caches what it reads from `data`. If you change an object or Map in
+place, pass a new object, such as a copy, to show the change.
 
 ```tsx
 import { useState } from 'preact/hooks'
@@ -232,7 +228,7 @@ function Demo() {
       <Box>
         <Button size="small" priority="secondary" label={`Show seed ${runs[1 - index].seed}`} onClick={() => setIndex(1 - index)} />
       </Box>
-      <Inspector value={runs[index]} defaultOpen={['r', 'r/.nodes', 'r/.nodes/.api-2']} aria-label="Run" />
+      <Inspector data={runs[index]} defaultOpen={['r', 'r/.nodes', 'r/.nodes/.api-2']} aria-label="Run" />
     </Box>
   )
 }
@@ -282,7 +278,7 @@ const report = {
 }
 
 function Demo() {
-  return <Inspector value={report} searchable aria-label="Region report" />
+  return <Inspector data={report} searchable aria-label="Region report" />
 }
 ```
 
@@ -307,7 +303,7 @@ const cluster = {
 function Demo() {
   return (
     <Inspector
-      value={cluster}
+      data={cluster}
       expandDepth={3}
       searchable
       // The query is a pattern, such as ^(api|db)-\d$; an invalid one matches nothing.
@@ -340,7 +336,7 @@ const latency = {
 function Demo() {
   return (
     <Inspector
-      value={latency}
+      data={latency}
       expandDepth={3}
       searchable
       // The query is a number; values above it match. Try 100.
@@ -368,7 +364,7 @@ const samples = Array.from({ length: 100000 }, (_, i) =>
 
 function Demo() {
   // The CSS tab gives the tree a height, so the search field stays in view.
-  return <Inspector className="inspector-scroll" value={{ samples }} searchable aria-label="Latency samples" />
+  return <Inspector className="inspector-scroll" data={{ samples }} searchable aria-label="Latency samples" />
 }
 ```
 
@@ -393,14 +389,14 @@ function Demo() {
   return (
     <Box display="grid" gap={16} style={{ width: '100%' }}>
       <Text>
-        The assertion failed with <Inspector layout="inline" value={details} aria-label="Assertion details" /> after
+        The assertion failed with <Inspector layout="inline" data={details} aria-label="Assertion details" /> after
         three retries.
       </Text>
       <table>
         <thead><tr><th>Property</th><th>Last value</th></tr></thead>
         <tbody>
-          <tr><td>No account goes negative</td><td><Inspector layout="inline" value={{ account: 'acct_2', balance: 12.5 }} aria-label="Last value for No account goes negative" /></td></tr>
-          <tr><td>Leader elected after a partition</td><td><Inspector layout="inline" value={{ term: 7, leader: 'api-1' }} aria-label="Last value for Leader elected after a partition" /></td></tr>
+          <tr><td>No account goes negative</td><td><Inspector layout="inline" data={{ account: 'acct_2', balance: 12.5 }} aria-label="Last value for No account goes negative" /></td></tr>
+          <tr><td>Leader elected after a partition</td><td><Inspector layout="inline" data={{ term: 7, leader: 'api-1' }} aria-label="Last value for Leader elected after a partition" /></td></tr>
         </tbody>
       </table>
     </Box>
@@ -444,7 +440,7 @@ function Demo() {
     <Box display="grid" gap={4} style={{ width: '100%' }}>
       {entries.map(entry => (
         <Text key={`${entry.time}-${entry.message}`}>
-          {entry.time} {entry.message} <Inspector layout="inline" value={entry.value} aria-label={entry.message} />
+          {entry.time} {entry.message} <Inspector layout="inline" data={entry.value} aria-label={entry.message} />
         </Text>
       ))}
     </Box>
@@ -493,7 +489,7 @@ function Demo() {
     options: { retries: 2, timeout_ms: 2500 },
   }
   // Right-click a row, or select its ⋯, to copy its value, its JSON, or its path.
-  return <Inspector value={value} expandDepth={3} aria-label="Run" />
+  return <Inspector data={value} expandDepth={3} aria-label="Run" />
 }
 ```
 
@@ -524,7 +520,7 @@ function Demo() {
   failure.stack = stackTrace('commit failed')
   const node: Record<string, unknown> = { id: 'api-1', role: 'leader', failure }
   node.self = node
-  return <Inspector value={node} expandDepth={2} aria-label="Cluster node" />
+  return <Inspector data={node} expandDepth={2} aria-label="Cluster node" />
 }
 ```
 
@@ -541,7 +537,7 @@ than a closed row's summary, can open: it shows its text unescaped, one row per
 line.
 
 ```tsx
-<Inspector value={{ count: 42, big: 12345678901234567890n, ok: true, missing: null, unset: undefined, name: 'ledger-api', log: 'transfer started\ntransfer failed' }} aria-label="Primitives" />
+<Inspector data={{ count: 42, big: 12345678901234567890n, ok: true, missing: null, unset: undefined, name: 'ledger-api', log: 'transfer started\ntransfer failed' }} aria-label="Primitives" />
 ```
 
 ### Arrays and nested objects
@@ -551,7 +547,7 @@ element is keyed by its index. Holes in a sparse array show as
 `<1 empty slot>`. An empty array or object shows `[]` or `{}` and can't open.
 
 ```tsx
-<Inspector value={{ results: [{ test: 'transfer', ok: true }, { test: 'withdraw', ok: false, error: { code: 'E_BALANCE' } }], sparse: [1, , 3], empty: { list: [], object: {} } }} expandDepth={3} aria-label="Nested" />
+<Inspector data={{ results: [{ test: 'transfer', ok: true }, { test: 'withdraw', ok: false, error: { code: 'E_BALANCE' } }], sparse: [1, , 3], empty: { list: [], object: {} } }} expandDepth={3} aria-label="Nested" />
 ```
 
 ### Map and Set
@@ -565,7 +561,7 @@ unavailable for Set items, Map keys, and entries with an object key, since no
 expression reaches them.
 
 ```tsx
-<Inspector value={{ roles: new Map([['api-1', 'leader'], [{ host: 'db', port: 5432 }, 'primary']]), tags: new Set(['flaky', 'slow']) }} expandDepth={2} aria-label="Map and Set" />
+<Inspector data={{ roles: new Map([['api-1', 'leader'], [{ host: 'db', port: 5432 }, 'primary']]), tags: new Set(['flaky', 'slow']) }} expandDepth={2} aria-label="Map and Set" />
 ```
 
 ### Symbols
@@ -578,7 +574,7 @@ symbol-keyed data properties show, and `repr()` leaves them out.
 
 ```tsx
 const trace = Symbol('trace')
-<Inspector value={{ asValues: [trace, Symbol.iterator, Symbol.for('app.key')], asKeys: { plain: 1, [trace]: 2 } }} expandDepth={2} aria-label="Symbols" />
+<Inspector data={{ asValues: [trace, Symbol.iterator, Symbol.for('app.key')], asKeys: { plain: 1, [trace]: 2 } }} expandDepth={2} aria-label="Symbols" />
 ```
 
 ### RegExp, Error, and Date
@@ -588,7 +584,7 @@ and opens to its `cause` and its `stack`. A Date shows its ISO time in UTC, or
 `Date("Invalid Date")`.
 
 ```tsx
-<Inspector value={{ pattern: /^acct_\d+$/gi, failure: new Error('commit failed', { cause: new RangeError('index 9 out of range') }), started: new Date(), invalid: new Date('not a date') }} expandDepth={2} aria-label="Built-ins" />
+<Inspector data={{ pattern: /^acct_\d+$/gi, failure: new Error('commit failed', { cause: new RangeError('index 9 out of range') }), started: new Date(), invalid: new Date('not a date') }} expandDepth={2} aria-label="Built-ins" />
 ```
 
 ### Classes and instances
@@ -600,7 +596,7 @@ A class with no static members, and an instance with no fields, can't open.
 ```tsx
 class Account { static count = 2; id = 'acct_2'; balance = 12.5 }
 class Marker {}
-<Inspector value={{ Account, account: new Account(), Marker, marker: new Marker() }} expandDepth={2} aria-label="Classes" />
+<Inspector data={{ Account, account: new Account(), Marker, marker: new Marker() }} expandDepth={2} aria-label="Classes" />
 ```
 
 ### Functions
@@ -613,7 +609,7 @@ or `[native code]`, and a function's body isn't data to inspect. A function
 with its own properties, such as a class's static members, opens to them.
 
 ```tsx
-<Inspector value={{ named: function transfer(amount) { return amount }, arrow: amount => amount * 2, async: async function load() {}, generator: function* steps() {} }} aria-label="Functions" />
+<Inspector data={{ named: function transfer(amount) { return amount }, arrow: amount => amount * 2, async: async function load() {}, generator: function* steps() {} }} aria-label="Functions" />
 ```
 
 ### Generators and iterators
@@ -624,7 +620,7 @@ A generator, an async generator, or a built-in iterator, such as the one
 the Inspector never does.
 
 ```tsx
-<Inspector value={{ generator: (function* steps() { yield 1 })(), mapEntries: new Map([['api-1', 'leader']]).entries() }} aria-label="Iterators" />
+<Inspector data={{ generator: (function* steps() { yield 1 })(), mapEntries: new Map([['api-1', 'leader']]).entries() }} aria-label="Iterators" />
 ```
 
 ### Circular references
@@ -643,7 +639,7 @@ api_node.peers.push({ id: 'api-2', leader: api_node })
 api_node.self = api_node
 const value = { api_node }
 value.whole = value
-<Inspector value={value} expandDepth={3} aria-label="Cycles" />
+<Inspector data={value} expandDepth={3} aria-label="Cycles" />
 ```
 
 ### Large lists and ranges
@@ -653,7 +649,7 @@ A list longer than `chunkSize` shows ranges that open like rows; see
 then 100.
 
 ```tsx
-<Inspector value={{ samples: Array.from({ length: 1500 }, (_, i) => i / 10) }} aria-label="Samples" />
+<Inspector data={{ samples: Array.from({ length: 1500 }, (_, i) => i / 10) }} aria-label="Samples" />
 ```
 
 ### A primitive at the root
@@ -662,8 +658,8 @@ The whole value can be a primitive. It's one row, which opens only for a long
 or multiline string.
 
 ```tsx
-<Inspector value={42} aria-label="A number" />
-<Inspector value={Symbol('trace')} aria-label="A symbol" />
+<Inspector data={42} aria-label="A number" />
+<Inspector data={Symbol('trace')} aria-label="A symbol" />
 ```
 
 ## Custom types
@@ -720,7 +716,7 @@ function Demo() {
     took: new Duration(92500),
     container: new Container('api-1', 'demo/api:1.4.2', 311),
   }
-  return <Inspector value={event} expandDepth={2} aria-label="Event" />
+  return <Inspector data={event} expandDepth={2} aria-label="Event" />
 }
 ```
 
@@ -766,16 +762,16 @@ before the tree, outside its `role="tree"`.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | unknown | — | The value to show. Any JavaScript value works, including cycles, Maps, errors, and proxies; nothing is read until its row is shown. Rows show a snapshot: what's been read stays until `value` is a different object, so pass a new value to show a change made in place. |
+| `data` | unknown | — | Data to display. Pass any JavaScript value, including parsed JSON, cyclic objects, errors, and Maps. Inspector reads each value when its row is shown and caches what it reads. Pass a new object to `data` to show changes made in place. |
 | `aria-label?` | string | — | Accessible name for the tree. Give every Inspector one, such as the name of the value it shows, so screen readers can tell several apart. |
 | `chunkSize?` | number | 100 | An array, object, Map, or Set with more children than this shows them in ranges, such as `[0…99]`, that open like any row. Ranges nest by tens until a level has at most 10: 100,000 items show as ranges of 10,000, then 1,000, then 100. A range reads its children only when it opens. A custom type's `iterable_like` list, which may never end, shows this many items a page at a time instead. |
 | `current?` | InspectorPath | — | The row to reveal, by path: it's scrolled into view and marked `data-current`. Open its ancestors with `inspectorExpandToPath` so it's shown. Focus doesn't move. |
-| `defaultOpen?` | string[] | — | Rows open on first render, as path keys, uncontrolled. When omitted, `expandDepth` decides. Replacing `value` keeps the open rows whose paths still exist. |
+| `defaultOpen?` | string[] | — | Rows open on first render, as path keys, uncontrolled. When omitted, `expandDepth` decides. Replacing `data` keeps the open rows whose paths still exist. |
 | `expandDepth?` | number | 1, or 0 with `layout="inline" | Levels open when the value first renders. `0` starts with the value closed to a one-line summary. Strings always start closed. |
 | `layout?` | 'block' \| 'inline' | 'block' | `block` shows the tree on its own lines. `inline` shows a one-line summary that sits in a sentence or table cell, and becomes a block when opened. |
 | `numericBase?` | 'binary' \| 'octal' \| 'decimal' \| 'hex' | 'decimal' | Base for numbers. |
 | `onStateChange?` | (event, detail) => void | — | Fired before rows open or close. `detail.ids` are the path keys the request changes, the requested row first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open path keys and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, and `'reveal'` when a search step opens a match's ancestors. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, and both carry the same `prev`, so setting `open` to `next` would drop the first. A subtree close lists the rows open at the last render. |
-| `open?` | string[] | — | Controlled open rows, as path keys (`inspectorPathKey`). When set, you own open and close: a click or key only requests a change through `onStateChange`. Keys that name no row, as after `value` changes, are ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which name positions and can stop matching when a list's length or `chunkSize` changes. Leave it undefined for uncontrolled. |
+| `open?` | string[] | — | Controlled open rows, as path keys (`inspectorPathKey`). When set, you own open and close: a click or key only requests a change through `onStateChange`. Keys that name no row, as after `data` changes, are ignored. The keys include long lists' ranges, such as `r~g1~0-99`, which name positions and can stop matching when a list's length or `chunkSize` changes. Leave it undefined for uncontrolled. |
 | `previewBudget?` | number | 80 with `layout="inline"`; none in block layout | Characters in a closed row's one-line summary, counting the space after each comma and colon. Strings longer than this can open. In block layout, a summary without one ends at the row's edge; with one, it ends at this many characters, or at the edge if that comes first. `Infinity` shows the whole value. |
 | `searchable?` | boolean | — | Shows a search field above the tree. A row matches on its key or its own value: a primitive's text, a string's text, or a container's type, such as `Array(3)`, never a closed row's preview of its children. Array indices don't match. Enter or the next button reveals the next match, opening the rows above it; Shift+Enter or the previous button reveals the previous one; Escape clears the field. |
 | `searchMatcher?` | (query) => InspectorMatcher | — | Turns the typed query into a matcher: a RegExp, whose hits are highlighted, or a function of a row's text, which highlights the whole field. The default ignores case and treats spaces as any whitespace. Pass a stable function, defined outside the component or memoized: a new one on each render searches the whole value again each render. |
@@ -871,10 +867,10 @@ function Demo() {
     <div style={{ display: 'grid', gap: 16 }}>
       <Text>
         Assertion failed with{' '}
-        <Inspector layout="inline" value={{ expected: 1000000, observed: 999987.5, account: 'acct_9f31' }} aria-label="Assertion details" />{' '}
+        <Inspector layout="inline" data={{ expected: 1000000, observed: 999987.5, account: 'acct_9f31' }} aria-label="Assertion details" />{' '}
         after 3 retries.
       </Text>
-      <Inspector value={run} aria-label="Test run" />
+      <Inspector data={run} aria-label="Test run" />
     </div>
   )
 }
