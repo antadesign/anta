@@ -125,7 +125,7 @@ export class ASwitchElement extends HTMLElementBase {
     internals.ariaChecked = this.currentState === "checked" ? "true" : "false";
     internals.setFormValue?.(
       this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
-      ownFormState(this, this.currentState),
+      ownFormState(this, this.currentState, this.getAttribute("value") ?? ""),
     );
   }
 
@@ -146,7 +146,7 @@ export class ASwitchElement extends HTMLElementBase {
 
   formStateRestoreCallback(saved: string, mode?: string) {
     if (this.#isControlled) return;
-    const state = restoredFormState(this, saved, mode);
+    const state = restoredFormState(this, saved, mode, this.getAttribute("value") ?? "");
     if (state === undefined) return;
     this.dirty = true;
     this.currentState = parseState(state);

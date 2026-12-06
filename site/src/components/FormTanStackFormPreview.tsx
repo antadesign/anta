@@ -169,7 +169,7 @@ export default function FormTanStackFormPreview() {
 
         <Box display="flex" gap={8}>
           <Button type="submit" priority="primary" loading={isSubmitting}>Launch the test run</Button>
-          <Button type="reset">Reset</Button>
+          <Button type="reset" disabled={isSubmitting}>Reset</Button>
         </Box>
       </Form>
       {launched && (

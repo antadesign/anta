@@ -462,7 +462,7 @@ Type `team` in **Key**, leave **Value** empty, and select **Save attributes**. F
 
 ## Form libraries
 
-A form library can hold the values, run the validation, and handle the submit. [Form integrations](/form-integrations/) runs one form on [React Hook Form](/form-integrations/react-hook-form/), [Formik](/form-integrations/formik/), and [TanStack Form](/form-integrations/tanstack-form/). It has two functions that connect each Anta field to the library.
+A form library can hold the values, run the validation, and handle the submit. [Form integrations](https://anta.design/form-integrations/)) runs one form on [React Hook Form](https://anta.design/form-integrations/react-hook-form/)), [Formik](https://anta.design/form-integrations/formik/)), and [TanStack Form](https://anta.design/form-integrations/tanstack-form/)). It has two functions that connect each Anta field to the library.
 
 ## Component props
 

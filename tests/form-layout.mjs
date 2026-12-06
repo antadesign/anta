@@ -67,6 +67,20 @@ for (const engine of engines) {
     }
   })
 
+  test.fast(`${engine.name()}: with a zero field minimum the label stays above until the label and gap fit`, async t => {
+    const { page } = await fixture(t, engine, `<form data-anta id="form" style="--form-field-min:0px">${input('name', 'Name')}<a-checkbox role="checkbox" tabindex="0" name="agree"><a-checkbox-label>Agree</a-checkbox-label></a-checkbox></form>`)
+    // 140 label + 12 gap = 152. Just under it, the indent must not be wider than the form.
+    for (const [width, beside] of [[150, false], [151.2, false], [151.5, false], [151.98, false], [152, false], [152.02, true], [153, true], [200, true]]) {
+      await page.locator('#form').evaluate((form, width) => { form.style.width = `${width}px` }, width)
+      const [row] = await measure(page, '#form')
+      // A Checkbox starts at the field column: its margin is the form's indent.
+      const indent = await page.locator('#form a-checkbox').evaluate(el => parseFloat(getComputedStyle(el).marginInlineStart))
+      near(row.label.width, beside ? 140 : row.host.width, `label width at ${width}px`)
+      if (row.field) near(row.field.x, beside ? 152 : 0, `field start at ${width}px`)
+      near(indent, beside ? 152 : 0, `indent at ${width}px`)
+    }
+  })
+
   test(`${engine.name()}: a label taller than its field leaves the hint under the field`, async t => {
     const { page } = await fixture(t, engine, `<form data-anta id="form" style="width:560px">
       ${input('email', 'Notify by email when the run finishes (optional)', { hint: 'Separate multiple addresses with commas.' })}

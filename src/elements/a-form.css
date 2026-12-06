@@ -25,10 +25,12 @@
        browser lays out, which step by 1/64px or 1/60px. At a width where the
        sum is zero, the label width, the gap, and the indent would disagree.
        The factor is large enough that one such step reaches either extreme.
+       A `--form-field-min` under 1px counts as 1px here, so a label never moves
+       beside its field in a container narrower than the label and the gap.
        `--_form-indent` is where the field column starts: the label width plus
        the gap, or zero when labels are above. */
     --_form-side: calc(var(--_form-label-width) + var(--_form-label-gap));
-    --_form-fits: calc((100% - var(--_form-side) - var(--_form-field-min) + 0.995px) * 999999);
+    --_form-fits: calc((100% - var(--_form-side) - max(var(--_form-field-min), 1px) + 0.995px) * 999999);
     --_form-indent: clamp(0px, var(--_form-fits), var(--_form-side));
 
     /* At most `--form-columns` columns, and fewer when a column would be

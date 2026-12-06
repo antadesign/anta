@@ -144,7 +144,7 @@ export default function FormFormikPreview() {
 
           <Box display="flex" gap={8}>
             <Button type="submit" priority="primary" loading={formik.isSubmitting}>Launch the test run</Button>
-            <Button type="reset">Reset</Button>
+            <Button type="reset" disabled={formik.isSubmitting}>Reset</Button>
           </Box>
         </Form>
       </FormikProvider>
