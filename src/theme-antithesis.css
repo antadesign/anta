@@ -609,6 +609,12 @@
     --_tree-row-radius: 999px;
   }
 
+  /* Antithesis Mono sits high in a centered line box. */
+  a-inspector:is(:not([layout="inline"]), [open]) a-tree-row > a-tree-value {
+    position: relative;
+    inset-block-start: 1px;
+  }
+
   /* Tabs round with buttons. Half the tab height (12/14/16px) gives a pill per
      tab while a vertical track stays a rounded rectangle. Steps reuses the strip
      without its track or pill, so it keeps its own geometry. */

@@ -181,6 +181,7 @@ before(async () => {
   })
   for (const file of result.outputFiles) if (file.path.endsWith('.js')) assets.set('/app.js', file.text)
   assets.set('/axe.js', await readFile(require.resolve('axe-core/axe.min.js'), 'utf8'))
+  assets.set('/antithesis.css', await readFile(resolve(source, 'theme-antithesis.css'), 'utf8'))
   assets.set('/boot.js', `window.cspViolations=[]; document.addEventListener('securitypolicyviolation', e=>window.cspViolations.push(e.effectiveDirective));`)
   server = createServer((req, res) => {
     res.setHeader('Content-Security-Policy', policy)
@@ -577,6 +578,28 @@ for (const engine of engines) {
     assert.deepEqual(await ids(page), ['r'])
     await page.locator(rowText('r')).click()
     await until(page, async () => await display() === 'block', 'the inline Inspector did not become a block')
+  })
+
+  test.fast(`${name}: Antithesis lowers the label in block rows and preserves the inline baseline`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page)
+    const rootLabel = page.locator(rowText('r'))
+    const centerOffset = () => rootLabel.evaluate(label => {
+      const center = el => {
+        const { top, height } = el.getBoundingClientRect()
+        return top + height / 2
+      }
+      return center(label) - center(label.parentElement)
+    })
+    assert.equal(await centerOffset(), 0)
+    await page.addStyleTag({ url: '/antithesis.css' })
+    assert.equal(await centerOffset(), 1)
+
+    await renderInspector(page, { layout: 'inline', open: [] })
+    const offset = () => rootLabel.evaluate(label => getComputedStyle(label).insetBlockStart)
+    assert.equal(await offset(), 'auto')
+    await renderInspector(page, { layout: 'inline', open: ['r'] })
+    assert.equal(await centerOffset(), 1)
   })
 
   test.fast(`${name}: axe finds no WCAG A violations in an open tree`, async t => {
