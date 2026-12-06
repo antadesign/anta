@@ -3,7 +3,7 @@
 // renders from `options`, so it never inspects children and keeps the roving Tab
 // stop private. The `a-tree` element handles every click and key and writes no
 // DOM; this wrapper renders what it reports. See src/elements/a-tree.ts.
-import { nativeStateChange, optionPresentationAttrs, useValueMirror } from "../anta_helpers"
+import { nativeStateChange, optionPresentationAttrs, roundAttr, roundStyle, useValueMirror } from "../anta_helpers"
 import type { ATreeItemStateChangeDetail, BaseProps, OptionPresentationProps } from "../general_types"
 import type { IconShape } from "../elements/a-icon.shapes"
 import { useId, useMemo, useState } from "../jsx-runtime"
@@ -99,6 +99,11 @@ export interface TreeItemState {
 
 /** Props shared by both Tree label modes. */
 export interface TreeCommonProps extends Omit<BaseProps, "children"> {
+  /** Sets the text size and line height for all rows. Omit to inherit them. */
+  size?: "small" | "medium" | "large"
+  /** Rounds each row into a pill. Pass a number in pixels or a CSS length for
+   *  a custom radius. */
+  round?: boolean | number | string
   /** Controlled open items, by id. When set, you own open and close: the tree
    *  shows exactly this, and a click or key only requests a change through
    *  `onStateChange`. `[]` is controlled with nothing open. Leave it undefined
@@ -281,6 +286,8 @@ export const Tree: {
   <Item extends object>(props: TreeProps<Item>): React.ReactElement
 } = ({
   items,
+  size,
+  round,
   open,
   defaultOpen,
   onStateChange,
@@ -450,6 +457,8 @@ export const Tree: {
   return (
     <a-tree
       role="tree"
+      size={size}
+      round={roundAttr(round)}
       actions-placement={actionsPlacement}
       // The element skips the values it starts with, so the first render never
       // focuses or scrolls; each later change does.
@@ -458,7 +467,7 @@ export const Tree: {
       data-defer-menu={deferItemMenu ? "" : undefined}
       {...events}
       class={className}
-      style={style}
+      style={roundStyle(round, "--_tree-row-radius", style)}
       {...rest}
     >
       {nodes.map((node, i) => renderItem(node, 0, String(i)))}

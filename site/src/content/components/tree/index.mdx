@@ -10,7 +10,7 @@ import Playground from '../../../components/PlaygroundEmbed.astro'
 import Preview from '../../../components/Preview.astro'
 import PropsTable from '../../../components/PropsTable.astro'
 import treeDemo from './tree.demo.ts'
-import { ActionsAlignDemo, ActionsDemo, ControlledDemo, FileSearchDemo, FolderDemo, IndicatorDemo, NestedItemsDemo, RenderLabelDemo, StylingDemo } from '../../../components/TreeDemos'
+import { ActionsAlignDemo, ActionsDemo, ControlledDemo, FileSearchDemo, FolderDemo, IndicatorDemo, NestedItemsDemo, RenderLabelDemo, RowAppearanceDemo, StylingDemo } from '../../../components/TreeDemos'
 
 # Tree
 
@@ -131,6 +131,25 @@ reserve the same space so labels line up at each level.
 ```
 
 Use `renderIndicator` to choose an indicator based on the item or its open state.
+
+## Set row size and shape
+
+Set `size` to `small`, `medium`, or `large` to use Anta's text size and line
+height for every row. Leave out `size` to inherit the surrounding typography.
+Use `round` for pill-shaped rows, or pass a number in pixels or a CSS length
+for a custom radius.
+
+<Preview direction="column" align="stretch">
+  <RowAppearanceDemo client:load />
+</Preview>
+
+```tsx folded
+<>
+  <Tree aria-label="Small build checks" items={items} size="small" round current="Tests" />
+  <Tree aria-label="Medium build checks" items={items} size="medium" current="Tests" />
+  <Tree aria-label="Large build checks" items={items} size="large" round={6} current="Tests" />
+</>
+```
 
 <span id="add-actions-and-a-context-menu"></span>
 
@@ -507,6 +526,9 @@ attributes out for a leaf.
 Set `tabindex="0"` on `a-tree` to make the tree itself the Tab stop. The JSX
 component moves `tabindex="0"` to the active item.
 
+Set `size="small"`, `size="medium"`, or `size="large"` on `a-tree` to size
+the rows. Add `round` for pill-shaped rows.
+
 Put row buttons inside `a-tree-actions`, a child of `a-tree-row`. Give them
 `tabindex="-1"` so users reach them with the arrow keys. Add `data-anta` to a
 native button for the same styling and sizing as a JSX Tree action. Set
@@ -569,9 +591,8 @@ Read the `request` from `itemmenu` and set the following menu's
 
 <Disclosure title="Styling">
 
-Tree inherits the surrounding font. It reserves 16 px for each indicator,
-including while the custom element loads. Change that space with
-`--tree-indicator-size`.
+Tree reserves 16 px for each indicator, including while the custom element
+loads. Change that space with `--tree-indicator-size`.
 
 Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
 `--tree-row-padding` for vertical padding, and `--tree-gap` for space between

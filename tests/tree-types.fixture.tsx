@@ -21,7 +21,9 @@ void <Tree items={[{ label: 'src', children: [{ label: <em>index.ts</em> }] }]} 
 void <Tree items={[{ label: 'src' }]} renderLabel={(item: TreeItemWithId) => item.label} />
 void <Tree items={[{ label: 'src' }]} renderLabel={renderLabel} />
 void <Tree items={[{ label: 'src' }]} renderIndicator={item => item.id} />
-void <a-tree actions-placement="end" />
+void <Tree items={[{ label: 'src' }]} size="large" round={0} />
+void <Tree items={files} renderLabel={file => file.name} size="small" round="0.5rem" />
+void <a-tree actions-placement="end" size="medium" round />
 
 declare const props: TreeProps<FileEntry>
 void <Tree {...props} />
@@ -38,5 +40,7 @@ void <Tree items={files} renderLabel={file => file.missing} />
 void <Tree items={[{ name: 'src', children: 'index.ts' }]} renderLabel={file => file.name} />
 // @ts-expect-error Actions go either after the label or at the end of the row.
 void <Tree items={[{ label: 'src' }]} actionsPlacement="center" />
+// @ts-expect-error Tree sizes use Anta's three named sizes.
+void <Tree items={[{ label: 'src' }]} size="compact" />
 // @ts-expect-error Search controls are rendered beside the tree.
 void <Tree items={[{ label: 'src' }]} toolbar={<div />} />

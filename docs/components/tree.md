@@ -96,6 +96,21 @@ reserve the same space so labels line up at each level.
 
 Use `renderIndicator` to choose an indicator based on the item or its open state.
 
+## Set row size and shape
+
+Set `size` to `small`, `medium`, or `large` to use Anta's text size and line
+height for every row. Leave out `size` to inherit the surrounding typography.
+Use `round` for pill-shaped rows, or pass a number in pixels or a CSS length
+for a custom radius.
+
+```tsx
+<>
+  <Tree aria-label="Small build checks" items={items} size="small" round current="Tests" />
+  <Tree aria-label="Medium build checks" items={items} size="medium" current="Tests" />
+  <Tree aria-label="Large build checks" items={items} size="large" round={6} current="Tests" />
+</>
+```
+
 <a id="add-actions-and-a-context-menu"></a>
 
 ## Actions and a menu
@@ -422,6 +437,8 @@ and block activation and expansion.
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
 | `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
 | `renderLabel?` | (item, state) => ReactNode | — | Renders each row's label from the item and its state. |
+| `round?` | boolean \| number \| string | — | Rounds each row into a pill. Pass a number in pixels or a CSS length for a custom radius. |
+| `size?` | 'small' \| 'medium' \| 'large' | — | Sets the text size and line height for all rows. Omit to inherit them. |
 
 ## Item props
 
@@ -473,6 +490,9 @@ attributes out for a leaf.
 
 Set `tabindex="0"` on `a-tree` to make the tree itself the Tab stop. The JSX
 component moves `tabindex="0"` to the active item.
+
+Set `size="small"`, `size="medium"`, or `size="large"` on `a-tree` to size
+the rows. Add `round` for pill-shaped rows.
 
 Put row buttons inside `a-tree-actions`, a child of `a-tree-row`. Give them
 `tabindex="-1"` so users reach them with the arrow keys. Add `data-anta` to a
@@ -534,9 +554,8 @@ Read the `request` from `itemmenu` and set the following menu's
 
 ## Styling
 
-Tree inherits the surrounding font. It reserves 16 px for each indicator,
-including while the custom element loads. Change that space with
-`--tree-indicator-size`.
+Tree reserves 16 px for each indicator, including while the custom element
+loads. Change that space with `--tree-indicator-size`.
 
 Rows have a 1 px gap. Set `--tree-indent` for the indent per level,
 `--tree-row-padding` for vertical padding, and `--tree-gap` for space between

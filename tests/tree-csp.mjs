@@ -140,6 +140,9 @@ const jsxApp = `
     const tree = React.createElement(Tree, {
       'aria-label': 'Files',
       items: toItems(files, props.generatedIds).filter(item => item.id !== dropped),
+      size: props.size,
+      round: props.round,
+      style: props.style,
       actionsPlacement: props.actionsPlacement,
       deferItemMenu: props.defer,
       indicator: { closed: React.createElement(Icon, { shape: 'folder-close' }), open: React.createElement(Icon, { shape: 'folder-open' }) },
@@ -817,6 +820,36 @@ for (const engine of engines) {
 
     await page.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal((await transition())[0], '0s')
+  })
+
+  test.fast(`${name}: size and round style rows and fall back to the inherited size and default radius`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx' })
+    await page.locator('#mount').evaluate(mount => {
+      mount.style.fontSize = '19px'
+      mount.style.lineHeight = '25px'
+    })
+    const leaf = row(page, 'README.md')
+    const appearance = () => leaf.evaluate(el => {
+      const { fontSize, lineHeight, borderTopLeftRadius } = getComputedStyle(el)
+      return [fontSize, lineHeight, borderTopLeftRadius]
+    })
+    assert.deepEqual(await appearance(), ['19px', '25px', '2px'])
+
+    await page.evaluate(() => window.renderTree({ size: 'small', round: true }))
+    assert.deepEqual(await appearance(), ['13px', '18px', '999px'])
+
+    await page.evaluate(() => window.renderTree({ size: 'medium', round: 6, style: { fontWeight: 700 } }))
+    assert.deepEqual(await appearance(), ['15px', '22px', '6px'])
+    assert.equal(await leaf.evaluate(el => getComputedStyle(el).fontWeight), '700')
+
+    await page.evaluate(() => window.renderTree({ size: 'large', round: '0.5em' }))
+    assert.deepEqual(await appearance(), ['17px', '26px', '8.5px'])
+
+    await page.evaluate(() => window.renderTree({ round: 0 }))
+    assert.deepEqual(await appearance(), ['19px', '25px', '0px'])
+
+    await page.evaluate(() => window.renderTree({ round: false }))
+    assert.deepEqual(await appearance(), ['19px', '25px', '2px'])
   })
 
   test.fast(`${name}: generated paths drive opening, focus, and leaf activation`, async t => {

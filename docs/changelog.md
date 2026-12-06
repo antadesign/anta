@@ -45,6 +45,7 @@ changes are not listed.
   previous item's actions; Inspector uses it for its copy menu.
   Tree shows its initial indicators from the HTML and reserves a 16 px slot through registration.
   Rows have a 1 px gap and transition between hover and pressed states. The current row uses the pressed tint.
+  Set [row size and shape](/tree/#set-row-size-and-shape) with `size` and `round`.
   Leaf rows use the default cursor.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.

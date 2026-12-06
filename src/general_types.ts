@@ -1452,6 +1452,11 @@ export interface ATreeAttributes extends BaseAttributes {
   role?: 'tree'
   'aria-label'?: string
   'aria-labelledby'?: string
+  /** Sets the text size and line height for all rows. Omit to inherit them. */
+  size?: 'small' | 'medium' | 'large'
+  /** Rounds each row into a pill. A CSS length sets the radius in browsers
+   *  that support typed `attr()`. */
+  round?: boolean | string
   /** Place row actions after the label or at the end of the row.
    *  @defaultValue 'start' */
   'actions-placement'?: 'start' | 'end'

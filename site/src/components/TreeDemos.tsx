@@ -90,6 +90,16 @@ export function IndicatorDemo() {
   )
 }
 
+export function RowAppearanceDemo() {
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Tree aria-label="Small build checks" items={buildChecks} size="small" round current="Tests" />
+      <Tree aria-label="Medium build checks" items={buildChecks} size="medium" current="Tests" />
+      <Tree aria-label="Large build checks" items={buildChecks} size="large" round={6} current="Tests" />
+    </Box>
+  )
+}
+
 /** Row actions, and a context menu for any row. */
 export function ActionsDemo() {
   const [menuItem, setMenuItem] = useState<string | null>(null)
