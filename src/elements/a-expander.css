@@ -73,22 +73,28 @@
     margin-inline-end: var(--_expander-indicator-edge);
     transform: rotate(var(--_expander-indicator-angle));
   }
-  a-expander::part(region) { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); }
+  a-expander::part(region) {
+    display: grid;
+    grid-template-rows: 0fr;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: var(--_expander-content-overflow);
+  }
   a-expander:state(open)::part(region) { grid-template-rows: 1fr; }
   a-expander[priority="tertiary"][outdent]::part(header),
   a-expander[priority="tertiary"][outdent]::part(region) { margin-inline-start: -1px; }
   a-expander:not(:defined)[priority="tertiary"][outdent] > :is(a-expander-summary, a-expander-title) { margin-inline-start: -1px; }
   a-expander:not(:defined)[priority="tertiary"][outdent] > a-expander-details { margin-inline-start: -5px; }
-  a-expander::part(content) { display: block; min-height: 0; overflow: var(--_expander-content-overflow); }
+  /* Keep the content at its natural height. The animated region clips it. */
+  a-expander::part(content) { display: block; align-self: start; min-height: 0; }
   @keyframes anta-expander-unclip {
     from { --_expander-content-overflow: clip; }
     to { --_expander-content-overflow: visible; }
   }
   @media (prefers-reduced-motion: no-preference) {
-    a-expander::part(region) { transition: grid-template-rows 200ms ease; }
+    a-expander::part(region) { transition: grid-template-rows var(--_expander-region-duration) ease; }
     /* Carry clipping through an inherited value: older browsers cannot defer
        overflow or resolve document keyframes directly on the shadow part. */
-    a-expander:state(open) { animation: anta-expander-unclip 200ms step-end; }
+    a-expander:state(open) { animation: anta-expander-unclip var(--_expander-region-duration) step-end; }
   }
 
   /* The component and the native disclosure use the same chevron mask. Keeping
@@ -101,6 +107,7 @@
 
   a-expander {
     --_expander-content-overflow: clip;
+    --_expander-region-duration: 200ms;
     --_expander-indicator-opacity: 0.6;
     --_summary-underline: none;
     --expander-text: var(--text-2);

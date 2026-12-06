@@ -14,6 +14,10 @@ changes are not listed.
 
 - [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
 
+### Fixed
+
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
+
 ### Breaking
 
 - The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
