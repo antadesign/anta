@@ -7,6 +7,7 @@ changes are not listed.
 
 ### Added
 
+- [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
 - [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
 - The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
@@ -18,6 +19,7 @@ changes are not listed.
 ### Fixed
 
 - [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
 
 ### Breaking
 
