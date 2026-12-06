@@ -580,7 +580,7 @@ for (const engine of engines) {
     await until(page, async () => await display() === 'block', 'the inline Inspector did not become a block')
   })
 
-  test.fast(`${name}: Antithesis lowers the label in block rows and preserves the inline baseline`, async t => {
+  test.fast(`${name}: Antithesis scales the block label offset and preserves the inline baseline`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
     const rootLabel = page.locator(rowText('r'))
@@ -594,6 +594,15 @@ for (const engine of engines) {
     assert.equal(await centerOffset(), 0)
     await page.addStyleTag({ url: '/antithesis.css' })
     assert.equal(await centerOffset(), 1)
+
+    for (const [fontSize, lineHeight] of [[11, 16], [14, 22]]) {
+      await renderInspector(page, {
+        style: { '--inspector-font-size': `${fontSize}px`, '--inspector-line-height': `${lineHeight}px` },
+      })
+      assert.ok(Math.abs(await centerOffset() - fontSize / 12) < 0.03)
+      const height = await page.locator(row('r')).evaluate(el => el.getBoundingClientRect().height)
+      assert.equal(height, lineHeight)
+    }
 
     await renderInspector(page, { layout: 'inline', open: [] })
     const offset = () => rootLabel.evaluate(label => getComputedStyle(label).insetBlockStart)
