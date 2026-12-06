@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
-  Box, Button, Icon, Menu, MenuItem, Text, Tree, TreeSearchBar, treeHighlight, treeSearch,
+  Box, Button, Icon, Menu, MenuItem, Text, Tree, TreeSearchBar, applyOpenRequest, treeHighlight, treeSearch,
   type TreeItem, type TreeSearchQuery,
 } from '@antadesign/anta'
 
@@ -135,6 +135,7 @@ function fetchChildren(path: string): Promise<Entry[]> {
 export function ControlledDemo() {
   const [open, setOpen] = useState<string[]>([])
   const [loaded, setLoaded] = useState<Record<string, Entry[]>>({})
+  const requested = useRef(new Set<string>())
   const roots: Entry[] = [{ path: 'nightly', name: 'nightly', entries: [] }, { path: 'weekly', name: 'weekly', entries: [] }]
   const toItems = (entries: Entry[]): TreeItem[] => entries.map(entry => ({
     id: entry.path,
@@ -150,10 +151,12 @@ export function ControlledDemo() {
         aria-label="Test runs"
         items={toItems(roots)}
         open={open}
-        onStateChange={(_event, { next }) => {
-          setOpen(next)
-          for (const id of next) {
-            if (loaded[id]) continue
+        onStateChange={(_event, detail) => {
+          setOpen(current => applyOpenRequest(current, detail))
+          if (detail.state !== 'open') return
+          for (const id of detail.ids) {
+            if (requested.current.has(id)) continue
+            requested.current.add(id)
             fetchChildren(id).then(children => setLoaded(current => ({ ...current, [id]: children })))
           }
         }}

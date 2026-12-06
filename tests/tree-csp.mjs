@@ -87,7 +87,7 @@ const jsxApp = `
   import React, { useState } from 'react'
   import { render } from 'preact'
   import { Tree, applyOpenRequest } from '${source}/components/Tree'
-  import { FileSearchDemo } from '${resolve('site/src/components/TreeDemos')}'
+  import { ControlledDemo, FileSearchDemo } from '${resolve('site/src/components/TreeDemos')}'
   import { Icon } from '${source}/components/Icon'
   import { Menu } from '${source}/components/Menu'
   import { MenuItem } from '${source}/components/MenuItem'
@@ -165,6 +165,7 @@ const jsxApp = `
     return React.createElement(Tree, { 'aria-label': 'Shrinking', items: [{ id: 'list', label: 'list', children }], defaultOpen: ['list'] })
   }
   window.renderShrinking = () => render(React.createElement(Shrinking), document.querySelector('#mount'))
+  window.renderControlledDemo = () => render(React.createElement(ControlledDemo), document.querySelector('#mount'))
   // The Tree docs' search demo, as the docs page renders it.
   window.renderFileSearch = props => render(React.createElement(FileSearchDemo, props), document.querySelector('#mount'))
 `
@@ -536,6 +537,41 @@ for (const engine of engines) {
     assert.deepEqual(await page.evaluate(() => window.contextmenuPrevented), [false], 'the browser menu was canceled')
     assert.equal((await events(page, 'itemmenu')).length, before, 'itemmenu was sent')
     assert.equal(await page.evaluate(() => document.querySelector('a-menu').isOpen), false)
+  })
+
+  test.fast(`${name}: the controlled docs demo loads each folder once`, async t => {
+    const page = await pageFor(t, engine, { kind: 'jsx' })
+    await page.evaluate(() => {
+      // Hold the demo's simulated requests until both folders have opened.
+      const schedule = window.setTimeout.bind(window)
+      const pending = []
+      window.pendingFolderLoads = pending
+      window.setTimeout = (callback, delay, ...args) => {
+        if (delay !== 400) return schedule(callback, delay, ...args)
+        pending.push(() => callback(...args))
+        return pending.length
+      }
+      window.renderControlledDemo()
+    })
+    const pendingLoads = () => page.evaluate(() => window.pendingFolderLoads.length)
+    await rowText(page, 'nightly').click()
+    await rowText(page, 'nightly').getByText('nightly (loading)', { exact: true }).waitFor()
+    assert.equal(await pendingLoads(), 1)
+    await rowText(page, 'weekly').click()
+    await rowText(page, 'weekly').getByText('weekly (loading)', { exact: true }).waitFor()
+    assert.equal(await pendingLoads(), 2)
+
+    await rowText(page, 'nightly').click()
+    await rowText(page, 'nightly').click()
+    assert.equal(await pendingLoads(), 2, 'reopening a folder shares its pending load')
+    await page.evaluate(() => window.pendingFolderLoads.splice(0).forEach(finish => finish()))
+    await rowText(page, 'nightly/3').waitFor()
+    await rowText(page, 'weekly/3').waitFor()
+
+    await rowText(page, 'nightly').click()
+    await rowText(page, 'nightly').click()
+    await rowText(page, 'nightly/3').waitFor()
+    assert.equal(await pendingLoads(), 0, 'reopening a loaded folder uses its children')
   })
 
   // The Tree docs' search demo: TreeSearchBar, treeSearch, and treeHighlight on a plain Tree.

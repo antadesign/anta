@@ -162,20 +162,31 @@ import { applyOpenRequest } from '@antadesign/anta'
 onStateChange={(event, detail) => setOpen(open => applyOpenRequest(open, detail))}
 ```
 
-Children can arrive later. Pass `children: []` for an item whose children
-aren't loaded yet; it can still open. Load them when its id appears in `open`.
+Pass `children: []` for a folder whose children will load when it opens.
+Record each folder's ID before starting its request so reopening a folder uses
+its pending or completed load. If a request fails, remove its ID in your error
+handler so the next open can retry.
 
 ```tsx
-const [open, setOpen] = useState([])
-const [loaded, setLoaded] = useState({})
+import { useRef, useState } from 'react'
+import { Tree, applyOpenRequest, type TreeItem } from '@antadesign/anta'
+
+const [open, setOpen] = useState<string[]>([])
+const [loaded, setLoaded] = useState<Record<string, TreeItem[]>>({})
+const requested = useRef(new Set<string>())
 
 <Tree
   aria-label="Test runs"
   items={roots.map(root => ({ id: root.id, label: root.name, children: loaded[root.id] ?? [] }))}
   open={open}
-  onStateChange={(event, { next }) => {
-    setOpen(next)
-    for (const id of next) if (!loaded[id]) load(id).then(children => setLoaded(l => ({ ...l, [id]: children })))
+  onStateChange={(_event, detail) => {
+    setOpen(current => applyOpenRequest(current, detail))
+    if (detail.state !== 'open') return
+    for (const id of detail.ids) {
+      if (requested.current.has(id)) continue
+      requested.current.add(id)
+      load(id).then(children => setLoaded(current => ({ ...current, [id]: children })))
+    }
   }}
 />
 ```
