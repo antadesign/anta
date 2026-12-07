@@ -21,6 +21,8 @@ import ThemeSwitcher from '../components/ThemeSwitcher'
 import SidebarNavItem from '../components/SidebarNavItem.astro'
 import SearchDialog from '../components/SearchDialog.tsx'
 import AntaLogo from '../components/AntaLogo'
+import { getHeadings as getMainReleaseHeadings } from '../changelog-summary.md'
+import { getHeadings as getDevReleaseHeadings } from '../generated/changelog-dev.md'
 import antaPackage from '../../../package.json'
 
 interface Props {
@@ -67,6 +69,13 @@ for (let parentKey = currentPage?.parentKey; parentKey;) {
 // workspace manifest also lets release previews display the upcoming version
 // before it exists on npm.
 const npmVersion = antaPackage.version
+const isVersionHeading = ({ depth, text }: { depth: number; text: string }) =>
+  depth === 2 && text.split(/\s+/, 1)[0] === npmVersion
+const mainRelease = getMainReleaseHeadings().find(isVersionHeading)
+const devRelease = mainRelease ? undefined : getDevReleaseHeadings().find(isVersionHeading)
+const versionChangelogUrl = mainRelease ? `/changelog/#${mainRelease.slug}`
+  : devRelease ? `/changelog/dev/#${devRelease.slug}`
+  : '/changelog/'
 
 // Resolve URLs against the site config (https://anta.design) so
 // Open Graph / Twitter crawlers receive absolute URLs, and the canonical
@@ -285,7 +294,7 @@ if (hasStructuredBreadcrumbs && title) {
         </Button>
         <Button
           class="topbar-version"
-          href="/changelog/"
+          href={versionChangelogUrl}
           priority="quaternary"
           paddingless
           aria-label={`Changelog for version ${npmVersion}`}
