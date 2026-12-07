@@ -29,7 +29,7 @@ function systemCards() {
 ${systemLink(s)}. ${s.tagline}
 
 ${table(['Field', 'Value'], [
-    ['Version', s.version], ['Delivery', s.kind], ['Gzipped size', s.bundleSize],
+    ['Version', s.version], ['Delivery', s.kind], ['Gzipped core', s.bundleSize],
     ...(s.bundleVersion ? [['Measured version', s.bundleVersion]] : []),
     ['Measurement scope', s.bundleIncludes], ['Browser support', s.browsers],
   ])}

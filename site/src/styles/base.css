@@ -8,8 +8,9 @@ html, body {
 
 /* Site-only variables */
 :root {
+  --docs-topbar-height: 44px;
   /* Clear the global sticky topbar when scrolling to a heading. */
-  --scroll-padding-top: calc(44px + 1em);
+  --scroll-padding-top: calc(var(--docs-topbar-height) + 1em);
 }
 
 /* Semantic background aliases. Anta now ships an unopinionated numeric

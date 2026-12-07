@@ -4,9 +4,10 @@
 // support). Its rows use the coverage matrix's shared system order.
 // Horizontal scrolling stays inside the matrix on compact screens.
 import { COMPARISON_SYSTEMS } from './comparison-data'
+import ComparisonTableScroll from './ComparisonTableScroll.astro'
 ---
 
-<div class="matrix-scroll">
+<ComparisonTableScroll>
   <table class="matrix">
     <thead>
       <tr>
@@ -47,28 +48,9 @@ import { COMPARISON_SYSTEMS } from './comparison-data'
       ))}
     </tbody>
   </table>
-</div>
+</ComparisonTableScroll>
 
 <style>
-  .matrix-scroll {
-    /* At compact widths this is a real two-axis data-grid viewport, so the
-       header has a vertical scrollport to stick within. On wide tracks the
-       container becomes non-scrolling below and the header sticks to the page. */
-    max-block-size: min(720px, calc(100dvh - 32px));
-    overflow: auto;
-    scrollbar-gutter: stable;
-    margin-block: 24px;
-  }
-
-  /* The five-column matrix needs 800px. Once that fits, let the page own vertical
-     scrolling again and keep only the document-level sticky header. */
-  @container (min-width: 800px) {
-    .matrix-scroll {
-      max-block-size: none;
-      overflow: visible;
-    }
-  }
-
   .matrix {
     border-collapse: separate;
     border-spacing: 0;
@@ -91,7 +73,6 @@ import { COMPARISON_SYSTEMS } from './comparison-data'
 
   .matrix thead th {
     position: sticky;
-    top: 0;
     z-index: 2;
     background: var(--bg-base);
     color: var(--text-3);
