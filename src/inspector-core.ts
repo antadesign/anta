@@ -559,6 +559,24 @@ class Node implements InspectNode {
     return node instanceof Node ? node.#value : undefined
   }
 
+  // JSON walks own enumerable properties. Symbol keys and string getters
+  // yield no child because there is no data value to read.
+  *jsonProperties(): Generator<[key: string | symbol, child: InspectNode | undefined] | Inaccessible> {
+    const value = this.#value as object
+    const keys = guard(() => this.#context.options.symbol_keys ? Reflect.ownKeys(value) : Object.getOwnPropertyNames(value))
+    if (keys === INACCESSIBLE) { yield INACCESSIBLE; return }
+
+    for (const key of keys) {
+      const desc = guard(() => Object.getOwnPropertyDescriptor(value, key))
+      if (desc === INACCESSIBLE) { yield INACCESSIBLE; return }
+      if (!desc?.enumerable) continue
+      const child = typeof key === 'string' && ('value' in desc || desc.get === undefined)
+        ? this.#child(desc.value, [...this.path, key], { type: 'property', key })
+        : undefined
+      yield [key, child]
+    }
+  }
+
   get kind() { return this.#resolve().kind }
   get text() { return typeof this.#value === 'string' ? this.#value : undefined }
   get parts() { return this.#resolve().parts }
@@ -1870,7 +1888,8 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
 
 /**
  * A node as compact JSON, as `JSON.stringify` would write it, or the reason it
- * can't be. Where `JSON.stringify` drops or changes a value, so does this.
+ * can't be. Objects contribute their own enumerable properties. Where
+ * `JSON.stringify` drops or changes a value, so does this.
  * `warning` names what changed, short enough for a menu item's hint, such as
  * `Skips 1 undefined, 1 symbol key; writes 1 Date as ISO text`, and
  * `warningDetails` has a line for each kind that says why and names its paths,
@@ -1973,28 +1992,28 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
       }
       case 'object': {
         if (node.header.length) return fail(`a ${node.header.map(token => token.text).join('')} instance`, path)
+        if (!(node instanceof Node)) return fail(KIND_NAMES.inaccessible, path)
         const out: string[] = []
-        const ok = each(node.groups[0], child => {
-          // A failed read of the object's own keys has no key of its own.
-          const key = child.value.path.at(-1)
-          if (child.key === undefined) return fail(KIND_NAMES.inaccessible, path) !== undefined
-          // Skipped, as JSON.stringify skips them: symbol keys, and properties it can't write.
+        for (const property of node.jsonProperties()) {
+          if (property === INACCESSIBLE) return fail(KIND_NAMES.inaccessible, path)
+          const [key, child] = property
           if (typeof key === 'symbol') {
             skipped.push({ path: `${path}[${tokens_text(symbol_tokens(key))}]`, kind: 'symbol key' })
-            return true
+            continue
           }
-          if (omitted(child.value)) {
-            skipped.push({ path: typeof key === 'string' ? key_path(path, key) : path, kind: child.value.kind })
-            return true
+          const childPath = key_path(path, key)
+          if (child === undefined) return fail(KIND_NAMES.accessor, childPath)
+          if (omitted(child)) {
+            skipped.push({ path: childPath, kind: child.kind })
+            continue
           }
-          if (typeof key !== 'string') return fail(KIND_NAMES.inaccessible, path) !== undefined
           const name = JSON.stringify(key)
           length += name.length + (out.length > 0 ? 2 : 1)
-          const text = write(child.value, key_path(path, key))
-          if (text !== undefined) out.push(`${name}:${text}`)
-          return text !== undefined
-        })
-        return ok ? `{${out.join(',')}}` : undefined
+          const text = write(child, childPath)
+          if (text === undefined) return undefined
+          out.push(`${name}:${text}`)
+        }
+        return `{${out.join(',')}}`
       }
       default: return fail(KIND_NAMES[node.kind], path)
     }

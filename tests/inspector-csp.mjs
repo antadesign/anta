@@ -729,6 +729,20 @@ for (const engine of engines) {
       await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
       await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === lossy.copy, 'Copy JSON did not copy with a warning')
     }
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => {
+      const item = Object.assign(Object.create({ kind: 'x' }), { id: 1 })
+      window.renderInspector({ data: { item }, open: ['r', 'r/.item'] })
+    })
+    await page.locator(rowText('r/.item/.kind')).waitFor()
+    await openMenu('r/.item')
+    assert.deepEqual((await copyItems(page))[1], {
+      label: 'Copy JSON', disabled: false, copy: '{"id":1}', hint: null,
+    })
+    if (engine === chromium) {
+      await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
+      await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === '{"id":1}', 'Copy JSON included inherited properties')
+    }
   })
 
   const menuOpen = page => page.evaluate(() => document.querySelector('a-menu[context]').isOpen)

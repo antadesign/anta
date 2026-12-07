@@ -109,7 +109,8 @@ Baseline: the `repr()` export shared for the Inspector project in November 2026.
     and `repr()`, keep the notebook's count and `...`.
 24. **Copy JSON is new.** `jsonText()` writes a node as compact JSON when it holds only plain objects, arrays, strings,
     finite numbers, booleans, and null. Otherwise it names the first other value and its path, such as
-    `Not JSON: contains a Map at .containers`. The notebook had no JSON export.
+    `Not JSON: contains a Map at .containers`. Object serialization uses own enumerable properties, while the Inspector
+    displays inherited data properties too. The notebook had no JSON export.
 25. **The Inspector shows symbol-keyed properties.** With the `symbol_keys` option of `describe()`, which the Inspector
     sets, own enumerable symbol-keyed data properties follow the string-keyed ones. A key reads as the symbol does as
     a value, in brackets: `[Symbol("desc")]`, `[Symbol.for("key")]`, `[Symbol.iterator]`. Accessors are skipped, so

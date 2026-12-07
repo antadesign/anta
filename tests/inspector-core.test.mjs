@@ -428,6 +428,20 @@ test('jsonText writes plain data as compact JSON', () => {
   assert.deepEqual(core.jsonText(core.describe('hi')), { text: '"hi"' })
 })
 
+test('jsonText serializes own enumerable properties even when the Inspector shows inherited ones', () => {
+  const proto = { kind: 'x' }
+  const value = Object.assign(Object.create(proto), { id: 1 })
+  Object.defineProperty(value, 'hidden', { value: 2 })
+  const options = { symbol_keys: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+
+  assert.equal(repr(value), '{id:1,kind:"x"}')
+  assert.deepEqual(core.jsonText(core.describe(value, options)), { text: '{"id":1}' })
+
+  // An unsupported inherited value doesn't prevent copying the own data.
+  proto.big = 10n
+  assert.deepEqual(core.jsonText(core.describe({ item: value }, options)), { text: '{"item":{"id":1}}' })
+})
+
 test('jsonText refuses what JSON.stringify throws on or would write as a misleading {}, and says where', () => {
   const reason = value => core.jsonText(core.describe(value)).reason
   const cycle = { list: [] }
@@ -481,6 +495,8 @@ test('jsonText writes what JSON.stringify would, and warns about what it drops o
     assert.deepEqual(json.warningDetails, details, `details for ${JSON.stringify(value)}`)
   }
   // A getter isn't run, so it can't be written; the copy is refused instead.
+  const object = { get field() { throw new Error('ran') } }
+  assert.equal(core.jsonText(core.describe({ object })).reason, 'Not JSON: contains a getter at .object.field')
   const array = Object.defineProperty([1, 2], 1, { get() { throw new Error('ran') }, enumerable: true })
   assert.equal(core.jsonText(core.describe(array)).reason, 'Not JSON: contains a getter at [1]')
 })

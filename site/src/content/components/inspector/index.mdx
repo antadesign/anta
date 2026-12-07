@@ -102,8 +102,9 @@ function Demo() {
 ### JSON conversion
 
 **Copy JSON** follows the conversions of `JSON.stringify` for supported
-values. It skips symbol keys, named array properties, and object properties
-whose values are `undefined`, functions, or symbols.
+values. For objects, it copies only own enumerable properties. It skips
+symbol keys, named array properties, and properties whose values are
+`undefined`, functions, or symbols.
 It writes those values as `null` in arrays. Empty array slots, non-finite
 numbers, and invalid dates also become `null`. A valid Date becomes an ISO
 string.
