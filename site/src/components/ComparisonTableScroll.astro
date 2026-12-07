@@ -1,0 +1,89 @@
+---
+interface Props {
+  coverage?: boolean
+}
+
+const { coverage = false } = Astro.props
+---
+
+<comparison-table-scroll class:list={{ coverage }}>
+  <slot />
+</comparison-table-scroll>
+
+<style>
+  comparison-table-scroll {
+    display: block;
+    overflow-x: auto;
+    margin-block: 24px;
+  }
+
+  .coverage {
+    margin-block-end: 8px;
+  }
+
+  /* When the table fits, its headers can stick directly to the page. */
+  @container (min-width: 800px) {
+    comparison-table-scroll:not(.coverage) {
+      overflow: visible;
+      --comparison-header-top: var(--docs-topbar-height);
+    }
+  }
+
+  @container (min-width: 810px) {
+    .coverage {
+      overflow: visible;
+      --comparison-header-top: var(--docs-topbar-height);
+    }
+  }
+
+  comparison-table-scroll :global(thead th) {
+    top: var(--comparison-header-top, 0);
+    translate: 0 var(--comparison-header-shift, 0);
+  }
+</style>
+
+<script>
+  class ComparisonTableScroll extends HTMLElement {
+    #frame = 0
+    #resize = new ResizeObserver(() => this.#schedule())
+
+    #schedule = () => {
+      if (this.#frame) return
+      this.#frame = requestAnimationFrame(() => {
+        this.#frame = 0
+        const table = this.querySelector('table')
+        const head = table?.tHead
+        const toolbar = document.querySelector('header.topbar')
+        if (!table || !head || !toolbar || getComputedStyle(this).overflowX === 'visible') {
+          this.style.removeProperty('--comparison-header-shift')
+          return
+        }
+
+        // The horizontal scrollport captures CSS sticky positioning on both
+        // axes. Offset the original cells as the document scrolls, bounded by
+        // the table's bottom edge so the header leaves with the last row.
+        const { top, bottom } = table.getBoundingClientRect()
+        const toolbarBottom = toolbar.getBoundingClientRect().bottom
+        const shift = Math.max(0, Math.min(toolbarBottom, bottom - head.offsetHeight) - top)
+        this.style.setProperty('--comparison-header-shift', `${shift}px`)
+      })
+    }
+
+    connectedCallback() {
+      this.#resize.observe(this)
+      window.addEventListener('scroll', this.#schedule, { passive: true })
+      document.addEventListener('toggle', this.#schedule, true)
+      this.#schedule()
+    }
+
+    disconnectedCallback() {
+      this.#resize.disconnect()
+      window.removeEventListener('scroll', this.#schedule)
+      document.removeEventListener('toggle', this.#schedule, true)
+      cancelAnimationFrame(this.#frame)
+      this.#frame = 0
+    }
+  }
+
+  customElements.define('comparison-table-scroll', ComparisonTableScroll)
+</script>

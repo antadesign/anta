@@ -19,7 +19,7 @@ import { COMPARISON_SYSTEMS } from './comparison-data'
         </div>
         <div class="card-facts">
           <span class="card-fact" tabindex="0" aria-describedby={`sys-${s.id}-size`}>
-            Gzipped size <strong>{s.bundleSize}</strong>
+            Gzipped core <strong>{s.bundleSize}</strong>
             <a-tooltip id={`sys-${s.id}-size`}><span class="size-version">Measured: {s.bundleVersion}.</span>{s.bundleIncludes}</a-tooltip>
           </span>
           <span class="card-fact" tabindex="0" aria-describedby={`sys-${s.id}-browsers`}>

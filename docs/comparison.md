@@ -46,7 +46,7 @@ download costs.
 | --- | --- |
 | Version | @antadesign/anta 0.3.40 |
 | Delivery | Styled web components + JSX wrappers |
-| Gzipped size | ~150 KiB |
+| Gzipped core | ~150 KiB |
 | Measured version | @antadesign/anta 0.3.40 (December 2026 release build) |
 | Measurement scope | Wrappers, elements, CSS, tokens, and reset. Excludes React, optional themes, and companion packages. |
 | Browser support | Chrome / Edge 135 (2025), Safari 17.4 (2024), and Firefox 136 (2025), or later. Requires custom elements, ElementInternals, ARIA element references, custom states, Popover, and modern CSS. |
@@ -76,7 +76,7 @@ download costs.
 | --- | --- |
 | Version | @mantine/core 9.9.0 |
 | Delivery | Styled React components |
-| Gzipped size | ~210 KiB |
+| Gzipped core | ~210 KiB |
 | Measured version | @mantine/core 9.4.2 |
 | Measurement scope | Core components, hooks, and CSS. Excludes React and extension packages. |
 | Browser support | Tested on Chromium 108 (2022), Firefox 101 (2022), and Safari 15.4 (2022), or later. |
@@ -106,7 +106,7 @@ download costs.
 | --- | --- |
 | Version | @mui/material 9.4.0 |
 | Delivery | Styled React components |
-| Gzipped size | ~170 KiB |
+| Gzipped core | ~170 KiB |
 | Measured version | @mui/material 9.2.0 |
 | Measurement scope | All Material UI core exports and Emotion. Excludes React, React DOM, Material Icons, MUI X, and date adapters. |
 | Browser support | Chrome 117 (2023), Edge 121 (2024), Firefox 121 (2024), and Safari 17.0 (2023), or later. |
@@ -137,7 +137,7 @@ download costs.
 | --- | --- |
 | Version | @astryxdesign/core 0.5.3 |
 | Delivery | Styled React components |
-| Gzipped size | ~260 KiB |
+| Gzipped core | ~260 KiB |
 | Measured version | @astryxdesign/core 0.1.8 |
 | Measurement scope | Core components, StyleX runtime, and precompiled CSS. Excludes React. |
 | Browser support | Two documented tiers: functional support at Baseline 2024 and full fidelity at Baseline 2026. Older functional-tier browsers need a positioning fallback for anchored overlays. |
@@ -167,7 +167,7 @@ download costs.
 | --- | --- |
 | Version | @gravity-ui/uikit 7.49.0 |
 | Delivery | Styled React components |
-| Gzipped size | ~220 KiB |
+| Gzipped core | ~220 KiB |
 | Measured version | @gravity-ui/uikit 7.47.1 |
 | Measurement scope | UIKit components and CSS. Excludes React, icons, dates, charts, and the headless table package. |
 | Browser support | Estimated compatibility: Chrome / Edge 105+, Firefox 121+, and Safari 15.4+ (2023), based on :has() in theme CSS, Array.at() in tabs and tables, and ResizeObserver. Extension packages can add requirements. |
@@ -196,7 +196,7 @@ download costs.
 | --- | --- |
 | Version | PrimeReact 11.2.4 |
 | Delivery | Styled framework component libraries |
-| Gzipped size | ~290 KiB |
+| Gzipped core | ~290 KiB |
 | Measured version | PrimeReact 11.2.4, styled package (December 2026) |
 | Measurement scope | All styled React components from @primereact/ui, their dependencies, and the Aura preset. Excludes React, React DOM, separately imported icon sets, and PrimeUI PRO. |
 | Browser support | Estimated compatibility for styled PrimeReact: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on color-mix() and :has() in the shipped styles. PrimeNG also follows the Angular 22 browser baseline. |
@@ -230,7 +230,7 @@ download costs.
 | --- | --- |
 | Version | antd 6.6.2 |
 | Delivery | Styled React components |
-| Gzipped size | ~470 KiB |
+| Gzipped core | ~470 KiB |
 | Measured version | antd 6.5.2 |
 | Measurement scope | All antd exports and its CSS-in-JS runtime. Excludes React and separately imported charts and icons. |
 | Browser support | Estimated compatibility: Chrome / Edge 111+, Firefox 121+, and Safari 16.2+ (2023), based on :has(), color-mix(), and ResizeObserver in current components. Ant Design officially targets modern browsers; some enhancements can require newer versions. |
@@ -261,7 +261,7 @@ download costs.
 | --- | --- |
 | Version | @blueprintjs/core 6.18.0 |
 | Delivery | Styled React components |
-| Gzipped size | ~350 KiB |
+| Gzipped core | ~350 KiB |
 | Measured version | @blueprintjs/core 6.17.2 |
 | Measurement scope | Core components and compiled CSS. Excludes React and the Table, Select, and Datetime packages. |
 | Browser support | Estimated compatibility: Chrome / Edge 111+, Firefox 113+, and Safari 16.2+ (2023), based on color-mix() in core CSS. Relative-color enhancements have fallbacks. The repository maintains a rolling Browserslist target. |
@@ -292,7 +292,7 @@ download costs.
 | --- | --- |
 | Version | Base UI registry |
 | Delivery | Copy-paste React source on Base UI |
-| Gzipped size | ~350 KiB |
+| Gzipped core | ~350 KiB |
 | Measured version | shadcn/ui source @ 705ce59 |
 | Measurement scope | 61 Base UI registry components and generated Tailwind CSS. Excludes React and Lucide. |
 | Browser support | Depends on the selected primitives. Tailwind CSS 4 requires Safari 16.4 (2023), Chrome 111 (2023), and Firefox 128 (2024), or later. |
@@ -323,7 +323,7 @@ download costs.
 | --- | --- |
 | Version | React app source |
 | Delivery | Copy-paste React source |
-| Gzipped size | ~410 KiB |
+| Gzipped core | ~410 KiB |
 | Measured version | Untitled UI source @ eaee6a5 |
 | Measurement scope | 102 base and application source files, React Aria, and generated Tailwind CSS. Excludes React, Next.js, and icons. |
 | Browser support | Tailwind CSS 4 requires Safari 16.4 (2023), Chrome 111 (2023), and Firefox 128 (2024), or later. React Aria can add feature-specific requirements. |
@@ -353,7 +353,7 @@ download costs.
 | --- | --- |
 | Version | @carbon/react 1.115.0 |
 | Delivery | Styled React (+ web components) |
-| Gzipped size | ~300 KiB |
+| Gzipped core | ~300 KiB |
 | Measured version | @carbon/react 1.112.0 |
 | Measurement scope | React components and compiled Carbon CSS. Excludes React, separately imported icons, charts, and web components. |
 | Browser support | Estimated compatibility: Chrome / Edge 105+, Firefox 121+, and Safari 16+ (2023), based on :has() and container queries in the shipped CSS. Official support covers the latest stable browser releases. |
@@ -385,7 +385,7 @@ download costs.
 | --- | --- |
 | Version | @awesome.me/webawesome 3.12.0 |
 | Delivery | Styled web components |
-| Gzipped size | ~190 KiB |
+| Gzipped core | ~190 KiB |
 | Measured version | @awesome.me/webawesome 3.10.0 |
 | Measurement scope | Free components, Lit, and base CSS. Excludes Pro components and web fonts. |
 | Browser support | Estimated compatibility: Chrome / Edge 125+, Firefox 128+, and Safari 18+ (2024). Current styles use custom states and relative OKLCH colors. Official support covers the latest two major browser versions. |
@@ -417,7 +417,7 @@ download costs.
 | --- | --- |
 | Version | @atlaskit/tokens 16.11.2 |
 | Delivery | Styled React components |
-| Gzipped size | ~600 KiB |
+| Gzipped core | ~600 KiB |
 | Measured version | 57-package snapshot, July 2026 |
 | Measurement scope | 57 Design System packages. Excludes React, tables, icons, editors, and product packages. |
 | Browser support | Estimated compatibility for compiled controls: Chrome / Edge 86+, Firefox 85+, and Safari 15.4+ (2022), based on CSS variables and :focus-visible. Other packages can require newer features. Official support follows the target Atlassian product. |
@@ -448,7 +448,7 @@ download costs.
 | --- | --- |
 | Version | Polaris CDN 1.x; 1.1 RC |
 | Delivery | Styled web components (CDN) |
-| Gzipped size | ~120 KiB |
+| Gzipped core | ~120 KiB |
 | Measured version | polaris.js, July 31, 2026 |
 | Measurement scope | CDN script with embedded component CSS. Excludes separately loaded fonts and icons. |
 | Browser support | Estimated compatibility: Chrome / Edge 105+, Firefox 121+, and Safari 16.4+ (2023), based on :has(), container queries, and form-associated custom elements. The CDN includes a Popover polyfill. Shopify does not guarantee this minimum set. |
@@ -474,7 +474,7 @@ download costs.
 
 ## Component coverage
 
-| Component category | [Anta](https://anta.design) | [Mantine](https://mantine.dev) | [MUI (Material UI)](https://mui.com/material-ui/) | [Astryx](https://astryx.atmeta.com) | [Gravity UI](https://gravity-ui.com) | [PrimeUI](https://primeui.dev/) | [Ant Design](https://ant.design) | [Blueprint](https://blueprintjs.com) | [shadcn](https://ui.shadcn.com) + [Base UI](https://base-ui.com) + [Tailwind](https://tailwindcss.com) | [Untitled UI](https://www.untitledui.com/react) + [React Aria](https://react-spectrum.adobe.com/react-aria/) + [Tailwind](https://tailwindcss.com) | [Carbon](https://carbondesignsystem.com) | [Web Awesome](https://webawesome.com) | [Atlassian (Atlaskit)](https://atlassian.design) | [Shopify Polaris](https://shopify.dev/docs/api/app-home/web-components) |
+| Component category | [Anta](https://anta.design) | [Mantine](https://mantine.dev) | [MUI (Material UI)](https://mui.com/material-ui/) | [Astryx](https://astryx.atmeta.com) | [Gravity UI](https://gravity-ui.com) | [Prime](https://primeui.dev/) | [Ant Design](https://ant.design) | [Blueprint](https://blueprintjs.com) | [shadcn](https://ui.shadcn.com) + [Base UI](https://base-ui.com) + [Tailwind](https://tailwindcss.com) | [Untitled UI](https://www.untitledui.com/react) + [React Aria](https://react-spectrum.adobe.com/react-aria/) + [Tailwind](https://tailwindcss.com) | [Carbon](https://carbondesignsystem.com) | [Web Awesome](https://webawesome.com) | [Atlassian (Atlaskit)](https://atlassian.design) | [Shopify Polaris](https://shopify.dev/docs/api/app-home/web-components) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Button: Button, icon button, group | [Included](./components/button.md) | [Included](https://mantine.dev/core/button/) | [Included](https://mui.com/material-ui/react-button/) | [Included](https://astryx.atmeta.com/components/Button) | [Included](https://gravity-ui.com/components/uikit/button) | [Included](https://primereact.dev/docs/styled/components/button) | [Included](https://ant.design/components/button) | [Included](https://blueprintjs.com/docs/#core/components/button) | [Included](https://ui.shadcn.com/docs/components/button) | [Included](https://www.untitledui.com/react/components/buttons) | [Included](https://carbondesignsystem.com/components/button/usage/) | [Included](https://webawesome.com/docs/components/button/) | [Included](https://atlassian.design/components/button/examples) | [Included](https://shopify.dev/docs/api/app-home/web-components/actions/button) |
 | Text input: Text, number, password, textarea | [Included](./components/input.md) | [Included](https://mantine.dev/core/text-input/) | [Included](https://mui.com/material-ui/react-text-field/) | [Included](https://astryx.atmeta.com/components/TextInput) | [Included](https://gravity-ui.com/components/uikit/text-input) | [Included](https://primereact.dev/docs/styled/components/inputtext) | [Included](https://ant.design/components/input) | [Included](https://blueprintjs.com/docs/#core/components/input-group) | [Included](https://ui.shadcn.com/docs/components/input) | [Included](https://www.untitledui.com/react/components/inputs) | [Included](https://carbondesignsystem.com/components/text-input/usage/) | [Included](https://webawesome.com/docs/components/input/) | [Included](https://atlassian.design/components/textfield/examples) | [Included](https://shopify.dev/docs/api/app-home/web-components/forms/text-field) |
