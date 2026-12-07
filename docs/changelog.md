@@ -3,25 +3,28 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
-## Unreleased
+## 0.3.41 — December 6, 2026
 
 ### Added
 
+- [Inspector](/inspector/) displays JavaScript values and parsed JSON in an expandable tree.
+- [Tree](/tree/) renders expandable hierarchies from data.
 - [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
-- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
-- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
+- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only the Iconify masks missing from its generated stylesheet.
 
 ### Changed
 
-- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
-
-### Fixed
-
-- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
+- [Panel](/panel/#usage) animates between its original bounds and the viewport when maximizing or restoring.
+- [Expander](/expander/#indicators) points its chevrons and triangles right when closed and down when open at either placement.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+- The [built-in icon catalog](/icon/#built-in-shapes) contains fewer shapes. The removed shapes are listed in the [icon migration manifest](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons).
+
+### Fixed
+
+- [Menu](/menu/#styling) uses the menu item label’s default text size and line height for plain text in headers, footers, and custom content.
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ## 0.3.40 — December 4, 2026
 

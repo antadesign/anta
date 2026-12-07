@@ -1,8 +1,8 @@
 import { always, next } from '@antithesishq/bombadil'
 import { extract } from '@antithesishq/bombadil/browser'
 import { lastAction } from '@antithesishq/bombadil/browser/defaults/actions'
-import type { ARadioGroupElement } from '../../src/elements/a-radio-group'
-import type { ARadioElement } from '../../src/elements/a-radio'
+import type { ARadioGroupElement } from '../../../src/elements/a-radio-group'
+import type { ARadioElement } from '../../../src/elements/a-radio'
 import type {} from './RadioGroup'
 
 const radio = extract(state => {

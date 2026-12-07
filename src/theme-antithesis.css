@@ -605,6 +605,17 @@
     --_radius: 999px;
   }
 
+  a-tree:not([round]) {
+    --_tree-row-radius: 999px;
+  }
+
+  /* Antithesis Mono sits high in a centered line box. Scale the offset with
+     the font size so the default 12px text moves down 1px. */
+  a-inspector:is(:not([layout="inline"]), [open]) a-tree-row > a-tree-value {
+    position: relative;
+    inset-block-start: calc(1em / 12);
+  }
+
   /* Tabs round with buttons. Half the tab height (12/14/16px) gives a pill per
      tab while a vertical track stays a rounded rectangle. Steps reuses the strip
      without its track or pill, so it keeps its own geometry. */

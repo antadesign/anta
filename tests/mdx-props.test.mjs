@@ -51,7 +51,7 @@ test('payload geometry stays visible while DOM-forwarding props stay inherited',
       assert.ok(table.includes(`| \`${field}\` |`), `${type}.${field} is visible`)
     }
   }
-  for (const type of ['Capture', 'Avatar', 'Dialog', 'Input']) {
+  for (const type of ['Capture', 'Avatar', 'Dialog', 'Input', 'Tree']) {
     const table = renderPropsTable(type)
     assert.ok(table.includes('| `'), `${type} has its own props`)
     assert.doesNotMatch(table, /\| `(?:className|onClick|style)\?` \|/)
