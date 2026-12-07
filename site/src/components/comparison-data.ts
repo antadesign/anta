@@ -33,6 +33,7 @@ export interface System {
   /** Compact label for the matrix column headers, where horizontal space is
    *  tight. Falls back to `name`. */
   short?: string
+  coverageLabel?: string
   /** Identifies Anta for ordering, coverage links, and coverage styling. */
   anta?: boolean
   /** Package + version string, e.g. "@mui/material 9.2.0". */
@@ -239,6 +240,7 @@ export const SYSTEMS: System[] = [
   {
     id: 'primeui',
     name: 'PrimeUI',
+    coverageLabel: 'Prime',
     version: 'PrimeReact 11.2.4',
     docs: 'https://primeui.dev/',
     tagline: 'PrimeTek component libraries with shared theming and a separate suite for advanced components.',

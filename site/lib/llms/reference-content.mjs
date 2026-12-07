@@ -44,7 +44,8 @@ ${bullets(s.cons)}${s.sources?.length ? `\n\n#### Sources\n\n${bullets(s.sources
 }
 
 function coverageMatrix() {
-  return table(['Component category', ...COVERAGE_SYSTEMS.map(systemLink)], CATEGORIES.map(category => [
+  const headers = COVERAGE_SYSTEMS.map(system => system.coverageLabel ? link(system.coverageLabel, system.docs) : systemLink(system))
+  return table(['Component category', ...headers], CATEGORIES.map(category => [
     `${category.label}: ${category.members}`,
     ...COVERAGE_SYSTEMS.map(system => {
       const mark = COVERAGE[system.id]?.[category.id] ?? 'no'
