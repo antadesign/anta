@@ -1,0 +1,33 @@
+---
+import { Button } from '@antadesign/anta'
+
+interface Props {
+  href: string
+}
+
+const { href } = Astro.props
+---
+
+<Button
+  href={href}
+  className="ts-reference"
+  role="link"
+  priority="quaternary"
+  tone="brand"
+  paddingless
+  underline="solid"
+  underlineOnHover
+  label="TS reference"
+  iconTrailing="external-link"
+  data-astro-reload
+  data-astro-prefetch="false"
+  data-no-search
+/>
+
+<style>
+  :global(.ts-reference) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5ch;
+  }
+</style>

@@ -1,12 +1,12 @@
 ---
 title: Plot
-author: Fernando Oliveros
 nav:
   icon: chart-network
   order: 10
 ---
 import './table-titles.css'
 import Disclosure from '../../../components/Disclosure.astro'
+import TypeScriptReference from '../../../components/TypeScriptReference.astro'
 import PlotGalleryPreview from '../../../components/PlotGalleryPreview.astro'
 import PlotDetailGrid from '../../../components/PlotDetailGrid.astro'
 import PlotStylingPreview from '../../../components/PlotStylingPreview.astro'
@@ -562,6 +562,8 @@ does not create your renderer worker or its DOM bridge.
 </Disclosure>
 
 ## Plot arguments
+
+<TypeScriptReference href="/plot/reference/index.html" />
 
 `PlotArgs` configures the whole plot: its series, axes, and presentation. Pass it
 as the required `plotArgs` prop to `<Plot plotArgs={plotArgs} />`, or assign it to

@@ -46,7 +46,6 @@ const expectedSidebar = [
   ["/theming/", "theme", "Theming"],
   ["/colors/", "swatch-book", "Colors"],
   ["/accessibility/", "hat-glasses", "Accessibility"],
-  ["/credits/", "heart-handshake", "Credits"],
   ["/avatar/", "circle-user", "Avatar"],
   ["/icon/", "bug", "Icon"],
   ["/stickers/", "sticker", "Stickers"],
@@ -93,7 +92,7 @@ test('the content catalog supplies sidebar groups, links, icons, and labels', as
   assert.deepEqual(groups.filter(group => group.title).map(group => group.title), [
     'Content and media', 'Actions and navigation', 'Forms and inputs', 'Feedback', 'Layout and overlays', 'Data display',
   ])
-  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 4, 6, 5, 10, 5, 6, 5])
+  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 3, 6, 5, 10, 5, 6, 5])
   assert.equal(catalog.find(page => page.path === '/input-date/').breadcrumbLabel, 'InputDate')
   assert.equal(catalog.find(page => page.path === '/changelog/dev/').breadcrumbLabel, 'Changelog')
   assert.equal(catalog.find(page => page.path === '/table/').kind, 'package')

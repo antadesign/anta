@@ -29,6 +29,10 @@ Reuse a verified current build instead of rebuilding for every browser check.
 
 ### Cloudflare Pages previews
 
+Cloudflare Git builds run from the repository root. Keep the Pages Wrangler
+configuration there so Cloudflare publishes `site/dist` alongside its Worker
+and bindings.
+
 The CI site job caches generated references, Playground and iframe assets,
 and their content-checked stamps together. To test a direct Pages upload,
 dispatch `CI` on a branch with `pages_preview_pilot=true`. It publishes the
@@ -65,9 +69,10 @@ cleanup. Use the root `pnpm run stop` command to stop development servers.
 `pnpm --filter anta-site docs:reference` generates TypeDoc references for Anta,
 Plot, Table, and Virtual Scroll from their public entry points using the shared
 Anta theme.
-Each reference has a separate cache record and output directory. Sidebar links
-use explicit `index.html` URLs because Astro dev does not serve public directory
-indexes at trailing-slash URLs.
+Each reference has a separate cache record and output directory. Link to a
+component's TypeDoc declaration with `referenceHref` on its props `Disclosure`.
+Package reference links use explicit `index.html` URLs because Astro dev does
+not serve public directory indexes at trailing-slash URLs.
 
 `integrations/site-build.mjs` makes `astro build` produce the complete static
 site. It runs `scripts/prepare.mjs docs` in `astro:config:done`, before content
@@ -124,7 +129,8 @@ The Playground regressions also use WebKit; install it with
 
 Pass `hideSidebar` to `DocsLayout`, or set `hideSidebar: true` in MDX frontmatter,
 to start a page with navigation collapsed. The menu button remains available.
-An explicit desktop docking choice overrides page defaults during navigation.
+The first page in a tab sets the desktop sidebar default. Navigation and
+reloads preserve the tab's sidebar state. The desktop toggle updates that state.
 The `.sidebar-slot` reserves and animates docked navigation width; preview
 panels remain outside the content flow. Docking respects reduced motion.
 
