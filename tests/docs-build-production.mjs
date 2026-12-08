@@ -249,7 +249,7 @@ for (const engine of engines) test(`${engine.name()}: TypeScript references are 
   ]) {
     await page.goto(`https://anta.test/${docs}/`)
     assert.equal(await page.locator('.sidebar [data-sidebar-group="reference"]').count(), 0)
-    const link = page.getByRole('link', { name: 'TS Reference', exact: true })
+    const link = page.getByRole('link', { name: 'TS reference', exact: true })
     assert.equal(await link.getAttribute('href'), `/${path}/index.html`)
     assert.notEqual(await link.getAttribute('data-astro-reload'), null)
     await link.click()
@@ -264,7 +264,7 @@ for (const engine of engines) test(`${engine.name()}: TypeScript references are 
   }
   await page.goto('https://anta.test/button/')
   const buttonProps = page.locator('summary').filter({ has: page.getByRole('heading', { name: 'Component props', exact: true }) })
-  const link = buttonProps.getByRole('link', { name: 'TS Reference', exact: true })
+  const link = buttonProps.getByRole('link', { name: 'TS reference', exact: true })
   assert.equal(await link.getAttribute('href'), '/reference/types/index.ButtonProps.html')
   const copyProps = page.locator('summary').filter({ has: page.locator('h3#props') })
   assert.equal(await copyProps.locator('a[role="link"]').getAttribute('href'), '/reference/types/index.ButtonCopyProps.html')
