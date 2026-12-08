@@ -120,7 +120,15 @@ const team = [
     <HomeRoadmap />
 
     <section aria-labelledby="team-title">
-      <h2 id="team-title">Meet the team</h2>
+      <div class="team-heading">
+        <h2 id="team-title">Meet the team</h2>
+        <a href="/credits/">
+          Credits
+          <span class="guide-arrow" aria-hidden="true">
+            <Icon shape="arrow-right" size={16} />
+          </span>
+        </a>
+      </div>
       <div class="team">
         {team.map(({ id, name, description, portraitWidth, portraitHeight, portraitScale }) => (
           <HomeTeamCard
@@ -133,14 +141,6 @@ const team = [
           />
         ))}
       </div>
-      <footer class="team-footer">
-        <a href="/credits/">
-          Credits
-          <span class="guide-arrow" aria-hidden="true">
-            <Icon shape="arrow-right" size={16} />
-          </span>
-        </a>
-      </footer>
     </section>
   </div>
 </DocsLayout>
@@ -204,7 +204,7 @@ const team = [
     list-style: none;
   }
 
-  :is(.guide-links, .team-footer) a {
+  :is(.guide-links, .team-heading) a {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -228,21 +228,21 @@ const team = [
     transition: background-color 160ms ease-out, translate 180ms ease-out;
   }
 
-  :is(.guide-links, .team-footer) a:is(:hover, :focus-visible) {
+  :is(.guide-links, .team-heading) a:is(:hover, :focus-visible) {
     border-bottom-color: currentColor;
     color: var(--text-2-brand);
   }
 
-  :is(.guide-links, .team-footer) a:is(:hover, :focus-visible) .guide-arrow {
+  :is(.guide-links, .team-heading) a:is(:hover, :focus-visible) .guide-arrow {
     background-color: var(--bg-5-brand);
     translate: -25%;
   }
 
-  :is(.guide-links, .team-footer) a:active .guide-arrow {
+  :is(.guide-links, .team-heading) a:active .guide-arrow {
     translate: 0;
   }
 
-  :is(.guide-links, .team-footer) a:focus-visible {
+  :is(.guide-links, .team-heading) a:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
@@ -347,13 +347,15 @@ const team = [
     margin-block-start: 24px;
   }
 
-  .team-footer {
+  .team-heading {
     display: flex;
-    justify-content: flex-end;
-    margin-block-start: 24px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
 
-  .team-footer a {
+  .team-heading a {
+    flex: none;
     gap: 4px;
     font-size: var(--font-size-medium);
   }
