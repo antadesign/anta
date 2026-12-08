@@ -17,14 +17,13 @@ import { SelectOptionsDemo, SelectControlledDemo, SelectModesDemo, SelectSizeSta
 
 # Select
 
-`Select` lets people choose one or more options from a dropdown. Use it to
-choose a setting, filter a view, or configure a list. Add search for longer
-lists, and use groups or submenus to organize related options.
+`Select` lets people choose one or more values from a list. Use it to set a
+default field, filter a view, or choose which columns to show.
 
 Give the field a visible `label`. If you omit it, provide `aria-label` or
 `aria-labelledby` so people using assistive technology can identify the control.
-Include any meaningful prefix in that name; leading content and the chevron
-are decorative.
+Include any meaningful prefix in the accessible name. Leading content and the
+chevron are decorative.
 
 <Disclosure title="Playground" anchor={false} brand>
 
@@ -41,7 +40,18 @@ are decorative.
 
 ## Options
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Pass an array of strings for a simple list. Use option objects when the
+displayed `label` differs from the stored `value` or when a `hint` or `icon`
+helps people choose. In the **Field** example, each hint describes what the
+field contains.
+
+Set `disabled` to keep an unavailable option visible. Keyboard navigation skips
+disabled options.
+
+</Col>
 <Col>
 
 <Preview>
@@ -51,6 +61,7 @@ are decorative.
 ```tsx folded
 <Select
   label="Field"
+  defaultValue="stream"
   options={[
     { value: 'output_text', hint: 'Raw log message or event payload', icon: 'file' },
     { value: 'stream', hint: 'Log level: error · info · internal', icon: 'braces' },
@@ -63,22 +74,25 @@ are decorative.
 ```
 
 </Col>
-<Col>
-
-Use strings for a simple list, or option objects when people need more context.
-Add a `label` for a readable name, a `hint` for supporting information, or an
-`icon` to help distinguish choices. Use `tone` to communicate a meaningful
-status alongside the text.
-
-Set `disabled` on an unavailable option to keep it visible without allowing
-selection. Disabled options are also skipped during keyboard navigation.
-
-</Col>
 </Columns>
 
 ### Groups and submenus
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use a group to show related options under a heading. Use a submenu when a
+category needs its own list. In the examples, **Log** is a group and
+**Metadata** opens a submenu.
+
+Group and submenu headings organize options. People select the options
+themselves. Keep each option's value unique across the list and its nested
+groups and submenus. Disabling a group or submenu disables its options.
+
+With search enabled, matching options appear together under group headings
+so people can find them without opening each submenu.
+
+</Col>
 <Col>
 
 <Preview>
@@ -86,8 +100,6 @@ selection. Disabled options are also skipped during keyboard navigation.
 </Preview>
 
 ```tsx folded
-// The same tree drives both modes — selection is global, so `selection` is the
-// only difference between the two selects below.
 const [one, setOne] = useState<string | null>('stream')
 const [many, setMany] = useState(['stream', 'tag.env'])
 const fields = [
@@ -112,25 +124,43 @@ const fields = [
 ```
 
 </Col>
-<Col>
-
-Use groups to divide a list into named sections. Use submenus when a category
-needs a separate list of choices. Both can contain further groups or submenus.
-
-The examples use the same options with single and multiple selection. Group
-headings and submenu parents organize the choices; only their options are
-selectable. Keep option values unique across the whole tree. Disabling a group
-or submenu disables its descendants.
-
-When someone searches, matching options appear together in a flat list with
-group headings. They can find a match without opening each submenu.
-
-</Col>
 </Columns>
 
 ## Selection modes
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use the default single-selection mode for a choice such as a default field.
+Choosing an option closes the menu. Use `selection="multiple"` for independent
+choices, such as fields to show in a table. The menu stays open as people choose.
+
+Multiple selection uses checkboxes and summarizes the choices in the field.
+Use `verbose` to list their labels. See [Selection summary](#selection-summary)
+for custom text.
+
+### Indicators and selection colors
+
+In single selection, use `indicator="none"` for a row highlight, `"check"` for
+a highlight with a trailing checkmark, or `"radio"` for radio indicators.
+
+Use `tone` with `toneScope="selected"` to color the selected row's highlight or
+mark. A checkmark row can use both. Radio and checkbox rows color the mark.
+Labels, hints, and ordinary icons keep their neutral colors.
+
+### Select all and selection shortcuts
+
+Use **Select all** to select or clear the enabled options. The checkbox shows
+a mixed state when some options are selected. When a search is active,
+**Select all** applies to the matching options.
+
+Alt-click an option to select it and clear every other choice. On macOS, use
+<kbd>Option</kbd> instead of <kbd>Alt</kbd>. The default row tooltip explains
+the shortcut and prefers the right side. Pass an option's `tooltip` to replace
+it or use `''` to hide it. Set `selectAll={false}` to remove **Select all**
+and disable the shortcut.
+
+</Col>
 <Col>
 
 <Preview>
@@ -161,48 +191,33 @@ const [many, setMany] = useState(['stream', 'container'])
 ```
 
 </Col>
-<Col>
-
-Use single selection when someone must choose one option, such as a default
-field. Choosing an option closes the menu. Use `selection="multiple"` for a
-set of choices, such as the fields shown in a table. The menu stays open so
-people can continue selecting.
-
-Multiple selection shows checkboxes and summarizes the chosen options in the
-field. Use `verbose` to list their labels or customize the
-[selection summary](#selection-summary).
-
-### Indicators and selection colors
-
-For single selection, choose the mark that suits the list: `indicator="none"`
-highlights the chosen row, `"check"` adds a checkmark, and `"radio"` shows a
-radio indicator beside every option. Multiple selection always uses checkboxes.
-
-Use `tone` with `toneScope="selected"` to color the selection. With `"none"`,
-the tone colors the row background. With `"check"`, it colors the background
-and checkmark. Radio and checkbox options tone the mark. Labels, hints, and
-ordinary icons stay neutral. Both named tones and custom CSS colors work.
-
-### Select all and selection shortcuts
-
-Multiple selection includes a **Select all** row. It selects or clears enabled
-options and shows a mixed checkbox when only some are selected. With an active
-search, it affects only matching options. Set `selectAll={false}` to remove it.
-
-Alt-click an option to select it and clear every other choice. On macOS, use
-<kbd>Option</kbd> instead of <kbd>Alt</kbd>. The default tooltip opens on the
-right of the row and explains the shortcut. Set an option's `tooltip` to replace
-the hint, or to `''` to hide it. The shortcut is available only while
-`selectAll` is enabled.
-
-</Col>
 </Columns>
 
 <span id="filter"></span>
 
 ## Filtering options
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Add `filter` to help people find an option in a long list. Enter `log` to
+see a match in a hint. Search ignores capitalization and matches option values,
+labels, and hints. Select highlights matches in its standard option layout.
+
+Pass a function to `filter` when the application needs different matching rules.
+With a function, handle highlighting yourself if needed. Use
+[an empty state](#empty-and-loading-states) to explain when no options match.
+
+### Keyboard interaction
+
+Opening a searchable Select focuses the search field. Press <kbd>↑</kbd> or
+<kbd>↓</kbd> to move through matching options, then <kbd>Enter</kbd> to select
+the active option. Focus stays in the search field while you navigate.
+
+The search field stays visible while results scroll. Press <kbd>Escape</kbd>
+or select outside the popup to dismiss it and reset the query.
+
+</Col>
 <Col>
 
 <Preview>
@@ -230,32 +245,12 @@ const [many, setMany] = useState(['stream'])
   placeholder="Fields…" options={options} value={many} onValueChange={setMany} />
 ```
 
-For prefix matching instead of the built-in search:
+Match the start of an option's value with a custom filter.
 
 ```tsx folded
 <Select label="Field" options={options}
   filter={(option, query) => String(option.value).startsWith(query)} />
 ```
-
-</Col>
-<Col>
-
-Add `filter` when people need to find an option in a longer list. Search matches
-option values, labels, and hints without requiring the same capitalization.
-Matching text is highlighted in the built-in option layout.
-
-Pass a function to `filter` when your application needs different matching rules.
-Custom matching does not highlight text. Use `renderEmpty` to explain when no
-options match; see [Empty and loading states](#empty-and-loading-states).
-
-### Keyboard interaction
-
-Opening a searchable Select focuses the search field. Press <kbd>↑</kbd> or
-<kbd>↓</kbd> to move through matching options, then <kbd>Enter</kbd> to select
-the active option. Focus stays in the search field while you navigate.
-
-The search field stays visible while results scroll. Press <kbd>Esc</kbd> or
-select outside the popup to dismiss it. Closing the popup resets the query.
 
 </Col>
 </Columns>
@@ -264,7 +259,35 @@ select outside the popup to dismiss it. Closing the popup resets the query.
 
 ## Managing the value
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Pass `value` and update it in `onValueChange` when the application manages the
+selection. Use one value for single selection or an array for multiple selection.
+To clear a controlled selection, use `null` for one choice or `[]` for several.
+Try **Reset selection** in the example.
+
+Use `defaultValue` to initialize a Select that manages its own state. Pass
+`undefined` or omit `value` to release control and retain the current selection.
+
+Select preserves string, number, and boolean values. For richer data, use a
+stable primitive key and attach the record to the option so the callback can
+read it.
+
+```tsx folded
+<Select
+  label="Run"
+  options={runs.map((run) => ({ value: run.id, label: run.name, run }))}
+  onValueChange={(id, attrs) => {
+    if (!('all' in attrs)) openRun(attrs.option.run)
+  }}
+/>
+```
+
+For dates, use an ISO string as the option value and convert it in the callback.
+See [Change details](#change-details) for the rest of the callback data.
+
+</Col>
 <Col>
 
 <Preview>
@@ -287,57 +310,16 @@ const [field, setField] = useState<string | null>('stream')
 ```
 
 </Col>
-<Col>
-
-Pass `value` and update it in `onValueChange` when your application manages the
-selection. Set it to `null` to clear a single selection while keeping control.
-The example's **Reset selection** button does this from application state.
-
-For a Select that manages its own selection, omit `value` or pass `undefined`.
-Use `defaultValue` to choose an initial option. Omit `value` or pass `undefined`
-to release control while retaining the latest selection. Clear reports `null` for single
-selection and `[]` for multiple selection.
-
-Single selection uses one option value. Multiple selection uses an array of
-values. Keep each option's value unique across groups and submenus.
-
-Inline controlled arrays work correctly. If you derive a multiple-selection array
-during rendering, `useMemo` can avoid an extra component render when its inputs
-are unchanged. Pass arrays held in state directly. See the `value` prop's API
-reference for an example.
-
-Values can be strings, numbers, or booleans. Select preserves their types, so a
-numeric ID can remain a number in your application state. Use a stable primitive
-key for richer data, and attach the record to its option when you need it in a
-callback:
-
-```tsx folded
-<Select
-  label="Run"
-  options={runs.map((run) => ({ value: run.id, label: run.name, run }))}
-  onValueChange={(id, attrs) => {
-    if (!('all' in attrs)) openRun(attrs.option.run)
-  }}
-/>
-```
-
-For dates, use an ISO string as the option value and convert it back in the
-callback. The API reference describes the additional change information passed
-to `onValueChange`.
-
-</Col>
 </Columns>
 
 <span id="deriving-the-selection-tree"></span>
 
 ### Building a grouped selection summary
 
-Use `optionsWithSelection(options, values)` to build a grouped summary or show
-how much of each section is selected. It returns your options tree annotated
-with selected leaves and each group's `selectionState`: `all`, `some`, or `none`.
-
-The example displays a summary alongside the Select. Choose permissions and
-watch the section indicators update.
+Use `optionsWithSelection(options, values)` when a summary needs to show how
+many options are selected in each group. The returned tree marks selected
+options and gives each group a `selectionState` of `all`, `some`, or `none`.
+Choose permissions in the example to update the summary.
 
 <Preview>
   <SelectSelectionTreeDemo client:visible={{ rootMargin: '200px' }} />
@@ -356,13 +338,50 @@ const tree = optionsWithSelection(scopes, values)
 {/* render `tree` however you like — a summary, section indicators, a diff */}
 ```
 
-Keep `value` as the source of selection. The annotated tree is a derived view
-for rendering; passing it back as `options` does not control which rows are
-selected.
+Pass `value` to control the selection. Use the annotated tree to render the
+summary.
 
 ## Size and status
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Choose `size` to match nearby fields. Pair `status` with a `hint` that explains
+the feedback or tells people how to correct an error. Use `statusIcon` to
+replace the icon or set it to `false` to hide it.
+
+A `critical` status marks the field as invalid for assistive technology.
+Set `disabled` to make the field and its options, search, and bulk actions
+unavailable. The current selection is retained.
+
+### Using Select in forms
+
+Pass `name` to submit the chosen option's value with the form. The field shows
+the label. Use `form` to associate the field with a form elsewhere on the page.
+
+```tsx
+<Select name="country" label="Country" options={[
+  { value: 'us', label: 'United States' },
+  { value: 'ca', label: 'Canada' },
+]} defaultValue="us" />
+```
+
+The example submits `country=us`. Multiple selection submits repeated entries
+under one name. Read them with `formData.getAll(name)`. Numbers and booleans are
+serialized as strings. Empty selections and disabled fields contribute no entry
+to native form data.
+
+Pass `required` to prevent submission with an empty selection. Reset restores
+`defaultValue` for an uncontrolled field. A controlled field follows `value`.
+In Button's `submitdetailed.formData`, multiple selection is always an array,
+including when empty or when one option is selected. Single selection is a
+scalar.
+
+For a custom `Input button` trigger, spread `state.formProps` onto the Input
+to preserve submission and reset. Other custom triggers must provide their
+own form integration.
+
+</Col>
 <Col>
 
 <Preview>
@@ -378,58 +397,15 @@ selected.
 ```
 
 </Col>
-<Col>
-
-Choose `size` to fit the surrounding controls. Use `status` and a helpful `hint`
-to explain validation or feedback. `statusIcon` lets you replace the status icon
-or hide it with `false`.
-
-A `critical` status also marks the control as invalid for assistive technology.
-Use `disabled` when the whole Select is unavailable. This also disables options,
-filtering, and bulk actions in an already open menu without changing the selection.
-
-### Using Select in forms
-
-Pass `name` to include the selected option value in the surrounding form.
-The Input trigger shows the label and submits the value through
-`ElementInternals`, without hidden fields. Use `form` to associate it with a
-form elsewhere on the page.
-
-```tsx
-<Select name="country" label="Country" options={[
-  { value: 'us', label: 'United States' },
-  { value: 'ca', label: 'Canada' },
-]} defaultValue="us" />
-```
-
-`new FormData(form)` includes `country=us`. Multiple selection submits repeated
-entries under the same name; read them with `formData.getAll(name)`. Numbers and
-booleans become strings. Empty selections and disabled Selects submit nothing.
-A reset restores `defaultValue` for an uncontrolled Select. Controlled Selects
-retain `value`. Pass `required` to block submission for an empty selection.
-The selected value drives validation, independently of the displayed label.
-Button's `submitdetailed.formData` keeps multiple selections as arrays, including
-`[]` when empty and a one-item array for one pick. A single Select submits a scalar.
-
-For a custom `Input button` trigger, spread `state.formProps` onto the Input
-to preserve submission and reset. Other custom triggers must provide their
-own form integration.
-
-</Col>
 </Columns>
 
 <span id="build-it-from-elements"></span>
 
 ## Customization
 
-Customize the option content, selection indicators, summary, or trigger to suit
-the task. Select coordinates an [Input](/input/) field and a [Menu](/menu/):
-Input provides the field, label, and hint; Menu provides positioning, dismissal,
-and keyboard navigation. Select keeps their displayed selection in sync with
-the value.
-
-Use `placement` when the menu should open on a particular side of the trigger.
-It adjusts to the available space. Set `offset` to change the gap:
+Use the rendering props to change what people see in the field or menu.
+Use `placement` to prefer a position and `offset` to set the gap between the
+field and menu.
 
 ```tsx folded
 <Select placement="top-end" offset={8} options={OPTIONS} label="Field" />
@@ -441,7 +417,20 @@ For field and menu appearance, use the supported hooks in [Styling](#styling).
 
 ### Custom option content
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use `renderOption` to show information people need before choosing, such as a
+test run's time and status. Keep a meaningful `label` on each option. Select
+uses it in the closed field and includes it in search.
+
+The renderer supplies the row content. Select handles selection, the indicator,
+and keyboard navigation. Give your content `flex: 1` and `min-width: 0` if it
+needs to fill the row and shrink when space is limited. If you need matching
+text highlighted, add that to your renderer. For the selection mark, see
+[Custom indicators](#custom-indicators).
+
+</Col>
 <Col>
 
 <Preview>
@@ -452,21 +441,17 @@ For field and menu appearance, use the supported hooks in [Styling](#styling).
 const TONE = { in_progress: 'info', completed: 'neutral', incomplete: 'critical' }
 const LABEL = { in_progress: 'In progress', completed: 'Completed', incomplete: 'Incomplete' }
 
-// The field fills its container, so the wrapper's width bounds the trigger.
-// (<Select style={{ width: 260 }} …> works too; style forwards to the field.)
 <div style={{ width: 260 }}>
   <Select
     label="Test run"
-    filter                                     // name / date stay searchable
-    options={runs}                             // { value, label, name, ranAt, status }[]
+    filter
+    options={runs}
     value={run}
     onValueChange={setRun}
     renderOption={(option) => {
-      const run = option as Run                 // index-signature fields are `unknown`
+      const run = option as Run
       return (
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: 2 }}>
-          {/* The ellipsized name is the anchor; the nested Tooltip (its children are the
-              bubble) reveals the full name when the name is clipped. */}
           <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {run.name}
             <Tooltip truncatedOnly>{run.name}</Tooltip>
@@ -483,29 +468,23 @@ const LABEL = { in_progress: 'In progress', completed: 'Completed', incomplete: 
 ```
 
 </Col>
-<Col>
-
-Use `renderOption` when people need richer context to choose an option, such
-as a run's status and time. Attach that information to each option and render
-it beside the label. Keep `label` meaningful because it becomes the closed
-field's text and remains searchable.
-
-Select provides the selectable row, keyboard behavior, accessible attributes,
-and selection indicator. Your renderer supplies the content. Give its root
-`flex: 1` and `min-width: 0` so it can fill and shrink within the row.
-
-Search still uses the option's value, label, and hint. Custom content is not
-highlighted automatically. To replace the selection mark as well, use
-[Custom indicators](#custom-indicators).
-
-</Col>
 </Columns>
 
 <span id="limiting-the-width"></span>
 
 ### Menu width and long labels
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Built-in option labels wrap. For a custom single-line label, set `max-width`
+on `::part(menu)` and give the label `min-width: 0` and ellipsis styles.
+Use `Tooltip truncatedOnly` to reveal the full label when it is clipped.
+
+Open **No cap · grows to fit** and **Capped · ellipsizes** to compare the same
+paths.
+
+</Col>
 <Col>
 
 <Preview>
@@ -534,25 +513,22 @@ const renderPath = (o) => (
 ```
 
 </Col>
-<Col>
-
-Cap the menu width when long option content should stay within a compact
-layout. The examples show the same paths: one menu grows to fit them, while the
-other stays within the field's width and truncates the labels.
-
-Set `max-width` on the menu's `::part(menu)`. Give custom row content
-`min-width: 0` and the single-line ellipsis styles shown in the recipe.
-Both are needed: shrinkable text alone does not limit the menu's width.
-
-Use `Tooltip truncatedOnly` to reveal a full label when it has been clipped.
-Built-in labels wrap; this recipe is for custom single-line content.
-
-</Col>
 </Columns>
 
 ### Custom indicators
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use `renderIndicator` to replace the selection mark. In the example, a
+filled circle identifies the chosen log level.
+
+Keep `indicator="check"`, `indicator="radio"`, or `selection="multiple"` so
+the row exposes its checked state to assistive technology. Keep the mark
+decorative and let the row receive focus. Use `renderOption` to customize the
+rest of the row as well.
+
+</Col>
 <Col>
 
 <Preview>
@@ -580,22 +556,22 @@ Built-in labels wrap; this recipe is for custom single-line content.
 ```
 
 </Col>
-<Col>
-
-Use `renderIndicator` to draw a selection mark that fits your content. This
-example fills a colored ring when a log level is selected.
-
-Keep `indicator="check"`, `indicator="radio"`, or `selection="multiple"` so
-the row exposes its checked state to assistive technology. Render a decorative
-mark; Select keeps the row itself selectable. You can combine this with
-`renderOption` to customize both the content and its indicator.
-
-</Col>
 </Columns>
 
 ### Selection summary
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use `verbose` to show the count and labels when several options are selected.
+Long summaries truncate to the width of the field.
+
+Use `renderSummary` for text such as “All teams” or “2 teams”. Return
+`undefined` when the standard summary fits. An empty selection shows the
+placeholder. For chips or other rich content, use a
+[custom trigger](#custom-trigger).
+
+</Col>
 <Col>
 
 <Preview>
@@ -636,25 +612,26 @@ const [b, setB] = useState(['eng', 'design'])
 ```
 
 </Col>
-<Col>
-
-Use `verbose` when people should see the chosen labels in a multiple-selection
-field. For several choices, it shows a count followed by their names. Long text
-truncates to the field's width.
-
-Use `renderSummary` for task-specific text, such as “All teams” or “2 teams”.
-Return `undefined` to keep the standard summary for a case, as this example
-does for a single selection. An empty selection shows the placeholder.
-
-The summary is text. For chips or other rich content, use a
-[Custom trigger](#custom-trigger).
-
-</Col>
 </Columns>
 
 ### Custom trigger
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use `renderTrigger` to open Select from a control such as a button with a
+selection count. **Configure columns** uses each selected value to identify a
+hidden column. Its eye icon reflects whether that column is visible.
+
+Return one focusable element with a visible label or accessible name. Add
+`aria-expanded={open}` and set `aria-haspopup` to `"menu"`, or to `"dialog"`
+for a searchable Select.
+
+Style and label the returned control directly. Use the renderer's `disabled`
+state to set whether that control is available. The menu reconnects when the
+application replaces the trigger, including when it restores the default field.
+
+</Col>
 <Col>
 
 <Preview>
@@ -712,33 +689,25 @@ const [hidden, setHidden] = useState([])
 ```
 
 </Col>
-<Col>
-
-Use `renderTrigger` when a button or another control suits the task better
-than a field. The first example opens a field filter with a selection
-count. The second configures column visibility: a selected option means that
-its column is hidden, and the eye indicator reflects that choice.
-
-Return one focusable element with a visible label or accessible name. Add
-`aria-haspopup="menu"` and `aria-expanded={open}` as shown. For a searchable
-Select, use `aria-haspopup="dialog"` instead.
-
-Style and label the returned element directly. Default field props such as
-`label`, `size`, and `status` apply to the standard field. Use the renderer's
-`disabled` state to disable your custom trigger when appropriate.
-
-You can replace the trigger as the selection or layout changes, including
-switching between a custom trigger and the default field. The menu reconnects
-to the replacement element.
-
-</Col>
 </Columns>
 
 <span id="empty-state"></span>
 
 ### Empty and loading states
 
-<Columns>
+<Columns reverse>
+<Col>
+
+Use `renderEmpty` to explain why no options appear or offer a next step.
+When the application is loading, pass an empty options list to show its
+loading message in place of the rows.
+
+Use `MenuSeparator` for a status that assistive technology announces politely.
+Use `MenuItem` for a keyboard-accessible action. In the example, enter a new
+tag name to see a **Create** action. Validate the query before creating a tag
+in your application.
+
+</Col>
 <Col>
 
 <Preview>
@@ -775,21 +744,6 @@ const [loading, setLoading] = useState(false) // application fetch state
 ```
 
 </Col>
-<Col>
-
-Use `renderEmpty` to explain an empty list or offer a next step. This example
-shows loading feedback while the application fetches options, then lets people
-create a tag when their search has no matches.
-
-Select provides no default empty message. Return the message your task needs.
-Loading state belongs to the application; pass an empty options list while
-loading when you want this content to replace the rows.
-
-Use `MenuSeparator` for a status message announced politely to assistive
-technology. Use `MenuItem` for an action that people can reach and select with
-the keyboard. Validate the query before offering to create an option.
-
-</Col>
 </Columns>
 
 <Disclosure title="Component props" open>
@@ -798,47 +752,36 @@ the keyboard. Validate the query before offering to create an option.
 
 ### Change details
 
-`onValueChange(value, attrs)` reports the new value and a snapshot of the change:
+`onValueChange(value, attrs)` reports the requested value and which action
+produced it.
 
 | Change | Snapshot |
 | --- | --- |
-| One option | `value` and the resolved `option`; multiple selection also includes `selected`. |
-| Select all or Clear | `all: true` and `selected`, with no single `option`. |
+| One option | `value` and the resolved `option`. Multiple selection also includes `selected`. |
+| Select all or Clear | `all: true` and `selected`. |
 
-Single-selection callbacks receive `V | null`; multiple-selection callbacks
-receive `V[]`. Clear reports `null` or `[]` respectively. These types are the
-same whether or not `clearable` shows the Clear action.
+Single-selection callbacks receive `V | null`. Multiple-selection callbacks
+receive `V[]`. Clear reports `null` or `[]`, respectively. Changing the
+controlled `value` from the application leaves the callback silent.
 
-`value={null}` keeps a single Select controlled and empty. Omit `value` or use
-`undefined` for uncontrolled mode. Updating a controlled value, including a
-reset to `null`, does not itself call `onValueChange`.
-
-Check `'all' in attrs` before reading `attrs.option`, including in single mode
-when `clearable` is enabled. A controlled Select accepts a change when you update
-`value`; it has no cancelable `onStateChange`. See the
-[Input event model](/input/#events) for the shared approach.
+Check `'all' in attrs` before reading `attrs.option`, including when a single
+Select can be cleared. In controlled mode, update `value` to accept a request.
+See the [Input event model](/input/#events) for the shared approach.
 
 <span id="the-selectitem-type"></span>
 
 ### Option types
 
-`options` takes a `SelectItem[]`. Each entry is one of four shapes, discriminated by
-its keys — an `options` array is a group, a `submenu` array is a submenu, and a bare
-string or a plain object is a single option:
+`options` takes a `SelectItem[]`. Mix these four shapes in one list.
 
 | Shape | Renders as |
 |---|---|
-| `string` | One option; shorthand for `{ value: s, label: s }`. |
+| `string` | One option with the same value and label. |
 | `SelectOption` | One option with a label, hint, icon, tone, tooltip, or your own fields. |
-| `SelectGroup` | A titled group of items, **inline** under a heading. |
-| `SelectSubmenu` | A titled branch of items behind a **flyout**. |
+| `SelectGroup` | Items shown inline under a heading. |
+| `SelectSubmenu` | Items shown in a submenu. |
 
-`value` is unique across the whole tree — selection is value-keyed and global, so a
-group or submenu only organizes (its heading isn't selectable), and a `disabled`
-group or submenu cascades to every descendant.
-
-The smallest form is three options, each carrying only a `value` (a bare string is
-the same thing):
+For a simple list, an option object only needs a `value`.
 
 ```tsx
 <Select
@@ -852,57 +795,57 @@ the same thing):
 // equivalent: options={['low', 'medium', 'high']}
 ```
 
-**`SelectOption`** — one selectable row.
+`SelectOption` defines a selectable row.
 
 | Field | Type | Description |
 |---|---|---|
-| `value` | `OptionValue` | The option's identity: `string`, `number`, or `boolean` (`Select` infers the type from your `options`, compared with `===`). What `value` / `defaultValue` name and `onValueChange` reports. Required, unique across the tree. See [Managing the value](#managing-the-value) for non-string values and rich data. |
+| `value` | `OptionValue` | Required string, number, or boolean. It must be unique across groups and submenus. Select compares values with `===`. |
 | `label` | `string` | Visible label. Defaults to `value`. |
 | `hint` | `string` | Secondary line under the label. |
 | `icon` | `IconShape` | Leading icon, after the selection indicator. |
-| `disabled` | `boolean` | Disable just this option. |
-| `tone` | `string` | The row's color across label, icon, hint, selected tint, and indicator. A named tone (`neutral` / `brand` / `info` / `success` / `warning` / `critical`) or any CSS color. |
-| `tooltip` | `React.ReactNode` | Row tooltip. In a `multiple` select with `selectAll`, a row with no `tooltip` shows the default "select only this" (Alt/⌥-click) hint; set it to override, or `''` to suppress. |
+| `disabled` | `boolean` | Makes this option unavailable. |
+| `tone` | `string` | A named tone or CSS color for this row. Overrides the field's tone. |
+| `toneScope` | `'all' \| 'selected'` | Sets where tone applies. Omit it to inherit the field's scope. |
+| `tooltip` | `React.ReactNode` | Custom row tooltip. Pass `''` to suppress the [select-only shortcut hint](#select-all-and-selection-shortcuts). |
 | `className` | `string` | CSS class on the rendered menu row. |
 | `style` | `React.CSSProperties` | Inline styles on the rendered menu row. |
 | `data-*` | `unknown` | Data attributes on the rendered menu row. `data-menu-*` is reserved for Select's selection and keyboard behavior. |
-| `[key: string]` | `unknown` | Your own data — attach anything and read it back in `renderOption`. |
+| `[key: string]` | `unknown` | Application data available to `renderOption`. |
 
-**`SelectGroup`** — a heading with items rendered inline beneath it.
-
-| Field | Type | Description |
-|---|---|---|
-| `label` | `string` | The section heading (non-interactive). |
-| `options` | `SelectItem[]` | The grouped items — options, or nested groups / submenus. |
-| `disabled` | `boolean` | Disable the whole group (cascades to all descendants). |
-
-**`SelectSubmenu`** — a parent row whose items live behind a flyout.
+`SelectGroup` renders items beneath a heading.
 
 | Field | Type | Description |
 |---|---|---|
-| `label` | `string` | The parent row's label, and the group heading when a filter query flattens the tree. |
+| `label` | `string` | The section heading. |
+| `options` | `SelectItem[]` | Options and nested groups or submenus. |
+| `disabled` | `boolean` | Disables every option in the group. |
+
+`SelectSubmenu` renders a parent row that opens a list of items.
+
+| Field | Type | Description |
+|---|---|---|
+| `label` | `string` | The parent row's label. Also used as the group heading in search results. |
 | `icon` | `IconShape` | Leading icon on the parent row. |
-| `submenu` | `SelectItem[]` | The branch's items — options, or nested groups / submenus. |
-| `disabled` | `boolean` | Disable the whole branch (cascades to all descendants). |
+| `submenu` | `SelectItem[]` | Options and nested groups or submenus. |
+| `disabled` | `boolean` | Disables every option in the submenu. |
 
-All four shapes mix in one `options` array — a bare string, a full `SelectOption`, an
-inline `SelectGroup`, and a flyout `SelectSubmenu` (whose items are themselves
-`SelectItem`s, so groups and submenus nest freely):
+This example combines standalone options with a **Metadata** group and an
+**Advanced** submenu.
 
 ```tsx
 <Select
   label="Field"
   options={[
-    'output_text',                                             // string shorthand
-    { value: 'stream', label: 'Stream', hint: 'Log level', icon: 'braces' }, // SelectOption
-    {                                                          // SelectGroup — inline heading
+    'output_text',
+    { value: 'stream', label: 'Stream', hint: 'Log level', icon: 'braces' },
+    {
       label: 'Metadata',
       options: [
         { value: 'container', icon: 'cube' },
         { value: 'file_path', icon: 'file' },
       ],
     },
-    {                                                          // SelectSubmenu — flyout branch
+    {
       label: 'Advanced',
       icon: 'folder-close',
       submenu: [
@@ -918,13 +861,11 @@ inline `SelectGroup`, and a flyout `SelectSubmenu` (whose items are themselves
 
 <Disclosure title="Web Component">
 
-Without JSX, compose the Input and Menu elements to build a Select. There is
-no separate `a-select` element to register.
-
-Compose an `<a-input button>` trigger with an `<a-menu>` of options. The menu owns opening and dismissal; the short controller
-reflects a picked option into the field and selected row. Keep the Menu directly
-after its trigger. Menu associates them through an ARIA element reference,
-without requiring a popup ID, and preserves an authored `aria-controls`.
+To build a Select in HTML, put an `<a-menu>` of options immediately after an
+`<a-input button>` trigger. Register Input and Menu. The menu handles opening,
+dismissal, and the trigger relationship. Handle `menuselect` to update the
+field and mark the chosen row. The example also reflects the menu's open state
+on the trigger with `aria-expanded`.
 
 <Preview align="stretch">
   <WebComponentComposition kind="select">
@@ -941,7 +882,7 @@ without requiring a popup ID, and preserves an authored `aria-controls`.
   </WebComponentComposition>
 </Preview>
 
-```html
+```html folded
 <div data-anta-composition="select" style="display: grid; gap: 4px; width: 280px">
   <a-input button value="stream" aria-haspopup="menu" aria-expanded="false">
     <span slot="label">Output</span>
@@ -976,10 +917,9 @@ without requiring a popup ID, and preserves an authored `aria-controls`.
 
 ### Native HTML select
 
-Add `data-anta` to a native `<select>` to style its field and open dropdown.
-Selection, keyboard navigation, validation, and form submission stay with the
-browser. No custom trigger or JavaScript is needed. For granular imports, load
-`@antadesign/anta/elements/a-select` alongside Anta's tokens and reset.
+Add `data-anta` to a native `<select>` for Anta styling with the browser's own
+selection, keyboard navigation, validation, and form submission. For granular
+imports, load `@antadesign/anta/elements/a-select` with Anta's tokens and reset.
 
 <Preview>
   <label for="native-output">Output</label>
@@ -1007,22 +947,21 @@ browser. No custom trigger or JavaScript is needed. For granular imports, load
 </select>
 ```
 
-Use `data-anta-size="small"` or `"large"` for the field size, and `round` for
-rounded field corners. The standard `size` and `multiple` attributes keep the
-browser's listbox rendering.
+Use `data-anta-size="small"` or `"large"` to size the field and `round` to
+round its corners. Standard `size` and `multiple` still control native listbox
+behavior.
 
 #### Rich native options
 
-In browsers that support [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select),
-options can contain icons and supporting text. The same passive
-`a-menu-item-text`, `a-menu-item-label`, and `a-menu-item-hint` tags used by
-Anta's menu rows provide the layout. Keep `<option>` as the selectable row.
-Its children must not contain interactive controls.
+Browsers that support [customizable selects](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select)
+can show icons and supporting text in an option. Use `a-menu-item-text`,
+`a-menu-item-label`, and `a-menu-item-hint` for the layout. Keep `<option>` as
+the selectable row and use only passive content inside it.
 
-Add `<button type="button"><selectedcontent></selectedcontent></button>` when
-the closed field should show the selected option's rich content too. The browser
-copies that option into `selectedcontent` after each choice. Anta supplies the
-chevron automatically, and still supports an authored `a-icon` chevron.
+To show rich content in the closed field, put `<selectedcontent>` inside the
+select's first `<button type="button">`. The browser copies the chosen option's
+content there. Anta supplies a chevron. You can also add an `a-icon` chevron
+in the markup.
 
 <Preview>
   <label for="native-recipient">Send invoice to</label>
@@ -1074,11 +1013,10 @@ chevron automatically, and still supports an authored `a-icon` chevron.
 </select>
 ```
 
-Give each option an explicit `value`. Keep whitespace between its label and
-hint so the combined text makes sense in browsers that display plain options.
-Those browsers retain the native picker and ignore the custom trigger and
-option layout. Customizable selects use an in-page dropdown, including on touch
-devices, instead of the operating system's picker.
+Give each option an explicit `value` and keep whitespace between the label
+and hint. In browsers with the plain native picker, that text remains readable
+without the custom layout. Customizable selects open in the page, including
+on touch devices.
 
 The examples build on [Ahmad Alfy's contextual select examples](https://alfy.blog/2026/10/27/a-select-should-tell-you-something.html).
 Use `Select` for filtering, nested menus, or coordinated multiple selection.
@@ -1087,38 +1025,29 @@ Use `Select` for filtering, nested menus, or coordinated multiple selection.
 
 <Disclosure title="Styling">
 
-Select composes an [Input](/input/) and a [Menu](/menu/). Reach for props first, then plain CSS or `::part` for
-the rest. Don't override an element's internal `--*` output tokens.
+Use `size`, `status`, and `round` to style the field. Set `tone` on the Select
+to color its options or on an individual option to override it. See
+[Indicators and selection colors](#indicators-and-selection-colors) for the
+effect of `toneScope`.
 
-Set **selection color** with `tone` per option or on the Select as a default.
-Use `toneScope="selected"` to limit the color to the selected background and
-indicator where present. Custom CSS colors keep their hue and use
-theme-aware lightness.
+Select forwards `className` and `style` to `<a-input>`. Use those props to set
+the field width. Use `::part(field)` for the field's surface, `::part(input-label)`
+for its selected text, and `::part(input)` for the native button. Use Menu's
+`::part(menu)` to style the popup.
 
-**The field** takes `size`, `status`, and `round`. Set its width with `style` /
-`className`, forwarded to `<a-input>`. Style the field through `::part(field)`
-and its selected text through `::part(input-label)`. `::part(input)` targets
-the native button for alignment and other control styles. The trigger uses
-`:focus-visible` for its focus ring and ellipsizes long values. **The popover**
-takes Menu's `::part(menu)`.
+Set `dimActions={false}` to keep the leading content and chevron fully
+visible at rest. Style the leading content through Input's parts and the
+chevron through `a-select-chevron`. Style custom triggers directly.
 
-The leading content and chevron dim at rest and brighten on hover or focus.
-Set `dimActions={false}` to keep them fully visible. Custom triggers control
-their own adornments. Use Input's parts to style slots and `a-select-chevron`
-to style the chevron.
-
-Select's leading layout, chevron color, and custom indicator wrapper use external
-CSS. Consumer `style` props, custom color or radius values, and render-hook content
-can still produce inline styles. Follow the [CSP guidance](/install/#content-security-policy)
-when choosing styles for a restricted policy.
+`style` props, custom colors and radii, and rendered option content can
+produce inline styles. Follow the [content security policy guidance](/install/#content-security-policy)
+when working with a restricted policy.
 
 ### Migrate field styles
 
-The default Select field now renders `<a-input button>` and uses Input's label,
-hint, and leading slots. This changes the wrapper's DOM structure. Pass a class
-name through `className` to target your Select in CSS. The class is applied to
-`<a-input>`, and `::part(field)` selects the visible field inside its shadow DOM.
-For example, this Select rounds its field and gives the selected text more weight:
+If your CSS targets the previous Button-based field, move the class to
+Select's `className` prop and update the selectors to Input's parts.
+This example rounds the visible field and emphasizes the selected text.
 
 ```tsx folded
 <Select className="my-select" label="Team" options={['Design', 'Engineering']} />
@@ -1148,10 +1077,9 @@ With `className="my-select"`, update existing selectors as follows:
 <Select tone="brand" toneScope="selected" style={{ width: '220px' }} options={OPTIONS} />
 ```
 
-**Borderless trigger.** Hide the field's inset `box-shadow` while it is not hovered.
-The standard hover border and `:focus-visible` keyboard focus outline remain
-available. Hide the chevron by targeting `a-select-chevron` to make the field
-read as plain text at rest.
+**Borderless trigger.** Remove the inset shadow at rest to give the field
+the appearance of plain text. Target `a-select-chevron` to hide the icon.
+The hover border and keyboard focus outline remain visible.
 
 <Preview>
   <SelectGhostDemo client:visible={{ rootMargin: '200px' }} />

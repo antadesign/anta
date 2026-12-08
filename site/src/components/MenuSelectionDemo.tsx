@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { Button, Menu, MenuGroup, MenuItem } from '@antadesign/anta'
 
-const selectedTone = { tone: 'brand', toneScope: 'selected' } as const
+const rowProps = { tone: 'brand', toneScope: 'selected', 'data-menu-open': '' } as const
 
 export default function MenuSelectionDemo() {
   const [sort, setSort] = useState('Relevance')
@@ -21,11 +21,11 @@ export default function MenuSelectionDemo() {
       <Button>Display settings</Button>
       <Menu>
         {groups.map(({ label, indicator, options, value, setValue }) => (
-          <MenuGroup key={label} label={label} data-menu-open="">
+          <MenuGroup key={label} label={label}>
             {options.map((option) => (
               <MenuItem
                 key={option}
-                {...selectedTone}
+                {...rowProps}
                 label={option}
                 selectionIndicator={indicator}
                 selected={value === option}
@@ -34,16 +34,16 @@ export default function MenuSelectionDemo() {
             ))}
           </MenuGroup>
         ))}
-        <MenuGroup label="Options" data-menu-open="">
+        <MenuGroup label="Options">
           <MenuItem
-            {...selectedTone}
+            {...rowProps}
             selectionIndicator="checkbox"
             label="Show archived"
             selected={archived}
             onSelect={() => setArchived((value) => !value)}
           />
           <MenuItem
-            {...selectedTone}
+            {...rowProps}
             selectionIndicator="switch"
             label="Notifications"
             selected={notifications}
