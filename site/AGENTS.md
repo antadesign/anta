@@ -29,6 +29,10 @@ Reuse a verified current build instead of rebuilding for every browser check.
 
 ### Cloudflare Pages previews
 
+Cloudflare Git builds run from the repository root. Keep the Pages Wrangler
+configuration there so Cloudflare publishes `site/dist` alongside its Worker
+and bindings.
+
 The CI site job caches generated references, Playground and iframe assets,
 and their content-checked stamps together. To test a direct Pages upload,
 dispatch `CI` on a branch with `pages_preview_pilot=true`. It publishes the
