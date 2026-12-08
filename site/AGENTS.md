@@ -124,9 +124,8 @@ The Playground regressions also use WebKit; install it with
 
 Pass `hideSidebar` to `DocsLayout`, or set `hideSidebar: true` in MDX frontmatter,
 to start a page with navigation collapsed. The menu button remains available.
-Desktop docs pages open with navigation docked. The homepage opens with it
-docked when the preceding page had it docked or the visitor saved an open choice.
-Collapsing navigation on a docs page keeps it collapsed on that page in the same tab.
+The first page in a tab sets the desktop sidebar default. Navigation and
+reloads preserve the tab's sidebar state. The desktop toggle updates that state.
 The `.sidebar-slot` reserves and animates docked navigation width; preview
 panels remain outside the content flow. Docking respects reduced motion.
 
