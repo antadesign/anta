@@ -489,9 +489,10 @@ if (hasStructuredBreadcrumbs && title) {
         setToc(false)
       }
 
+      let keepHomepageSidebarOpen = false
       const syncMenu = () => {
         const pinned = !mobileNavigation.matches
-          && (desktopMenuPinned ?? document.body.dataset.sidebarDefault !== 'hidden')
+          && (desktopMenuPinned ?? (document.body.dataset.sidebarDefault !== 'hidden' || keepHomepageSidebarOpen))
         setMenu(pinned, pinned)
       }
       syncMenu()
@@ -621,12 +622,15 @@ if (hasStructuredBreadcrumbs && title) {
       // carry scrollTop across by hand.
       let sidebarScroll = 0
       document.addEventListener('astro:before-swap', (e) => {
+        const { newDocument } = e as TransitionBeforeSwapEvent
+        keepHomepageSidebarOpen = newDocument.body.hasAttribute('data-homepage')
+          && document.body.dataset.menuPinned === 'true'
         const sidebar = document.querySelector<HTMLElement>('.sidebar')
         sidebarScroll = sidebar?.scrollTop ?? 0
         // Astro moves persisted elements outside body during the swap, briefly
         // removing the sidebar's body-dependent docking styles.
         if (sidebar) sidebar.style.transition = 'none'
-        ;(e as TransitionBeforeSwapEvent).newDocument.documentElement.classList.toggle(
+        newDocument.documentElement.classList.toggle(
           'dark',
           document.documentElement.classList.contains('dark'),
         )

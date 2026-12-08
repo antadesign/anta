@@ -445,6 +445,9 @@ for (const engine of engines) {
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/"]').click()
     await page.waitForURL('https://anta.test/')
+    await expectPinned(true)
+    assert.equal(await page.evaluate(() => localStorage.getItem('anta-sidebar')), null)
+    await page.reload()
     await expectPinned(false)
     assert.equal(await menu.getAttribute('tone'), null)
 
