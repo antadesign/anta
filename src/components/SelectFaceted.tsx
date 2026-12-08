@@ -488,7 +488,7 @@ export const SelectFaceted = (props: SelectFacetedProps) => {
       >
         {custom}
         {tip && (
-          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'left' as const } : { follow: true })}>
+          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'right' as const } : { follow: true })}>
             {tip}
           </Tooltip>
         )}

@@ -124,9 +124,10 @@ options and shows a mixed checkbox when only some are selected. With an active
 search, it affects only matching options. Set `selectAll={false}` to remove it.
 
 Alt-click an option to select it and clear every other choice. On macOS, use
-Option instead of Alt. The default row tooltip explains
-this shortcut. Set an option's `tooltip` to replace the hint, or to `''` to hide
-it. The shortcut is available only while `selectAll` is enabled.
+Option instead of Alt. The default tooltip opens on the
+right of the row and explains the shortcut. Set an option's `tooltip` to replace
+the hint, or to `''` to hide it. The shortcut is available only while
+`selectAll` is enabled.
 
 <a id="filter"></a>
 

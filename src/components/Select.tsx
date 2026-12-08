@@ -729,7 +729,7 @@ export const Select = <V extends OptionValue = string>(props: SelectProps<V>) =>
       >
         {custom}
         {tip && (
-          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'left' as const } : { follow: true })}>
+          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'right' as const } : { follow: true })}>
             {tip}
           </Tooltip>
         )}
