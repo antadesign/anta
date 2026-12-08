@@ -231,7 +231,6 @@ for (const engine of engines) test(`${engine.name()}: stickers retain their requ
     if (visit === 0) {
       await (await revealSidebarLink(page, '/')).click()
       await page.waitForURL('https://anta.test/')
-      await page.locator('.mobile-menu-toggle').click()
       await (await revealSidebarLink(page, '/stickers/')).click()
       await page.waitForURL('https://anta.test/stickers/')
     }
@@ -382,7 +381,6 @@ for (const engine of engines) {
     await page.keyboard.press('Escape')
     await page.goto('https://anta.test/')
     assert.equal(await page.locator('main h1 .doc-review-marker').count(), 0)
-    await page.locator('.mobile-menu-toggle').click()
     await (await revealSidebarLink(page, unreviewed.path)).click()
     await page.waitForURL(`https://anta.test${unreviewed.path}`)
     await page.locator('main h1 .doc-review-marker').waitFor()
@@ -405,7 +403,7 @@ for (const engine of engines) {
     await guides.locator('a[href="/install/"][aria-current="page"]').waitFor()
     assert.deepEqual((await guides.locator('a').allTextContents()).map(label => label.trim()), [
       'Overview', 'Comparison', 'Install and configure', 'Normalization',
-      'Theming', 'Colors', 'Accessibility', 'Credits',
+      'Theming', 'Colors', 'Accessibility',
     ])
     await page.goto('https://anta.test/plot/scatter/')
     assert.equal(await guides.getAttribute('open'), null)
@@ -871,6 +869,7 @@ for (const engine of engines) {
     const guides = sidebar.locator('details[data-sidebar-group="get-started"]')
     assert.deepEqual(await sidebar.locator('details[open] > summary').allTextContents(), ['Get started'])
     await sidebar.evaluate(element => { element.dataset.testPersist = 'true' })
+    await page.locator('.mobile-menu-toggle').click()
     await page.getByRole('button', { name: 'Explore components' }).click()
     const components = sidebar.locator('details[data-sidebar-group="components"]')
     const button = components.locator('a[href="/button/"][aria-current="page"]')
