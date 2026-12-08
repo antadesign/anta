@@ -1,20 +1,45 @@
-import { useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useState } from 'preact/hooks'
 import { Button, Input, Tabs } from '@antadesign/anta'
-import * as Stickers from '@antadesign/stickers'
+import { Sticker } from '../../../stickers/src/Sticker'
+import { StickerAnimated } from '../../../stickers/src/StickerAnimated'
 
-// Pull the bare names from the barrel by stripping the `Sticker` prefix
-// from each `Sticker{Name}` export. Filter out the `Sticker{Name}Animated`
-// variants — they're separate exports referencing the same name — and the
-// bare `Sticker` / `StickerAnimated` base wrappers the package also exports.
-const NAMES = Object.keys(Stickers)
-  .filter(
-    (k) => k.startsWith('Sticker') && k.length > 'Sticker'.length && !k.endsWith('Animated'),
-  )
-  .map((k) => k.slice('Sticker'.length))
-  .sort()
+// Keep the large Lottie payloads out of the server and browser JavaScript bundles.
+const poses = import.meta.glob<string>('../../../stickers/src/assets/*/*.svg', {
+  eager: true, query: '?raw', import: 'default',
+})
+const animations = import.meta.glob<string>('../../../stickers/src/assets/*/*.json', {
+  eager: true, query: '?url&no-inline', import: 'default',
+})
 
-function exportKey(pascal: string, animated: boolean) {
-  return animated ? `Sticker${pascal}Animated` : `Sticker${pascal}`
+const STICKERS = Object.entries(poses)
+  .map(([path, svg]) => {
+    const slug = path.slice(path.lastIndexOf('/') + 1, -4)
+    const name = slug.split(/[-_\s]+/).map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')
+    return { name, svg, url: animations[path.replace(/\.svg$/, '.json')] }
+  })
+  .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+
+function AnimatedPreview({ name, svg, url, paused }: typeof STICKERS[number] & { paused: boolean | number }) {
+  const [animation, setAnimation] = useState<string>()
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Sticker animation returned ${response.status}`)
+        return response.text()
+      })
+      .then(setAnimation)
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true)
+      })
+    return () => controller.abort()
+  }, [url])
+
+  return animation
+    ? <StickerAnimated size={174} label={name} paused={paused} animation={animation} />
+    : <Sticker size={174} label={failed ? `${name} (animation unavailable)` : name} svg={svg} />
 }
 
 const MODES = [
@@ -29,8 +54,7 @@ export default function StickerDemo() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return NAMES
-    return NAMES.filter((n) => n.toLowerCase().includes(q))
+    return STICKERS.filter(({ name }) => name.toLowerCase().includes(q))
   }, [query])
 
   return (
@@ -55,7 +79,7 @@ export default function StickerDemo() {
           type="search"
           value={query}
           onValueChange={(_e, { value }) => setQuery(value)}
-          placeholder={`Search ${NAMES.length} stickers…`}
+          placeholder={`Search ${STICKERS.length} stickers…`}
           aria-label="Search stickers"
           style={{ width: '100%' }}
         />
@@ -71,19 +95,14 @@ export default function StickerDemo() {
             gap: 16,
           }}
         >
-          {filtered.map((pascal) => {
-            const Cmp = (Stickers as Record<string, (p: any) => any>)[exportKey(pascal, mode === 'animated')]
-            if (!Cmp) return null
-            const props = mode === 'animated'
-              ? { size: 174, paused, label: pascal }
-              : { size: 174, label: pascal }
-            return (
-              <div key={pascal} class="copyable" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-                <Cmp {...props} />
-                <span class="demoLabel">{pascal}</span>
-              </div>
-            )
-          })}
+          {filtered.map((sticker) => (
+            <div key={sticker.name} class="copyable" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+              {mode === 'animated' && sticker.url
+                ? <AnimatedPreview {...sticker} paused={paused} />
+                : <Sticker size={174} label={sticker.name} svg={sticker.svg} />}
+              <span class="demoLabel">{sticker.name}</span>
+            </div>
+          ))}
         </div>
       )}
     </div>
