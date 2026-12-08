@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { Toaster, Button, Input, Banner, Card } from '@antadesign/anta'
-import { StickerClap } from '@antadesign/stickers'
+import { Sticker } from '../../../stickers/src/Sticker'
+import clapSvg from '../../../stickers/src/assets/clap/clap.svg?raw'
 import styles from './ToasterDemo.module.css'
 
 export default function ToasterDemo() {
@@ -68,7 +69,7 @@ export default function ToasterDemo() {
           priority="secondary"
           tone="brand"
           label="Toast a Sticker"
-          onClick={() => Toaster.manager.add(() => <StickerClap size={96} label="Nice work" />, opts())}
+          onClick={() => Toaster.manager.add(() => <Sticker svg={clapSvg} size={96} label="Nice work" />, opts())}
         />
         <Button
           priority="secondary"
