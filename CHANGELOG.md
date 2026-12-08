@@ -3,6 +3,13 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
+## Unreleased
+
+### Changed
+
+- [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
+- The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
+
 ## 0.3.41 — December 6, 2026
 
 ### Added

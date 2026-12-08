@@ -1,40 +1,23 @@
 # Menu
 
-A dropdown or context menu that anchors to a target. Place
-`<Menu>` immediately after the trigger — a button, an icon, a whole region —
-and it opens on click, positions itself with room-aware flipping, and dismisses
-on outside-click, `Escape`, or scroll. Rows are dedicated **`MenuItem`s** (not
-buttons), with optional leading icons, trailing keyboard hints, separators,
-grouped sections, and nested submenus.
-
-The trigger can be replaced while Menu stays mounted, such as when a responsive
-layout switches controls. Keep Menu immediately after the replacement element.
-Menu reconnects its trigger listeners and popup relationships without resetting
-its open state.
-
-Open state is uncontrolled by default — pass **`onStateChange`** (event-first:
-`(event, { next, prev })`, or listen for the raw **`statechange`** event) to
-observe it, or pass **`open`** to control it, applying `detail.next` to `open`
-from your `onStateChange` handler (submenus stay uncontrolled). `statechange` is
-**cancelable** and fires before the menu moves, so uncontrolled you can keep it
-open with `event.preventDefault()`. You can also keep a `ref` and call
-`.open()` / `.close()` / `.toggle()`.
+`Menu` presents actions or choices from a trigger. Use it for actions on a
+file, display settings, or a context menu in a log viewer.
 
 ## Dropdown from a button
 
-Render `<Menu>` right after the trigger element. A `MenuItem` takes a leading
-`icon`, a `label` (or `children`), and a trailing `kbd` hint. Selecting an item
-closes the menu and fires its `onSelect(event, { value, label })`; `Escape` or an
-outside click dismisses without selecting. Give items a `value` to route a single
-handler — `onSelect` reports the chosen item's `value` and `label`, and never
-fires for a submenu parent (that opens the flyout) or a selection bubbling up
-from a nested submenu.
+Place `Menu` immediately after a focusable trigger. Give the trigger a visible
+label or an accessible name and add `aria-haspopup="menu"` to identify its popup.
+Open **Actions** to see items with icons, shortcut hints, and a destructive action.
+`kbd` displays a shortcut hint. Your application handles the shortcut.
+
+Selecting an item calls its `onSelect` handler and closes the menu by default.
+Give each item a `value` to share one handler across several actions. Press
+Escape or select outside the menu to dismiss it without choosing an item.
 
 ```tsx
-// One handler, keyed by each item's `value`.
-const onSelect = (e, { value }) => act(value)
+const onSelect = (_event, { value }) => runAction(value)
 
-<Button>Actions</Button>
+<Button aria-haspopup="menu">Actions</Button>
 <Menu>
   <MenuItem icon="edit" label="Edit" kbd="⌘E" value="edit" onSelect={onSelect} />
   <MenuItem icon="copy" label="Duplicate" kbd="⌘D" value="duplicate" onSelect={onSelect} />
@@ -46,21 +29,19 @@ const onSelect = (e, { value }) => act(value)
 
 ## Tone
 
-`tone` colors an item's label, icon, and hover/selected tint (and its
-`selectionIndicator`) with a semantic palette — `brand`, `info`, `success`,
-`warning`, or `critical` — tracking light and dark mode automatically. Omit it (or
-pass `neutral`) for the standard gray. `critical` is the conventional destructive
-action. Pass **any CSS color** for a one-off custom tone — its hue and chroma are
-kept while the lightness is pinned to match the brand text (resolved through
-`--menu-item-tone-source`).
+`tone` colors the row's content, interaction fills, and selection indicator.
+Use `critical` for a destructive action such as **Delete**. Omit `tone` for a
+neutral row or pass a CSS color to match a category. Both named and custom
+tones adapt to the current color scheme.
 
-`toneScope="selected"` applies `tone` **only while the row is `selected`** — an
-unselected row stays neutral. `Select` uses the same pair to tone chosen rows.
+`toneScope="selected"` colors a selected row's background and selection
+indicator where present. Labels, hints, and ordinary icons keep their neutral
+colors. Try the [selected row styles](#selected).
 
 ```tsx
 <Menu>
   <MenuItem label="Neutral" />
-  <MenuItem tone="brand" icon="star" label="Brand" />
+  <MenuItem tone="brand" icon="sparkles" label="Brand" />
   <MenuItem tone="info" icon="info" label="Info" />
   <MenuItem tone="success" icon="circle-check" label="Success" />
   <MenuItem tone="warning" icon="warning-triangle" label="Warning" />
@@ -70,42 +51,39 @@ unselected row stays neutral. `Select` uses the same pair to tone chosen rows.
 
 ## Placement
 
-`placement` sets the preferred side and edge alignment: `bottom-start` (the
-default), `bottom-end`, `top-start`, or `top-end`. The `-start` / `-end` suffix
-aligns the menu's left or right edge to the trigger. The menu auto-flips
-vertically and clamps horizontally when there isn't room, so the placement is a
-preference, not a constraint.
+`placement` sets the preferred side and alignment. The default `bottom-start`
+aligns the menu to the start edge of the trigger. Use `-end` to align the far
+edge or omit the suffix to center it. Use `left` or `right` to open beside a
+trigger. The menu can flip to the opposite side when space is limited.
 
 ```tsx
-<Button>bottom-start</Button>
-<Menu placement="bottom-start">…</Menu>
+const placements = ['bottom-start', 'bottom-end', 'top-start', 'top-end'] as const
 
-<Button>bottom-end</Button>
-<Menu placement="bottom-end">…</Menu>
-
-<Button>top-start</Button>
-<Menu placement="top-start">…</Menu>
-
-<Button>top-end</Button>
-<Menu placement="top-end">…</Menu>
+function PlacementExamples() {
+  return placements.map((placement) => (
+    <div key={placement}>
+      <Button>{placement}</Button>
+      <Menu placement={placement}>
+        <MenuItem label="One" />
+        <MenuItem label="Two" />
+      </Menu>
+    </div>
+  ))
+}
 ```
 
-The menu positions against the trigger's box. A trigger can narrow that: if it
-implements **`getAnchorRect(): DOMRect`**, the menu positions against *that* rect
-instead of its full border box. Anta's `Input` does this — it reports its field
-box — so a `Menu` placed after an `<Input>` (as in `Select`) lines up with the
-field, not the whole component (whose box also spans the label and hint).
+The menu aligns to the trigger's border box by default. A custom trigger can
+implement `getAnchorRect(): DOMRect` to supply a different box. `Input` uses
+that method to align the menu to the field itself when there is a label or hint.
 
 ## Open at the pointer
 
-Pass `context` to open on right-click (the `contextmenu` event) of the region
-the menu follows, positioned at the pointer — ideal for content surfaces like a
-log viewer or canvas where secondary actions shouldn't clutter the UI. `coord`
-on its own opens a normal left-click menu at the cursor instead of aligned to
-the trigger box.
+Pass `context` to show actions at the pointer when someone opens the trigger
+region's context menu. Use `coord` on a regular click-triggered menu to position
+it at the pointer too.
 
 ```tsx
-<div class="canvas">Right-click anywhere here</div>
+<div className="canvas">Right-click the log preview</div>
 <Menu context>
   <MenuItem icon="link" label="Share log" onSelect={share} />
   <MenuItem icon="copy" label="Copy moment" onSelect={copy} />
@@ -114,24 +92,21 @@ the trigger box.
 
 ## Submenus
 
-Mark a `MenuItem` with `submenu` and nest a `<Menu>` inside it to create a
-flyout (the nested menu detects it's a submenu from being inside the item). The
-parent item gets a chevron (override it per item with `iconTrailing`),
-`aria-haspopup="menu"`, and an `aria-expanded` that
-tracks the flyout's open state; the submenu opens
-to the side and flips when it nears the edge. Submenus open
-after a short mouse-hover delay, or on click or tap. Moving the pointer away
-leaves the submenu open. Opening a sibling submenu closes the previous branch
-and its descendants. Pass `nohover` to disable hover opening.
+Set `submenu` on a `MenuItem` and nest a `Menu` inside it to group related
+actions under one choice. The parent gets a chevron and `aria-haspopup="menu"`.
+Use `iconTrailing` to replace the chevron. Choosing the parent opens its
+submenu. The leaf item's own `onSelect` handles a selection.
 
-For a top-level dropdown, add `aria-haspopup="menu"` to your own trigger element
-— it's a control you render, so the accessible name and popup hint live there.
+Submenus can open with the keyboard, on click or tap, and after a short hover
+delay. Set `nohover` on the nested `Menu` to disable hover opening. Moving the
+pointer away leaves an open submenu in place. Opening a sibling closes the
+previous branch and its descendants. A submenu opens beside its parent item
+and flips to the other side if needed.
 
-Submenus nest arbitrarily deep — here `View → Columns → Visible columns` is three
-flyouts in. The deepest one isn't `MenuItem`s but **custom content**: a checkbox
-list whose region carries `data-menu-open`, so ticking a box (or the **Select all**
-toggle, or a row's **Only** button — which leaves just that column on) updates state
-**without closing the menu**.
+Open **More**, **View**, **Columns**, and **Visible columns** to see a
+submenu with controls. Select **Only** to keep one column visible, or use
+**Select all** to toggle every column. The submenu stays open so you can
+make several changes.
 
 ```tsx
 const COLUMNS = ['Name', 'Status', 'Owner', 'Created', 'Modified']
@@ -139,7 +114,11 @@ const [on, setOn] = useState(() => Object.fromEntries(COLUMNS.map((c) => [c, tru
 const allOn = COLUMNS.every((c) => on[c])
 const someOn = COLUMNS.some((c) => on[c])
 const only = (c) => setOn(Object.fromEntries(COLUMNS.map((k) => [k, k === c])))
-// …toggle / toggleAll omitted
+const toggle = (column) => setOn((previous) => ({ ...previous, [column]: !previous[column] }))
+const toggleAll = () => setOn((previous) => {
+  const next = !COLUMNS.every((column) => previous[column])
+  return Object.fromEntries(COLUMNS.map((column) => [column, next]))
+})
 
 <Button>More</Button>
 <Menu>
@@ -156,9 +135,7 @@ const only = (c) => setOn(Object.fromEntries(COLUMNS.map((k) => [k, k === c])))
         <Menu>
           <MenuItem label="Visible columns" submenu>
             <Menu>
-              {/* custom content — never auto-closes thanks to data-menu-open */}
               <div class="menu-check-row" data-menu-open>
-                {/* Checkbox takes 'indeterminate' directly — no ref poking */}
                 <Checkbox
                   className="menu-check"
                   label="Select all"
@@ -184,14 +161,12 @@ const only = (c) => setOn(Object.fromEntries(COLUMNS.map((k) => [k, k === c])))
 
 ## Groups
 
-Wrap related items in a `MenuGroup` with a `label` to add a titled section.
-Headings are skipped during keyboard navigation, which flattens all items into a
-single up/down sequence across group boundaries.
+Wrap related items in a `MenuGroup` with a `label` to give the group a heading.
+Arrow keys move between items across groups and skip the headings.
 
-A `MenuSeparator` is a plain hairline when empty, but given text
-(`<MenuSeparator>No results</MenuSeparator>`) it renders a small muted caption and
-becomes an `aria-live="polite"` status region — the styled home for a status or
-empty-state message (what `Select`'s `renderEmpty` uses).
+Use an empty `MenuSeparator` to divide items. Give it text for a status such
+as **No results**. Assistive technology announces changes to that status
+politely.
 
 ```tsx
 <Menu>
@@ -208,10 +183,11 @@ empty-state message (what `Select`'s `renderEmpty` uses).
 
 ## Pinned header and footer
 
-`a-menu-header` and `a-menu-footer` name fixed regions around the scrolling
-items. Put `a-select-header` or `a-select-footer` in the same slots when a
-composed Select needs its own DOM anatomy. A `MenuSeparator` slotted into the
-footer stays the menu's divider.
+Use the `header` and `footer` slots to keep a field or action visible while
+menu items scroll. Wrap each region in `a-menu-header` or `a-menu-footer` for
+the standard spacing. Put a `MenuSeparator` in the footer slot to pin the
+divider with the footer. For a composed Select, the same slots accept
+`a-select-header` and `a-select-footer`.
 
 ```tsx
 <Button>Filter</Button>
@@ -230,59 +206,41 @@ footer stays the menu's divider.
 
 ## Custom content and the close behavior
 
-The close decision is read straight from the DOM on click — never from whether a
-handler called `preventDefault` — so it's safe in runtimes where event handlers
-run off the UI thread. Walking out from the click, the nearest marker wins:
+Selecting a `MenuItem` closes the menu by default. Put `data-menu-open` on
+each item people should be able to choose while the menu stays open.
+Custom controls, such as `Slider`, leave it open. Put `data-menu-close` on an
+action such as **Done** to dismiss the menu from inside a custom region.
 
-- A **`MenuItem`** is a choice → selecting it **closes** the menu.
-- **Arbitrary content you inject never closes it** — drop a slider, an input, or
-  any control straight into a `<Menu>` and interacting leaves the menu open.
-- **`data-menu-open`** keeps the menu open past a click —
-  put it on an item, a `MenuGroup`, or any wrapping element (toggles, multi-select).
-- **`data-menu-close`** opts arbitrary content *into* closing — so a custom
-  element (or a "Done" button inside a `data-menu-open` region) can dismiss the
-  menu without being a `MenuItem`.
-
-Selecting an item won't also click the region the menu sits in — the activation
-click stops at the surface, so a `<Menu>` inside a clickable row or card is safe.
-Other events still bubble; pass `stopPropagation` (`true` for clicks, or event
-names like `"click pointerdown"`) to contain those too.
-
-For programmatic open/close from app state, drive the `open` prop (the `state`
-attribute, `"open"` / `"closed"`) and react via `onStateChange`, or keep a `ref`
-and call `.open()` / `.close()` / `.toggle()`.
+Menu checks the target and its ancestors for these rules. The closest
+applicable marker takes precedence. To veto a requested open or close,
+[cancel the state-change event](#controlled-and-uncontrolled-menus).
 
 ```tsx
+<Button>Settings</Button>
 <Menu>
   <MenuItem label="Profile" onSelect={openProfile} />
-  {/* data-menu-open: a toggle that doesn't dismiss */}
-  <MenuItem label="Notifications" data-menu-open onSelect={toggleNotifs} />
+  <MenuItem label="Notifications" data-menu-open onSelect={toggleNotifications} />
   <MenuSeparator />
-  {/* data-menu-open region: interacting with the slider keeps the menu open;
-      the Done button opts back into closing with data-menu-close */}
-  <div data-menu-open class="zoom">
-    <label>Zoom</label>
-    <input type="range" />
-    {/* a plain button, not a MenuItem — data-menu-close lets it dismiss */}
-    <button data-menu-close>Done</button>
+  <div data-menu-open className="zoom">
+    <Slider label="Zoom" size="small" defaultValue={50} valueSuffix="%" trackClick="jump" />
+    <Button data-menu-close size="small">Done</Button>
   </div>
 </Menu>
 ```
 
 ## Inside a clickable row
 
-A `<Menu>` can live inside a clickable row or card without its items triggering
-that row's `onClick` — selecting an item is contained at the menu surface. In the
-row below, the counter moves when you click the row, but not when you pick a menu
-item. The kebab trigger is a plain button, so its click is stopped by hand; the menu
-items need nothing. To contain more (a slotted control's clicks, say), add
-`stopPropagation` to the `<Menu>`.
+Menu contains clicks on its action items. To keep opening the menu from also
+activating an enclosing row, stop propagation on the trigger. Try **File actions**
+and select **Rename**. The row counter only changes when you activate the row itself.
+
+Pass `stopPropagation` to contain clicks on other menu content, including links
+and custom controls. Pass event names such as `"click pointerdown"` to contain
+additional events.
 
 ```tsx
 <div className="row" onClick={openRow}>
   <span>Quarterly report.pdf</span>
-  {/* the trigger is a plain button — stop its click so opening the
-      menu isn't a row click; the menu items need no handling */}
   <Button
     icon="dots-vertical"
     aria-label="File actions"
@@ -299,91 +257,111 @@ items need nothing. To contain more (a slotted control's clicks, say), add
 
 ## Links
 
-Give a `MenuItem` an **`href`** and it renders a native `<a>` instead of the
-custom element — a real link. It navigates on click, opens in a new tab on
-⌘ / middle-click, offers "copy link address", and takes the anchor attributes:
-`target`, `rel`, `ping`, and **`download`** (`true` for the resource's default
-filename, a string to rename it). The parent `Menu` treats it as a first-class
-row — arrow-key navigation, Enter / Space activation, and close-on-select — mixed
-freely with regular items. `onSelect` fires alongside the navigation; `disabled`
-drops the `href` so it can't navigate; `selected` marks a current link
-(`aria-current`).
+Pass `href` when an item should navigate or download a file. The row renders
+a native link and supports browser actions such as opening a new tab and copying
+its address. It still participates in menu navigation and calls `onSelect`
+alongside navigation.
 
-Under the hood it's `<a role="menuitem" data-anta-menu-item href>`, the same
-opt-in-marker pattern as [`Button`'s link mode](./button.md#link-mode).
+Use `target` and `rel` as you would on a link. Pass `download` to use the
+resource's filename or give it a string to suggest a filename. Set `selected`
+to mark the current link with `aria-current`. Set `disabled` to remove its
+navigation target. Link rows support the same browser actions as
+[Button links](./button.md#link-mode).
 
 ```tsx
+<Button>Resources</Button>
 <Menu>
-  {/* Real links — open in a new tab, or download */}
-  <MenuItem icon="file" label="Documentation" href="/docs" target="_blank" iconTrailing="external-link" />
-  <MenuItem icon="download" label="Download report" href="/report.pdf" download="report.pdf" />
+  <MenuItem icon="file" label="Documentation" href="/menu/" target="_blank" iconTrailing="external-link" />
+  <MenuItem icon="download" label="Download menu guide" href="/menu/" download="menu-guide.html" />
   <MenuSeparator />
-  {/* A regular action row, mixed in */}
   <MenuItem icon="settings" label="Preferences" onSelect={openPrefs} />
 </Menu>
 ```
 
 ## Selected
 
-`selected` gives a row a persistent background tint — the resting fill a pressed
-row shows — marking it as chosen. It touches only the background, so nothing
-shifts and no gutter is reserved. It's the building block for select-style
-menus: mark one row for single-select, several for multi-select (pair with
-`data-menu-open` to keep the menu open as choices toggle). The tint tracks
-`tone`, so a toned row stays in its own color.
+Use `selected` to show the current choice. A plain item uses a persistent
+background tint. Add a `selectionIndicator` when the row should expose its
+checked state. Open **Display settings** to try each style.
 
-For a checkable row, add `selectionIndicator`. The `checkbox` and `radio`
-variants render a passive leading mark. The `switch` variant renders a passive
-trailing switch for settings that take effect immediately. The
-row remains the control and carries `aria-checked`; the indicator adds no focus
-stop or nested role. A switch row keeps the menu open when selected.
+- Use `radio` for one choice within a group or `check` for a checkmark alongside
+  the selected background.
+- Use `checkbox` for independent choices.
+- Use `switch` for a setting that takes effect immediately. Toggling it keeps
+  the menu open.
 
-[Select](./select.md)'s selection modes use the checkbox and radio variants.
-
-```tsx
-{/* Plain tint (no indicator) */}
-<MenuItem label="Relevance" selected />
-
-{/* Checkable rows — the row is the control; the mark is decorative */}
-<MenuItem selectionIndicator="radio" label="Relevance" selected />
-<MenuItem selectionIndicator="checkbox" label="Show archived" selected data-menu-open />
-```
+The row carries `aria-checked` and receives focus. The indicator is decorative.
+The example puts `data-menu-open` on each choice so you can compare styles
+without reopening the menu. Use [Select](./select.md) when you want a field that
+manages and summarizes choices.
 
 ```tsx
-const [notifications, setNotifications] = useState(true)
-const [automaticUpdates, setAutomaticUpdates] = useState(false)
+import { useState } from 'preact/hooks'
+import { Button, Menu, MenuGroup, MenuItem } from '@antadesign/anta'
 
-<Button>Settings</Button>
-<Menu>
-  <MenuItem
-    selectionIndicator="switch"
-    label="Notifications"
-    selected={notifications}
-    onSelect={() => setNotifications((value) => !value)}
-  />
-  <MenuItem
-    selectionIndicator="switch"
-    label="Automatic updates"
-    hint="Install new versions automatically"
-    selected={automaticUpdates}
-    onSelect={() => setAutomaticUpdates((value) => !value)}
-  />
-</Menu>
+const rowProps = { tone: 'brand', toneScope: 'selected', 'data-menu-open': '' } as const
+
+export default function MenuSelectionDemo() {
+  const [sort, setSort] = useState('Relevance')
+  const [layout, setLayout] = useState('List')
+  const [density, setDensity] = useState('Comfortable')
+  const [archived, setArchived] = useState(true)
+  const [notifications, setNotifications] = useState(true)
+
+  const groups = [
+    { label: 'Sort by', indicator: undefined, options: ['Relevance', 'Newest'], value: sort, setValue: setSort },
+    { label: 'Layout', indicator: 'radio', options: ['List', 'Grid'], value: layout, setValue: setLayout },
+    { label: 'Density', indicator: 'check', options: ['Comfortable', 'Compact'], value: density, setValue: setDensity },
+  ] as const
+
+  return (
+    <>
+      <Button>Display settings</Button>
+      <Menu>
+        {groups.map(({ label, indicator, options, value, setValue }) => (
+          <MenuGroup key={label} label={label}>
+            {options.map((option) => (
+              <MenuItem
+                key={option}
+                {...rowProps}
+                label={option}
+                selectionIndicator={indicator}
+                selected={value === option}
+                onSelect={() => setValue(option)}
+              />
+            ))}
+          </MenuGroup>
+        ))}
+        <MenuGroup label="Options">
+          <MenuItem
+            {...rowProps}
+            selectionIndicator="checkbox"
+            label="Show archived"
+            selected={archived}
+            onSelect={() => setArchived((value) => !value)}
+          />
+          <MenuItem
+            {...rowProps}
+            selectionIndicator="switch"
+            label="Notifications"
+            selected={notifications}
+            onSelect={() => setNotifications((value) => !value)}
+          />
+        </MenuGroup>
+      </Menu>
+    </>
+  )
+}
 ```
 
 ## Badges, counters, and hints
 
-Drop a `<Tag>` (or any element) as a **child** of a `MenuItem` for a trailing
-counter or badge. Children render after the label but before the `kbd` hint and
-trailing icon, and the label's `flex: 1` right-aligns them — so a small tag sits
-at the row's edge, just left of a shortcut or submenu chevron. Use `size="small"`
-so it sits comfortably in the row.
-
-Add `hint` for secondary text under the label — muted, and it tracks the row's
-`tone`. It stacks in a column beneath the label while the icon, badge, and
-chevron stay centered on the row, so it composes with a trailing counter.
+Add a small `Tag` as a child of a labeled `MenuItem` to show a badge or count.
+The tag sits between the label and any shortcut hint or trailing icon.
+Use `hint` for supporting text under the label, such as **Read-only**.
 
 ```tsx
+<Button>Folders</Button>
 <Menu>
   <MenuItem icon="folder-open" label="Active" hint="12 open items"><Tag size="small" tone="info">12</Tag></MenuItem>
   <MenuItem icon="folder-close" label="Archived" hint="Read-only" />
@@ -393,15 +371,13 @@ chevron stay centered on the row, so it composes with a trailing counter.
 
 ## MenuItemCopy
 
-`MenuItemCopy` is a row that copies to the clipboard when chosen: `copy` for a
-string, `copyNode` for a DOM region, or `copyUrl` for the current URL. It composes
-a `<MenuItem>` with a slotted `<a-copy>` element that performs the write, and
-keeps the menu open on select so the check / retone feedback shows. `onCopied(ok)`
-fires after each attempt. `iconPlacement="trailing"` moves the feedback glyph to
-the end of the row; `"none"` shows a cursor-near confirmation instead.
+Use `MenuItemCopy` for a clipboard action in a menu such as **Share**. Pass
+`copy` for a string, `copyNode` for content from a DOM region, or `copyUrl`
+for the current URL. The menu stays open to show the copy result.
 
-Copy sits alongside normal items, so a "Share" menu can mix a copy-link row with
-navigating links.
+Use `iconPlacement="trailing"` to show the feedback icon at the end of the row.
+Set `iconPlacement="none"` to show a separate confirmation near the pointer.
+`onCopied(ok)` reports whether the copy succeeded.
 
 ```tsx
 <Button icon="share" iconTrailing="chevron-down" label="Share" />
@@ -441,40 +417,45 @@ navigating links.
 | `selectionIndicator?` | 'checkbox' \| 'radio' \| 'check' \| 'switch' | — | Turn the row into a checkable item, driven by `selected` (the row stays the control and carries `aria-checked`): - `'checkbox'` → `role="menuitemcheckbox"`, a leading passive `<a-checkbox>` (before `icon`); the tint is dropped (the box carries state). - `'radio'` → `role="menuitemradio"`, a leading passive `<a-radio>`; tint dropped. - `'check'` → `role="menuitemradio"`, a trailing check glyph on the selected row *and* the background tint (the canonical single-select look). - `'switch'` → `role="menuitemcheckbox"`, a trailing passive `<a-switch>`; selecting the row keeps its menu open. Omit for a plain row (the default). |
 | `submenu?` | boolean | — | Marks this item as a submenu parent: adds the trailing chevron and `aria-haspopup="menu"`. Nest the flyout as a `<Menu>` child. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Semantic tone — colors the label, icon, hover/selected tint, and selection indicator. A named tone, or any literal CSS color (`'#ff1493'`, `'rebeccapurple'`) for a one-off custom tone whose hue + chroma are kept while the lightness is pinned to match the brand text. `critical` is the destructive action; `neutral` (the default) is the standard gray. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every row state, or only while the row is selected. In `selected` scope, an unselected row and its indicator stay neutral. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to the whole row in every state, or only to the selected background and selection indicator where present. In `selected` scope, the label, hint, and ordinary icons keep their neutral colors. |
 | `value?` | string \| number | — | An opaque value identifying this item, handed back in `onSelect`'s detail so a shared handler can tell which row was chosen without a per-item closure. |
 
 ## Keyboard
 
-While open, the menu keeps Tab focus contained. Open the trigger with `Enter` /
-`Space` to focus the first item.
+Press Enter or Space on the trigger to open the menu and
+focus its first item.
 
-- **↑ / ↓** — move between items (wraps; skips separators, headings, and disabled items)
-- **Home / End** — first / last item
-- **Type-ahead** — type to jump to the next item whose label matches
-- **→ / Enter** — open a submenu (and focus its first item); **←** — close it, back to the parent
-- **Enter / Space** — activate the focused item
-- **Tab / Shift+Tab** — cycle through the focusables *inside* the menu — items **and** any nested controls (a slider, an input, a button) — wrapping at the ends so focus stays in the open menu. Arrow keys hand off to a nested control once it's focused
-- **Esc** — close the topmost menu and return focus to its parent item or trigger
+- Press ↑ or ↓ to move between items. Focus wraps and
+  skips separators, headings, and disabled items.
+- Press Home or End to move to the first or last item.
+- Type a label's first letters to move to a matching item.
+- Press → or Enter on a submenu item to open it and focus
+  its first item. Press ← to close it and return to the parent item.
+- Press Enter or Space to activate the focused item.
+- Press Tab or Shift + Tab to cycle through items
+  and nested controls. A focused control can use the arrow keys itself.
+- Press Escape to close the topmost menu and return focus to its
+  parent item or trigger.
 
-## Controlled vs Uncontrolled
+<a id="controlled-vs-uncontrolled"></a>
 
-Open state follows Anta's shared **state contract**. By default the menu is
-*uncontrolled* — its triggers (click / right-click / `.open()`) own open/close,
-so there's no prop to set. Pass `open` to *control* it: visibility follows the
-prop, and a user dismiss only *requests* a change. The `<Menu>` wrapper takes a
-boolean; the `<a-menu>` element takes a `state` string enum:
+## Controlled and uncontrolled menus
 
-| | `<Menu>` (JSX) | `<a-menu>` (element) |
+Omit `open` to let the menu manage its own state. Use
+`onStateChange(event, { next, prev })` to observe a request to open or close.
+In an uncontrolled menu, call `event.preventDefault()` to cancel it. You can
+also call `open()`, `close()`, or `toggle()` through a ref.
+
+Pass `open` when your application owns the state. Apply `next` in
+`onStateChange` to accept a request. Submenus manage their own open state.
+If you replace the trigger as the layout changes, keep the Menu immediately
+after the replacement to preserve its open state.
+
+| State interface | JSX | Web component |
 |---|---|---|
-| **Uncontrolled** (default) — triggers own it | *(no prop)* | *(no `state` attribute)* |
-| **Controlled** — you own it | `open` + `onStateChange` | `state="open" \| "closed"` + `statechange` |
-| **Change event** | `onStateChange(event, { next, prev })` — `next` / `prev` are **booleans** | `statechange`, a `CustomEvent<{ next, prev }>` — `'open'` / `'closed'` (plus `coord` / `originEvent`) |
-
-`statechange` is **cancelable** and fires *before* the menu moves. Uncontrolled,
-call `event.preventDefault()` to keep the menu as-is (e.g. block a dismiss).
-Controlled, the menu never self-moves — apply `detail.next` to `open` to accept,
-or do nothing to reject. (Submenus are always uncontrolled, regardless of `open`.)
+| Uncontrolled | Omit `open`. | Omit `state`. |
+| Controlled | Pass a boolean to `open` and handle `onStateChange`. | Set `state` to `"open"` or `"closed"` and listen for `statechange`. |
+| Event details | `next` and `prev` are booleans. | `next` and `prev` are `"open"` or `"closed"`. The event can include `coord` and `originEvent`. |
 
 ## Menu props
 
@@ -520,16 +501,17 @@ or do nothing to reject. (Submenus are always uncontrolled, regardless of `open`
 | `submenu?` | boolean | — | Marks this item as a submenu parent: adds the trailing chevron and `aria-haspopup="menu"`. Nest the flyout as a `<Menu>` child. |
 | `target?` | string | — | Anchor target, e.g. `'_blank'`. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Semantic tone — colors the label, icon, hover/selected tint, and selection indicator. A named tone, or any literal CSS color (`'#ff1493'`, `'rebeccapurple'`) for a one-off custom tone whose hue + chroma are kept while the lightness is pinned to match the brand text. `critical` is the destructive action; `neutral` (the default) is the standard gray. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every row state, or only while the row is selected. In `selected` scope, an unselected row and its indicator stay neutral. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to the whole row in every state, or only to the selected background and selection indicator where present. In `selected` scope, the label, hint, and ordinary icons keep their neutral colors. |
 | `value?` | string \| number | — | An opaque value identifying this item, handed back in `onSelect`'s detail so a shared handler can tell which row was chosen without a per-item closure. |
 
 ## Web Component
 
-Use `<a-menu>` and `<a-menu-item>` directly outside JSX.
+Use `<a-menu>` and `<a-menu-item>` in HTML. Place a focusable trigger immediately
+before the menu. Give each row `role="menuitem"` and `tabindex="0"`. For a link
+row, use `<a data-anta-menu-item role="menuitem" href="/menu/">`.
 
-Put a focusable trigger immediately before `<a-menu>` and omit `state` for an
-uncontrolled menu. Its light-DOM `<a-menu-item>` rows need their own `tabindex`
-values.
+Set `tone-scope="selected"` to apply an item's `tone` to its `selected`
+background while keeping its text neutral.
 
 Follow [Install and configure](../install-config.md) to load styles and browser behavior.
 For server-rendered applications, also follow
@@ -547,54 +529,40 @@ For server-rendered applications, also follow
 
 ## Styling
 
-Plain text in a menu, including in a header or footer, uses the same default
-text size and line height as menu item labels.
+Use `round` for the menu's corner radius and `inset` for the space around its
+items. Item radii follow the menu radius minus the inset, down to zero.
+Submenus inherit the menu radius and use their own inset. Set `round` on a
+submenu to give it a different radius.
 
-Menu item corners follow the container radius minus `inset`, clamped to zero.
-The default 8px container radius and 4px inset give items a 4px radius.
-The Antithesis theme uses a 2px container radius, so its items have square corners
-with the default inset. Pass `round` for a 20px container radius and 16px item
-radius, or pass a number or CSS length for a custom container radius.
-Nested submenus inherit the container radius unless they set their own `round`
-value. Each submenu subtracts its own `inset` to determine its item radius.
-Use `round` and `inset` to keep these radii connected. A direct CSS override of
-`::part(menu)` or a menu item's `border-radius` controls that surface independently.
-
-The popover surface lives in shadow DOM. Style its
-chrome (background, frost, border, radius, shadow, padding, min-width) with
-`::part(menu)`. Use `::part(scroll)` for the scrolling body and `::part(header)` /
-`::part(footer)` for the pinned slots. Keep `display` overrides scoped to
-`::part(menu):popover-open` so closed menus remain hidden. Position and available
-height follow the trigger and viewport; overrides of positioning, visibility,
-transforms, or transitions can change those behaviors.
+Use `::part(menu)` to style the popup surface, `::part(scroll)` for the scrolling
+body, and `::part(header)` and `::part(footer)` for the pinned regions. Scope
+`display` overrides to `::part(menu):popover-open` so closed menus stay hidden.
+Overrides to position, transforms, or transitions can interfere with placement
+and dismissal.
 
 Put overrides in `components`, `utilities`, or unlayered CSS. If older part
 overrides are in `base`, move them to a later layer so they take precedence over
 Anta's defaults. See [Cascade layers](../install-config.md#cascade-layers).
 
-Menu items are light DOM, so style them (and their
-`a-icon` / `kbd` / `a-menu-item-label` children) directly. Match **both** item
-shapes — the `a-menu-item` custom element and the `a[data-anta-menu-item]` link —
-with `:is(a-menu-item, a[data-anta-menu-item])`, or a link row skips your item
-rule. **Click the trigger** to open the styled menu; the `.fancy` class is just
-for the demo:
+Style menu rows and their children with regular selectors. To match both item
+types, use `:is(a-menu-item, a[data-anta-menu-item])`. Open **Actions** to see
+custom padding and radii on both types. Replace the example's `.fancy` class
+with your own selector.
 
 ```css
-/* a "liquid glass" menu — more transparent + a stronger blur, big radius, fully
-   rounded items with roomier padding and bigger icons / type. */
 a-menu.fancy::part(menu) {
   border-radius: 22px;
   min-width: 240px;
   padding: 8px;
   background: light-dark(color-mix(in oklch, white 55%, transparent), color-mix(in oklch, rgb(28,26,32) 50%, transparent));
   backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
-/* Items are light DOM — style them directly. `:is()` catches both an
-   <a-menu-item> and a link row (<a data-anta-menu-item>). */
+
 a-menu.fancy :is(a-menu-item, a[data-anta-menu-item]) {
   border-radius: 999px;
   padding: 10px 16px;
   font-size: 15px;
-  --icon-size: 18px;           /* inherited by the item's <a-icon> */
+  --icon-size: 18px;
 }
 ```

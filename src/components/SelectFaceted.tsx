@@ -215,8 +215,8 @@ export interface SelectFacetedProps extends Omit<BaseProps, 'children'> {
   disabled?: boolean
   /** Default option-row tone in facet flyouts. An option's own `tone` wins. */
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical' | (string & {})
-  /** Apply the default row tone in every state, or only to selected rows. An
-   * option's own `toneScope` wins.
+  /** Apply the default tone to the whole row in every state, or to the selected
+   * background and indicator where present. An option's own `toneScope` wins.
    * @defaultValue 'all' */
   toneScope?: ToneScope
   /** Tone of the active-filter count badge on the default trigger.
@@ -488,7 +488,7 @@ export const SelectFaceted = (props: SelectFacetedProps) => {
       >
         {custom}
         {tip && (
-          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'left' as const } : { follow: true })}>
+          <Tooltip {...(hintOnly ? { delay: ISOLATE_HINT_DELAY, placement: 'right' as const } : { follow: true })}>
             {tip}
           </Tooltip>
         )}
