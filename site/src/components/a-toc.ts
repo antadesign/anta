@@ -32,34 +32,24 @@ export class ATocElement extends HTMLElement {
   private links = new Map<string, HTMLAnchorElement>()
   private visible = new Map<string, boolean>()
   private observer: IntersectionObserver | null = null
+  private resizeObserver: ResizeObserver | null = null
   private activeId: string | null = null
-  private track: HTMLElement | null = null
-  private thumb: HTMLElement | null = null
-  private rafId = 0
-  private onScroll = () => {
-    if (this.rafId) return
-    this.rafId = requestAnimationFrame(() => {
-      this.rafId = 0
-      this.updateScrollbar()
-    })
-  }
+  private indicator: HTMLElement | null = null
 
   connectedCallback() {
     // Build on the next frame, not requestIdleCallback: the headings (and their
     // generated ids) are already in the server-rendered HTML by the time this
     // upgrades, so waiting for idle only left the reserved-width rail blank for
     // a beat after load. rAF runs after the current layout pass and before
-    // paint, so the TOC fills in right away; scroll positions self-correct on
-    // the scroll / resize listeners build() attaches.
+    // paint, so the TOC fills in right away.
     requestAnimationFrame(() => this.build())
   }
 
   disconnectedCallback() {
     this.observer?.disconnect()
     this.observer = null
-    window.removeEventListener('scroll', this.onScroll)
-    window.removeEventListener('resize', this.onScroll)
-    if (this.rafId) cancelAnimationFrame(this.rafId)
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = null
   }
 
   private build() {
@@ -116,20 +106,18 @@ export class ATocElement extends HTMLElement {
     })
     nav.append(heading)
 
-    // Scroll-progress rail: a faint full-height track whose length maps to
-    // the whole page, with a brighter thumb representing the current viewport.
     const wrap = document.createElement('div')
     wrap.className = 'list-wrap'
-    const track = document.createElement('div')
-    track.className = 'scroll-track'
-    this.track = track
-    this.thumb = document.createElement('div')
-    this.thumb.className = 'scroll-thumb'
-    track.append(this.thumb)
-    wrap.append(track)
+    const indicator = document.createElement('div')
+    indicator.className = 'indicator'
+    indicator.hidden = true
+    this.indicator = indicator
+    wrap.append(indicator)
 
     const list = document.createElement('ul')
     this.links.clear()
+    this.visible.clear()
+    this.activeId = null
     for (const entry of entries) {
       const li = document.createElement('li')
       const a = document.createElement('a')
@@ -157,65 +145,15 @@ export class ATocElement extends HTMLElement {
     nav.append(wrap)
     shadow.append(nav)
 
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = new ResizeObserver(() => this.positionIndicator())
+    this.resizeObserver.observe(list)
     this.observe()
-
-    window.addEventListener('scroll', this.onScroll, { passive: true })
-    window.addEventListener('resize', this.onScroll, { passive: true })
-    this.updateScrollbar()
 
     // The whole TOC is built at once a frame after upgrade, so it would
     // otherwise pop in from blank. `nav` starts at opacity 0 (see css()); flip
     // it on the next frame so the change animates instead of snapping.
     requestAnimationFrame(() => nav.classList.add('ready'))
-  }
-
-  /** Position the thumb against the *headings'* positions rather than a flat
-   *  page fraction, so the thumb parks next to the current section's TOC entry
-   *  and glides between entries as you scroll — a deliberately non-linear map.
-   *
-   *  We build a piecewise-linear function from a document Y coordinate to a
-   *  track position, with a knot at every heading: `headingAbsTop → linkTop`.
-   *  Synthetic endpoints (page top → track top, page bottom → track bottom)
-   *  anchor the extremes. The thumb then maps the viewport's top edge (the
-   *  scroll-spy trip line, so a clicked heading lands its link exactly) and
-   *  bottom edge through that function. */
-  private updateScrollbar() {
-    if (!this.thumb || !this.track || this.headings.length === 0) return
-    const de = document.documentElement
-    const sh = de.scrollHeight
-    const sy = window.scrollY
-    const trackH = this.track.clientHeight
-    if (sh <= 0 || trackH <= 0) return
-
-    const offset = parseInt(getComputedStyle(de).scrollPaddingTop, 10) || 16
-
-    // Knots: ascending document Y → track position (px from track top).
-    const docY: number[] = [0]
-    const pos: number[] = [0]
-    for (const h of this.headings) {
-      const link = this.links.get(h.id)
-      if (!link) continue
-      docY.push(h.getBoundingClientRect().top + sy)
-      pos.push(link.offsetTop)
-    }
-    docY.push(sh)
-    pos.push(trackH)
-
-    const map = (y: number): number => {
-      if (y <= docY[0]) return pos[0]
-      for (let i = 1; i < docY.length; i++) {
-        if (y <= docY[i]) {
-          const span = docY[i] - docY[i - 1] || 1
-          return pos[i - 1] + ((y - docY[i - 1]) / span) * (pos[i] - pos[i - 1])
-        }
-      }
-      return pos[pos.length - 1]
-    }
-
-    const top = map(sy + offset)
-    const bottom = map(sy + window.innerHeight)
-    this.thumb.style.setProperty('--_thumb-top', `${top}px`)
-    this.thumb.style.setProperty('--_thumb-height', `${Math.max(16, bottom - top)}px`)
   }
 
   private observe() {
@@ -263,6 +201,20 @@ export class ATocElement extends HTMLElement {
     if (this.activeId) this.links.get(this.activeId)?.removeAttribute('aria-current')
     this.links.get(id)?.setAttribute('aria-current', 'true')
     this.activeId = id
+    this.positionIndicator()
+  }
+
+  private positionIndicator() {
+    const indicator = this.indicator
+    const track = indicator?.parentElement
+    if (!indicator || !track) return
+    const link = this.activeId ? this.links.get(this.activeId) : undefined
+    indicator.hidden = !link
+    if (!link) return
+
+    const item = link.getBoundingClientRect()
+    indicator.style.transform = `translateY(${item.top - track.getBoundingClientRect().top - 2}px)`
+    indicator.style.height = `${item.height + 4}px`
   }
 
   private css() {
@@ -283,7 +235,7 @@ export class ATocElement extends HTMLElement {
         opacity: 1;
       }
       @media (prefers-reduced-motion: reduce) {
-        nav { transition: none; }
+        nav, .indicator { transition: none; }
       }
       .toc-title {
         display: block;
@@ -309,22 +261,25 @@ export class ATocElement extends HTMLElement {
         position: relative;
         padding-inline-start: 14px;
       }
-      .scroll-track {
+      .list-wrap::before,
+      .indicator {
         position: absolute;
-        inset-block: 0;
         inset-inline-start: 2px;
         width: 2px;
-        background: var(--border-5);
         border-radius: 1px;
       }
-      .scroll-thumb {
-        position: absolute;
-        inset-inline-start: 0;
-        width: 2px;
-        top: var(--_thumb-top, 0);
-        height: var(--_thumb-height, 100%);
+      .list-wrap::before {
+        content: "";
+        inset-block: 0;
+        background: var(--border-5);
+      }
+      .indicator {
+        inset-block-start: 0;
         background: linear-gradient(to bottom, var(--border-1), var(--border-5));
-        border-radius: 1px;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .indicator { transition: transform 160ms ease-out, height 160ms ease-out; }
       }
       ul {
         list-style: none;
