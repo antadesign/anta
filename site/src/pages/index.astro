@@ -133,6 +133,14 @@ const team = [
           />
         ))}
       </div>
+      <footer class="team-footer">
+        <a href="/credits/">
+          Credits
+          <span class="guide-arrow" aria-hidden="true">
+            <Icon shape="arrow-right" size={16} />
+          </span>
+        </a>
+      </footer>
     </section>
   </div>
 </DocsLayout>
@@ -196,7 +204,7 @@ const team = [
     list-style: none;
   }
 
-  .guide-links a {
+  :is(.guide-links, .team-footer) a {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -220,21 +228,21 @@ const team = [
     transition: background-color 160ms ease-out, translate 180ms ease-out;
   }
 
-  .guide-links a:is(:hover, :focus-visible) {
+  :is(.guide-links, .team-footer) a:is(:hover, :focus-visible) {
     border-bottom-color: currentColor;
     color: var(--text-2-brand);
   }
 
-  .guide-links a:is(:hover, :focus-visible) .guide-arrow {
+  :is(.guide-links, .team-footer) a:is(:hover, :focus-visible) .guide-arrow {
     background-color: var(--bg-5-brand);
     translate: -25%;
   }
 
-  .guide-links a:active .guide-arrow {
+  :is(.guide-links, .team-footer) a:active .guide-arrow {
     translate: 0;
   }
 
-  .guide-links a:focus-visible {
+  :is(.guide-links, .team-footer) a:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
@@ -337,6 +345,17 @@ const team = [
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 24px 4px;
     margin-block-start: 24px;
+  }
+
+  .team-footer {
+    display: flex;
+    justify-content: flex-end;
+    margin-block-start: 24px;
+  }
+
+  .team-footer a {
+    gap: 4px;
+    font-size: var(--font-size-medium);
   }
 
   @container (width < 840px) {
