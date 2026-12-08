@@ -122,12 +122,17 @@ const team = [
     <section aria-labelledby="team-title">
       <div class="team-heading">
         <h2 id="team-title">Meet the team</h2>
-        <a href="/credits/">
-          Full credits
-          <span class="guide-arrow" aria-hidden="true">
-            <Icon shape="arrow-right" size={16} />
-          </span>
-        </a>
+        <Button
+          href="/credits/"
+          role="link"
+          priority="quaternary"
+          tone="brand"
+          paddingless
+          underline="solid"
+          underlineOnHover
+          label="Full credits"
+          iconTrailing="arrow-right"
+        />
       </div>
       <div class="team">
         {team.map(({ id, name, description, portraitWidth, portraitHeight, portraitScale }) => (
@@ -204,7 +209,7 @@ const team = [
     list-style: none;
   }
 
-  :is(.guide-links, .team-heading) a {
+  .guide-links a {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -228,21 +233,21 @@ const team = [
     transition: background-color 160ms ease-out, translate 180ms ease-out;
   }
 
-  :is(.guide-links, .team-heading) a:is(:hover, :focus-visible) {
+  .guide-links a:is(:hover, :focus-visible) {
     border-bottom-color: currentColor;
     color: var(--text-2-brand);
   }
 
-  :is(.guide-links, .team-heading) a:is(:hover, :focus-visible) .guide-arrow {
+  .guide-links a:is(:hover, :focus-visible) .guide-arrow {
     background-color: var(--bg-5-brand);
     translate: -25%;
   }
 
-  :is(.guide-links, .team-heading) a:active .guide-arrow {
+  .guide-links a:active .guide-arrow {
     translate: 0;
   }
 
-  :is(.guide-links, .team-heading) a:focus-visible {
+  .guide-links a:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
@@ -352,12 +357,6 @@ const team = [
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-  }
-
-  .team-heading a {
-    flex: none;
-    gap: 4px;
-    font-size: var(--font-size-medium);
   }
 
   @container (width < 840px) {
