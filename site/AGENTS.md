@@ -126,6 +126,7 @@ Pass `hideSidebar` to `DocsLayout`, or set `hideSidebar: true` in MDX frontmatte
 to start a page with navigation collapsed. The menu button remains available.
 Desktop docs pages open with navigation docked. The homepage opens with it
 docked when the preceding page had it docked or the visitor saved an open choice.
+Collapsing navigation on a docs page keeps it collapsed on that page in the same tab.
 The `.sidebar-slot` reserves and animates docked navigation width; preview
 panels remain outside the content flow. Docking respects reduced motion.
 

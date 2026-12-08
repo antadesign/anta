@@ -267,10 +267,12 @@ if (hasStructuredBreadcrumbs && title) {
       // Apply the stored desktop sidebar choice before paint, like the theme, so a
       // refresh never flashes the page's default. Keep in sync with SIDEBAR_KEY below.
       try {
+        const pageKey = 'anta-sidebar-collapsed:' + location.pathname.replace(/\/+$/, '')
+        const hiddenByDefault = document.body.dataset.sidebarDefault === 'hidden'
         const stored = localStorage.getItem('anta-sidebar')
-        if (stored === 'open' && document.body.dataset.sidebarDefault === 'hidden'
-          && !matchMedia('(max-width: 800px)').matches) {
-          document.body.dataset.menuPinned = 'true'
+        if (!matchMedia('(max-width: 800px)').matches) {
+          if (hiddenByDefault && stored === 'open') document.body.dataset.menuPinned = 'true'
+          if (!hiddenByDefault && sessionStorage.getItem(pageKey) === 'true') document.body.dataset.menuPinned = 'false'
         }
       } catch (e) {}
     </script>
@@ -491,11 +493,21 @@ if (hasStructuredBreadcrumbs && title) {
       }
 
       let keepHomepageSidebarOpen = false
+      const sidebarPageKey = () => 'anta-sidebar-collapsed:' + location.pathname.replace(/\/+$/, '')
+      let collapsedOnPage = false
+      const restoreSidebarForPage = () => {
+        collapsedOnPage = false
+        try {
+          collapsedOnPage = sessionStorage.getItem(sidebarPageKey()) === 'true'
+        } catch {}
+      }
       const syncMenu = () => {
+        const hiddenByDefault = document.body.dataset.sidebarDefault === 'hidden'
         const pinned = !mobileNavigation.matches
-          && (document.body.dataset.sidebarDefault !== 'hidden' || keepHomepageSidebarOpen || desktopMenuPinned === true)
+          && (hiddenByDefault ? keepHomepageSidebarOpen || desktopMenuPinned === true : !collapsedOnPage)
         setMenu(pinned, pinned)
       }
+      restoreSidebarForPage()
       syncMenu()
       mobileNavigation.addEventListener('change', syncMenu)
 
@@ -540,6 +552,7 @@ if (hasStructuredBreadcrumbs && title) {
         }, { once: true })
       })
       document.addEventListener('astro:after-swap', () => {
+        restoreSidebarForPage()
         syncMenu()
         syncSidebarNavigation()
         setSidebarDestination()
@@ -560,6 +573,13 @@ if (hasStructuredBreadcrumbs && title) {
           } else {
             desktopMenuPinned = document.body.dataset.menuPinned !== 'true'
             setMenu(desktopMenuPinned, desktopMenuPinned)
+            if (document.body.dataset.sidebarDefault !== 'hidden') {
+              collapsedOnPage = !desktopMenuPinned
+              try {
+                if (collapsedOnPage) sessionStorage.setItem(sidebarPageKey(), 'true')
+                else sessionStorage.removeItem(sidebarPageKey())
+              } catch {}
+            }
             try {
               localStorage.setItem(SIDEBAR_KEY, desktopMenuPinned ? 'open' : 'collapsed')
             } catch {}
