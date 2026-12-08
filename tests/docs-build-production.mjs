@@ -241,19 +241,17 @@ for (const engine of engines) test(`${engine.name()}: stickers retain their requ
 
 for (const engine of engines) test(`${engine.name()}: TypeScript references are linked and styled`, async t => {
   const { page, errors } = await productionPage(t, engine)
-  for (const { label, path, name, symbol } of [
-    { label: 'Anta components', path: 'reference', name: '@antadesign/anta', symbol: 'Button' },
-    { label: 'Plot package', path: 'plot/reference', name: '@antadesign/plot', symbol: 'Plot' },
-    { label: 'Table package', path: 'table/reference', name: '@antadesign/table', symbol: 'Table' },
-    { label: 'Virtual Scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
+  for (const { docs, path, name, symbol } of [
+    { docs: 'install', path: 'reference', name: '@antadesign/anta', symbol: 'Button' },
+    { docs: 'plot', path: 'plot/reference', name: '@antadesign/plot', symbol: 'Plot' },
+    { docs: 'table', path: 'table/reference', name: '@antadesign/table', symbol: 'Table' },
+    { docs: 'virtual-scroll', path: 'virtual-scroll/reference', name: '@antadesign/virtual-scroll', symbol: 'VirtualScroll' },
   ]) {
-    await page.goto('https://anta.test/')
-    // The sidebar remembers being opened, so open it only when it is not already docked.
-    if (await page.evaluate(() => document.body.dataset.menuPinned !== 'true')) await page.locator('.mobile-menu-toggle').click()
-    const link = await revealSidebarLink(page, `/${path}/index.html`)
-    assert.equal((await link.textContent()).trim(), label)
+    await page.goto(`https://anta.test/${docs}/`)
+    assert.equal(await page.locator('.sidebar [data-sidebar-group="reference"]').count(), 0)
+    const link = page.getByRole('link', { name: 'TypeScript reference', exact: true })
     assert.equal(await link.getAttribute('href'), `/${path}/index.html`)
-    assert.equal(await link.getAttribute('data-astro-reload'), '')
+    assert.notEqual(await link.getAttribute('data-astro-reload'), null)
     await link.click()
     await page.waitForURL(`https://anta.test/${path}/index.html`)
     assert.equal(await page.title(), name)
@@ -264,6 +262,15 @@ for (const engine of engines) test(`${engine.name()}: TypeScript references are 
     assert.match(await page.locator('.tsd-page-title h1').textContent(), new RegExp(symbol))
     assert.ok(await page.locator('.tsd-signature').count() > 0)
   }
+  await page.goto('https://anta.test/button/')
+  const buttonProps = page.locator('summary').filter({ has: page.getByRole('heading', { name: 'Component props', exact: true }) })
+  const link = buttonProps.getByRole('link', { name: 'TypeScript reference', exact: true })
+  assert.equal(await link.getAttribute('href'), '/reference/types/index.ButtonProps.html')
+  const copyProps = page.locator('summary').filter({ has: page.locator('h3#props') })
+  assert.equal(await copyProps.locator('a[role="link"]').getAttribute('href'), '/reference/types/index.ButtonCopyProps.html')
+  await link.press('Enter')
+  await page.waitForURL('https://anta.test/reference/types/index.ButtonProps.html')
+  assert.match(await page.locator('.tsd-page-title h1').textContent(), /ButtonProps/)
   assert.deepEqual(errors, [])
 })
 

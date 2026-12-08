@@ -1,0 +1,24 @@
+---
+import { Button } from '@antadesign/anta'
+
+interface Props {
+  href: string
+}
+
+const { href } = Astro.props
+---
+
+<Button
+  href={href}
+  role="link"
+  priority="quaternary"
+  tone="brand"
+  paddingless
+  underline="solid"
+  underlineOnHover
+  label="TypeScript reference"
+  iconTrailing="external-link"
+  data-astro-reload
+  data-astro-prefetch="false"
+  data-no-search
+/>
