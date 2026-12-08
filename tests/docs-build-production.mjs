@@ -251,8 +251,10 @@ for (const engine of engines) test(`${engine.name()}: TypeScript references are 
     const link = page.getByRole('link', { name: 'TS reference', exact: true })
     assert.equal(await link.getAttribute('href'), `/${path}/index.html`)
     assert.notEqual(await link.getAttribute('data-astro-reload'), null)
-    await link.click()
-    await page.waitForURL(`https://anta.test/${path}/index.html`)
+    await Promise.all([
+      page.waitForURL(`https://anta.test/${path}/index.html`),
+      link.press('Enter'),
+    ])
     assert.equal(await page.title(), name)
     await page.getByRole('link', { name: 'Back to Anta docs', exact: true }).waitFor()
     const stylesheet = page.locator('link[href="assets/anta-theme.css"]')
