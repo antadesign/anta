@@ -669,7 +669,7 @@ for (const engine of engines) {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
-    for (const path of ['/text/', '/input/', '/box/', '/credits/']) {
+    for (const path of ['/text/', '/input/', '/box/', '/colors/']) {
       await page.evaluate(() => {
         window.sidebarSwapFrames = new Promise(resolve => {
           document.addEventListener('astro:after-swap', async () => {
