@@ -4,6 +4,11 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
+    inputs:
+      pages_preview_pilot:
+        description: Deploy the site output to the ci-pages-preview-pilot Pages alias
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -573,8 +578,24 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
+      - name: Restore generated site assets
+        uses: actions/cache@v5
+        with:
+          path: |
+            site/.cache/build
+            site/src/api.json
+            site/src/generated/iframe-assets.ts
+            site/src/generated/playground-assets.ts
+            site/public/reference
+            site/public/plot/reference
+            site/public/table/reference
+            site/public/virtual-scroll/reference
+            site/public/iframe
+            site/public/playground
+          key: anta-site-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: anta-site-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}-
       # Workspace prepare scripts build Anta, stickers, Plot, Virtual Scroll, and the TypeDoc theme on install.
       - name: Install dependencies and build workspace
         timeout-minutes: 10
@@ -586,6 +607,28 @@ jobs:
       - name: Build site
         timeout-minutes: 10
         run: pnpm --filter anta-site build
+      - name: Deploy Pages preview from the site build
+        if: >-
+          (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.pages_preview_pilot)
+          || (github.event_name == 'pull_request' && vars.CLOUDFLARE_CI_PREVIEWS == 'true'
+          && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize')
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.head_ref != github.event.repository.default_branch)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_BRANCH: ${{ github.event_name == 'workflow_dispatch' && 'ci-pages-preview-pilot' || github.head_ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$PR_BASE" ] && git diff --quiet "$PR_BASE"...HEAD -- . \
+            ':(exclude)WRITING.md' ':(exclude)AGENTS.md' ':(exclude,glob)**/AGENTS.md' ':(exclude).github/anta-review.md'; then
+            echo "Skipping Pages upload for an internal documentation change."
+            exit 0
+          fi
+          pnpm --filter anta-site exec wrangler pages deploy dist --project-name=anta \
+            --branch="$PREVIEW_BRANCH" --commit-hash="$(git rev-parse HEAD)"
       - name: Test production site
         timeout-minutes: 5
         run: pnpm --filter anta-site test:production

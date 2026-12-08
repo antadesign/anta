@@ -27,6 +27,20 @@ Before a production preview, ensure workspace packages are built and run
 Preview serves existing output; it does not rebuild or watch source files.
 Reuse a verified current build instead of rebuilding for every browser check.
 
+### Cloudflare Pages previews
+
+The CI site job caches generated references, Playground and iframe assets,
+and their content-checked stamps together. To test a direct Pages upload,
+dispatch `CI` on a branch with `pages_preview_pilot=true`. It publishes the
+same `site/dist` that the site job tests to the `ci-pages-preview-pilot` alias.
+
+To switch PR previews after verifying the pilot, set the repository variable
+`CLOUDFLARE_CI_PREVIEWS` to `true` and disable automatic preview builds in the
+Pages branch settings. Production builds stay on the existing Git integration.
+The CI upload applies to PRs from this repository and skips PRs that only change
+internal documentation. Use `action=exclude-internal-docs` on the manual Pages
+workflow to apply those path exclusions to Cloudflare's Git integration too.
+
 Use `preview:status` to find an existing managed preview, `preview:logs` to
 diagnose it, and `preview:stop` to stop it, all with `pnpm --filter anta-site`.
 The default preview command explicitly requests background mode so its lifetime
