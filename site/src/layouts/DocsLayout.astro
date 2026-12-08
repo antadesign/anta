@@ -268,8 +268,9 @@ if (hasStructuredBreadcrumbs && title) {
       // refresh never flashes the page's default. Keep in sync with SIDEBAR_KEY below.
       try {
         const stored = localStorage.getItem('anta-sidebar')
-        if ((stored === 'open' || stored === 'collapsed') && !matchMedia('(max-width: 800px)').matches) {
-          document.body.dataset.menuPinned = stored === 'open' ? 'true' : 'false'
+        if (stored === 'open' && document.body.dataset.sidebarDefault === 'hidden'
+          && !matchMedia('(max-width: 800px)').matches) {
+          document.body.dataset.menuPinned = 'true'
         }
       } catch (e) {}
     </script>
@@ -461,7 +462,7 @@ if (hasStructuredBreadcrumbs && title) {
       }
 
       const mobileNavigation = matchMedia('(max-width: 800px)')
-      // The desktop sidebar choice persists across reloads; without one, each page's default applies.
+      // The saved desktop choice applies on entry to the homepage.
       const SIDEBAR_KEY = 'anta-sidebar'
       const storedSidebar = (() => {
         try {
@@ -492,7 +493,7 @@ if (hasStructuredBreadcrumbs && title) {
       let keepHomepageSidebarOpen = false
       const syncMenu = () => {
         const pinned = !mobileNavigation.matches
-          && (desktopMenuPinned ?? (document.body.dataset.sidebarDefault !== 'hidden' || keepHomepageSidebarOpen))
+          && (document.body.dataset.sidebarDefault !== 'hidden' || keepHomepageSidebarOpen || desktopMenuPinned === true)
         setMenu(pinned, pinned)
       }
       syncMenu()

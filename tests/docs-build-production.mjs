@@ -412,7 +412,7 @@ for (const engine of engines) {
     assert.equal(await components.locator('details, summary').count(), 1)
   })
 
-  test(`${engine.name()}: page sidebar defaults yield to explicit docking choices`, async t => {
+  test(`${engine.name()}: docs open the sidebar and carry docking to the homepage`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/')
     const menu = page.locator('.mobile-menu-toggle')
@@ -475,8 +475,13 @@ for (const engine of engines) {
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
-    await expectPinned(false)
+    await expectPinned(true)
     assert.equal(await menu.getAttribute('tone'), null)
+    await page.reload()
+    await expectPinned(true)
+    await sidebar.locator('a[href="/"]').click()
+    await page.waitForURL('https://anta.test/')
+    await expectPinned(true)
     await page.reload()
     await expectPinned(false)
     assert.equal(await menu.getAttribute('aria-expanded'), 'false')
