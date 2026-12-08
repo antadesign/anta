@@ -340,32 +340,29 @@ stop or nested role. A switch row keeps the menu open when selected.
 [Select](./select.md)'s selection modes use the checkbox and radio variants.
 
 ```tsx
-{/* Plain tint (no indicator) */}
-<MenuItem label="Relevance" hint="Best match first" icon="sparkles" tone="brand" toneScope="selected" selected />
-
-{/* Checkable rows — the row is the control; the mark is decorative */}
-<MenuItem selectionIndicator="radio" label="List view" tone="brand" toneScope="selected" selected />
-<MenuItem selectionIndicator="checkbox" label="Show archived" tone="info" toneScope="selected" selected data-menu-open />
-```
-
-```tsx
+const selectedTone = { tone: 'brand', toneScope: 'selected' } as const
+const [archived, setArchived] = useState(true)
 const [notifications, setNotifications] = useState(true)
-const [automaticUpdates, setAutomaticUpdates] = useState(false)
 
-<Button>Settings</Button>
+<Button>Display settings</Button>
 <Menu>
+  <MenuItem {...selectedTone} label="Relevance" selected />
+  <MenuItem {...selectedTone} selectionIndicator="radio" label="List" selected />
+  <MenuItem {...selectedTone} selectionIndicator="check" label="Comfortable" selected />
   <MenuItem
+    {...selectedTone}
+    selectionIndicator="checkbox"
+    label="Show archived"
+    selected={archived}
+    data-menu-open=""
+    onSelect={() => setArchived((value) => !value)}
+  />
+  <MenuItem
+    {...selectedTone}
     selectionIndicator="switch"
     label="Notifications"
     selected={notifications}
     onSelect={() => setNotifications((value) => !value)}
-  />
-  <MenuItem
-    selectionIndicator="switch"
-    label="Automatic updates"
-    hint="Install new versions automatically"
-    selected={automaticUpdates}
-    onSelect={() => setAutomaticUpdates((value) => !value)}
   />
 </Menu>
 ```
