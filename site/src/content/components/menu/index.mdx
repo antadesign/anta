@@ -111,8 +111,9 @@ action. Pass **any CSS color** for a one-off custom tone — its hue and chroma 
 kept while the lightness is pinned to match the brand text (resolved through
 `--menu-item-tone-source`).
 
-`toneScope="selected"` applies `tone` **only while the row is `selected`** — an
-unselected row stays neutral. `Select` uses the same pair to tone chosen rows.
+`toneScope="selected"` colors a selected row's background and selection
+indicator where present. Labels, hints, and ordinary icons stay neutral.
+`Select` and `SelectFaceted` use the same scope for their options.
 
 </Col>
 <Col>
@@ -575,16 +576,14 @@ opt-in-marker pattern as [`Button`'s link mode](/button/#link-mode).
 <Columns reverse>
 <Col>
 
-`selected` gives a row a persistent background tint — the resting fill a pressed
-row shows — marking it as chosen. It touches only the background, so nothing
-shifts and no gutter is reserved. It's the building block for select-style
-menus: mark one row for single-select, several for multi-select (pair with
-`data-menu-open` to keep the menu open as choices toggle). The tint tracks
-`tone`, so a toned row stays in its own color.
+`selected` gives a plain row a persistent background tint that tracks `tone`.
+Mark one row for single selection or several for multiple selection.
+Use `data-menu-open` to keep the menu open as choices toggle.
 
 For a checkable row, add `selectionIndicator`. The `checkbox` and `radio`
 variants render a passive leading mark. The `switch` variant renders a passive
-trailing switch for settings that take effect immediately. The
+trailing switch for settings that take effect immediately. The `check` variant
+shows a trailing checkmark alongside the selected background. The
 row remains the control and carries `aria-checked`; the indicator adds no focus
 stop or nested role. A switch row keeps the menu open when selected.
 
@@ -596,26 +595,27 @@ stop or nested role. A switch row keeps the menu open when selected.
 <Preview>
   <Button>Sort by</Button>
   <Menu>
-    <MenuItem label="Relevance" selected />
+    <MenuItem label="Relevance" hint="Best match first" icon="sparkles" tone="brand" toneScope="selected" selected />
     <MenuItem label="Newest" />
     <MenuItem label="Oldest" />
     <MenuItem label="Most viewed" />
   </Menu>
+  <Button>Display options</Button>
   <Menu>
-    <MenuItem selectionIndicator="radio" label="Relevance" selected />
-    <MenuItem selectionIndicator="radio" label="Newest" />
-    <MenuItem selectionIndicator="checkbox" label="Show archived" selected data-menu-open />
-    <MenuItem selectionIndicator="checkbox" label="Show drafts" data-menu-open />
+    <MenuItem selectionIndicator="radio" label="List view" tone="brand" toneScope="selected" selected />
+    <MenuItem selectionIndicator="radio" label="Grid view" tone="brand" toneScope="selected" />
+    <MenuItem selectionIndicator="checkbox" label="Show archived" tone="info" toneScope="selected" selected data-menu-open />
+    <MenuItem selectionIndicator="checkbox" label="Show drafts" tone="info" toneScope="selected" data-menu-open />
   </Menu>
 </Preview>
 
 ```tsx folded
 {/* Plain tint (no indicator) */}
-<MenuItem label="Relevance" selected />
+<MenuItem label="Relevance" hint="Best match first" icon="sparkles" tone="brand" toneScope="selected" selected />
 
 {/* Checkable rows — the row is the control; the mark is decorative */}
-<MenuItem selectionIndicator="radio" label="Relevance" selected />
-<MenuItem selectionIndicator="checkbox" label="Show archived" selected data-menu-open />
+<MenuItem selectionIndicator="radio" label="List view" tone="brand" toneScope="selected" selected />
+<MenuItem selectionIndicator="checkbox" label="Show archived" tone="info" toneScope="selected" selected data-menu-open />
 ```
 
 <Preview>
@@ -777,6 +777,9 @@ Use `<a-menu>` and `<a-menu-item>` directly outside JSX.
 Put a focusable trigger immediately before `<a-menu>` and omit `state` for an
 uncontrolled menu. Its light-DOM `<a-menu-item>` rows need their own `tabindex`
 values.
+
+Set `tone-scope="selected"` on a row to tint its `selected` background and
+keep its text neutral.
 
 Follow [Install and configure](/install/) to load styles and browser behavior.
 For server-rendered applications, also follow

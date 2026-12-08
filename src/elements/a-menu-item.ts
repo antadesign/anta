@@ -32,11 +32,9 @@ declare global {
  * - `a-menu-item:not(:defined)` is hidden against the pre-upgrade flash
  *   (items would render inline in the page before registration).
  * - The `--menu-item-*` custom properties are INTERNAL plumbing for the
- *   tone × dark matrix, not a public theming API: `--menu-item-color` is the
- *   text color and the hover/active tint mixes from `currentColor` at the
- *   `--menu-item-hover` / `--menu-item-active` percentages, so it tracks the
- *   tone for free (and toned rows don't read heavier than gray ones). Dark
- *   mode just raises the percentages.
+ *   tone and dark-mode styles. Hover and press normally mix from
+ *   `currentColor`. In selected scope, the persistent fill and built-in
+ *   trailing check use the resolved tone while the row text stays neutral.
  * - Focus ring mirrors a-button: 1px outline at +1px offset, sitting in the
  *   surface's 4px padding; pairs with the hover background so keyboard focus
  *   reads as tint + ring.

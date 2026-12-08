@@ -75,7 +75,13 @@ group headings. They can find a match without opening each submenu.
 ## Selection modes
 
 ```tsx
-const options = ['output_text', 'stream', 'container', 'vtime', 'custom']
+const options = [
+  { value: 'output_text', hint: 'Raw log message or event payload', icon: 'file' },
+  { value: 'stream', hint: 'Log level: error · info · internal', icon: 'braces' },
+  { value: 'container', hint: 'Host where the event occurred', icon: 'cube' },
+  'vtime',
+  'custom',
+]
 const [check, setCheck] = useState<string | null>('stream')
 const [radio, setRadio] = useState<string | null>('stream')
 const [many, setMany] = useState(['stream', 'container'])
@@ -106,9 +112,10 @@ For single selection, choose the mark that suits the list: `indicator="none"`
 highlights the chosen row, `"check"` adds a checkmark, and `"radio"` shows a
 radio indicator beside every option. Multiple selection always uses checkboxes.
 
-Use `tone` with `toneScope="selected"` to give chosen options a shared color.
-Named tones and custom CSS colors are supported. Tint-based indicators color
-the row background; radio and checkbox indicators color the text and mark.
+Use `tone` with `toneScope="selected"` to color the selection. With `"none"`,
+the tone colors the row background. With `"check"`, it colors the background
+and checkmark. Radio and checkbox options tone the mark. Labels, hints, and
+ordinary icons stay neutral. Both named tones and custom CSS colors work.
 
 ### Select all and selection shortcuts
 
@@ -626,7 +633,7 @@ the keyboard. Validate the query before offering to create an option.
 | `status?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' | neutral | Validation/feedback tone for the field. |
 | `statusIcon?` | (string & {}) \| false \| IconShape | — | Glyph shown before the `hint` when `status` is set. Each status has a default; pass a shape to override, or `false` to drop it. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | — | Default option-row tone. An option's own `tone` wins. A named tone or a custom CSS color. Most visible with tint-based marks (`indicator` `'none'` / `'check'`); with `'radio'` / `'checkbox'` it also tones the indicator. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply the default row tone in every state, or only to selected rows. An option's own `toneScope` wins. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply the default tone to the whole row in every state, or to the selected background and indicator where present. An option's own `toneScope` wins. |
 | `value?` | V \| null \| V[] | — | Controlled option value. Use `null` for an empty selection; clearing to `null` keeps the Select controlled. Omit or pass `undefined` for uncontrolled use; release retains the latest selection. Empty strings, `0`, and `false` remain option values. |
 | `verbose?` | boolean | — | `multiple` only: spell the picks out in the count summary — `3 selected: A, B, C` (labels comma-joined) in place of the bare `3 selected`. Applies to the multi-count case only: `All` stays `All`, a single pick stays its own label, and an empty selection stays the `placeholder`. The list flows into the default trigger's value, so it ellipsizes at the field's width when long (`3 selected: Engineering, Des… `). `renderSummary` overrides this. |
 
@@ -867,9 +874,10 @@ Use `Select` for filtering, nested menus, or coordinated multiple selection.
 Select composes an [Input](./input.md) and a [Menu](./menu.md). Reach for props first, then plain CSS or `::part` for
 the rest. Don't override an element's internal `--*` output tokens.
 
-**Selection color** routes through `tone`: set it per option or on the Select as a
-default, then use `toneScope="selected"` for chosen rows only. It takes a named tone or any CSS color (a custom color keeps
-its hue, with lightness pinned to the brand text).
+Set **selection color** with `tone` per option or on the Select as a default.
+Use `toneScope="selected"` to limit the color to the selected background and
+indicator where present. Custom CSS colors keep their hue and use
+theme-aware lightness.
 
 **The field** takes `size`, `status`, and `round`. Set its width with `style` /
 `className`, forwarded to `<a-input>`. Style the field through `::part(field)`

@@ -87,7 +87,7 @@ export function SelectModesDemo() {
   const [check, setCheck] = useState<string | null>('stream')
   const [radio, setRadio] = useState<string | null>('stream')
   const [checks, setChecks] = useState<string[]>(['stream', 'container'])
-  const opts = ['output_text', 'stream', 'container', 'vtime', 'custom']
+  const opts = [...FIELDS.slice(0, 3), 'vtime', 'custom']
   return (
     <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', justifyContent: 'center' }}>
       <div style={{ width: '220px' }}>

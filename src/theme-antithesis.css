@@ -1817,6 +1817,15 @@
     --menu-item-active-bg: var(--fill-3-critical-active);
   }
 
+  :is(a-menu-item, a[data-anta-menu-item])[tone-scope="selected"] {
+    --menu-item-color: var(--text-1);
+    --menu-item-hover-bg: var(--fill-3-hover);
+  }
+
+  :is(a-menu-item:not([selected]), a[data-anta-menu-item]:not([aria-current="true"]))[tone-scope="selected"] {
+    --menu-item-active-bg: var(--fill-3-active);
+  }
+
   :is(a-menu-item[disabled], a[data-anta-menu-item][aria-disabled="true"]) {
     --menu-item-color: var(--text-4);
     --menu-item-icon-color: var(--text-4);

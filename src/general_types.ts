@@ -1077,6 +1077,9 @@ export interface AMenuItemAttributes extends BaseAttributes {
    *  `--menu-item-tone-source`, hue/chroma kept, lightness pinned to the brand
    *  text). `'neutral'` (the default) is the same as omitting it. */
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical' | (string & {})
+  /** In `'selected'` scope, tone applies to the selected background. The row's
+   *  label, hint, and icons keep their neutral colors. */
+  'tone-scope'?: ToneScope
   /** Keep the menu open after this item is chosen (toggles / multi-select),
    *  instead of the default close-on-select. Presence-based (`''` on, omit
    *  off). The universal form is `data-menu-open` (works on any element). */

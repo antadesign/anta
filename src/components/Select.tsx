@@ -45,7 +45,7 @@ export interface SelectOption<V extends OptionValue = string> extends OptionPres
   /** Tone for this option's row (label, icon, hint, selected tint, and the
    *  checkbox/radio indicator). A named tone or a custom CSS color. */
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical' | (string & {})
-  /** Override where this option applies its tone. The Select scope is inherited
+  /** Override when this option applies its tone. The Select scope is inherited
    *  when omitted. */
   toneScope?: ToneScope
   /** Tooltip for this option's row — a string or any node. In a `multiple`
@@ -243,8 +243,8 @@ export interface SelectCommonProps<V extends OptionValue = string> extends Omit<
    *  custom CSS color. Most visible with tint-based marks (`indicator` `'none'` /
    *  `'check'`); with `'radio'` / `'checkbox'` it also tones the indicator. */
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical' | (string & {})
-  /** Apply the default row tone in every state, or only to selected rows. An
-   *  option's own `toneScope` wins.
+  /** Apply the default tone to the whole row in every state, or to the selected
+   *  background and indicator where present. An option's own `toneScope` wins.
    *  @defaultValue 'all' */
   toneScope?: ToneScope
   /** Add a search field that filters option values, labels, and hints.

@@ -60,8 +60,14 @@ before(async () => {
             <a-radio id="radio-inherit" value="a"><a-radio-label>Inherited scope</a-radio-label></a-radio>
             <a-radio id="radio-all" value="b" tone-scope="all"><a-radio-label>All scope</a-radio-label></a-radio>
           </a-radio-group>
-          <MenuItem id="menu-unselected" tone="info" toneScope="selected" label="Unselected" />
+          <MenuItem id="menu-unselected" tone="info" toneScope="selected" label="Unselected" hint="Hint" icon="file" />
           <MenuItem id="menu-selected" tone="info" toneScope="selected" selected label="Selected" />
+          <MenuItem id="menu-check" tone="info" toneScope="selected" selectionIndicator="check" selected label="Selected" hint="Hint" icon="file" />
+          <MenuItem id="menu-check-all" tone="info" selectionIndicator="check" selected label="Selected" hint="Hint" icon="file" />
+          <MenuItem id="menu-checkbox" tone="info" toneScope="selected" selectionIndicator="checkbox" selected label="Selected" hint="Hint" icon="file" />
+          <MenuItem id="menu-neutral-checkbox" selectionIndicator="checkbox" selected label="Selected" />
+          <MenuItem id="menu-link" href="/" tone="#c026d3" toneScope="selected" selected label="Selected" hint="Hint" icon="file" />
+          <MenuItem id="menu-link-all" href="/" tone="#c026d3" selected label="Selected" hint="Hint" icon="file" />
           <Button>Rounded menu</Button>
           <Menu id="custom-menu" round={12}>
             <MenuItem id="rounded-menu-row" label="Rounded row" />
@@ -90,10 +96,12 @@ before(async () => {
           <Menu id="large-inset-menu" inset={12}>
             <MenuItem id="large-inset-row" label="Large inset row" />
           </Menu>
-          <Select tone="brand" toneScope="selected" defaultValue="a" options={[
-            { value: 'a', label: 'Selected option' },
-            { value: 'b', label: 'Unselected option' },
-          ]} />
+          <div id="select-tone-fixture">
+            <Select tone="brand" toneScope="selected" defaultValue="a" options={[
+              { value: 'a', label: 'Selected option' },
+              { value: 'b', label: 'Unselected option' },
+            ]} />
+          </div>
           <a-tab id="tab">Tab</a-tab>
           <button data-anta id="native-button">Native</button>
           <input data-anta id="native-input" value="Native" />
@@ -317,9 +325,70 @@ test('tone scope changes resting chrome without changing the tone identity', asy
   assert.equal(await page.locator('#checkbox-custom').evaluate(el => el.style.getPropertyValue('--checkbox-tone-source')), '#c026d3')
   assert.equal(await page.locator('#menu-unselected').getAttribute('tone'), null)
   assert.equal(await page.locator('#menu-selected').getAttribute('tone'), 'info')
-  const selectTones = await page.locator('a-menu-item[role="menuitemradio"]').evaluateAll(items =>
+  const selectTones = await page.locator('#select-tone-fixture a-menu-item[role="menuitemradio"]').evaluateAll(items =>
     items.map(item => item.getAttribute('tone')))
   assert.deepEqual(selectTones, ['brand', null])
+})
+
+test('selected menu tone colors the fill and selection mark while row content stays neutral', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.route('http://themes.test/**', route => {
+    const path = new URL(route.request().url()).pathname
+    return route.fulfill({
+      contentType: path.endsWith('.css') ? 'text/css' : path.endsWith('.js') ? 'text/javascript' : 'text/html',
+      body: assets.get(path) ?? '<!doctype html><link rel="stylesheet" href="/fixture.css"><link id="theme" rel="stylesheet" href="/none.css"><script type="module" src="/fixture.js"></script>',
+    })
+  })
+  await page.goto('http://themes.test/')
+  await page.waitForSelector('#menu-check')
+  await page.addStyleTag({ content: 'a-menu-item, a[data-anta-menu-item] { transition: none }' })
+
+  for (const theme of ['none', 'antune', 'antithesis']) {
+    if (theme !== 'none') {
+      await page.evaluate(theme => new Promise(resolve => {
+        const link = document.getElementById('theme')
+        link.onload = resolve
+        link.href = `/${theme}.css`
+      }), theme)
+    }
+    for (const dark of [false, true]) {
+      await page.evaluate(dark => document.documentElement.classList.toggle('dark', dark), dark)
+      const colors = await page.evaluate(() => {
+        const row = id => {
+          const item = document.getElementById(id)
+          return {
+            content: ['a-menu-item-label', 'a-menu-item-hint', 'a-icon[shape="file"]']
+              .map(selector => getComputedStyle(item.querySelector(selector)).color),
+            fill: getComputedStyle(item).backgroundColor,
+          }
+        }
+        const mark = id => getComputedStyle(document.querySelector(`#${id} a-icon[shape="check"]`)).color
+        const checkbox = id => getComputedStyle(document.querySelector(`#${id} a-checkbox`), '::before').backgroundColor
+        const plain = getComputedStyle(document.getElementById('menu-selected'))
+        return {
+          unselected: row('menu-unselected'), check: row('menu-check'), checkAll: row('menu-check-all'),
+          link: row('menu-link'), linkAll: row('menu-link-all'), checkbox: row('menu-checkbox'),
+          plainColor: plain.color, plainFill: plain.backgroundColor,
+          mark: mark('menu-check'), markAll: mark('menu-check-all'),
+          checkboxFill: checkbox('menu-checkbox'), neutralCheckboxFill: checkbox('menu-neutral-checkbox'),
+        }
+      })
+      assert.deepEqual(colors.check.content, colors.unselected.content)
+      assert.deepEqual(colors.link.content, colors.unselected.content)
+      assert.deepEqual(colors.checkbox.content, colors.unselected.content)
+      assert.equal(colors.plainColor, colors.unselected.content[0])
+      assert.notDeepEqual(colors.check.content, colors.checkAll.content)
+      assert.notDeepEqual(colors.link.content, colors.linkAll.content)
+      assert.notEqual(colors.check.fill, colors.unselected.fill)
+      assert.equal(colors.check.fill, colors.checkAll.fill)
+      assert.equal(colors.plainFill, colors.check.fill)
+      assert.equal(colors.link.fill, colors.linkAll.fill)
+      assert.equal(colors.checkbox.fill, colors.unselected.fill)
+      assert.equal(colors.mark, colors.markAll)
+      assert.notEqual(colors.checkboxFill, colors.neutralCheckboxFill)
+    }
+  }
 })
 
 test('Antithesis sliders follow the rail tone while preserving explicit neutral thumbs', async t => {

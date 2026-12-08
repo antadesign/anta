@@ -21,7 +21,9 @@
 
   a-menu-item,
   a[data-anta-menu-item] {
-    --menu-item-color: var(--text-2);
+    --_menu-item-tone-color: initial;
+    --_menu-item-pressed-color: currentColor;
+    --menu-item-color: var(--_menu-item-tone-color, var(--text-2));
     --menu-item-icon-color: var(--text-3);
     --menu-item-hint-color: var(--text-3);
     --menu-item-hover-bg: light-dark(
@@ -29,8 +31,8 @@
       color-mix(in oklch, currentColor 10%, transparent)
     );
     --menu-item-active-bg: light-dark(
-      color-mix(in oklch, currentColor 8%, transparent),
-      color-mix(in oklch, currentColor 14%, transparent)
+      color-mix(in oklch, var(--_menu-item-pressed-color) 8%, transparent),
+      color-mix(in oklch, var(--_menu-item-pressed-color) 14%, transparent)
     );
     /* Persistent "on" tint for a selected row — held in every state (an
        already-selected row doesn't change on hover / press). */
@@ -260,11 +262,31 @@
   a[data-anta-menu-item][tone="critical"] {
     --menu-item-icon-color: var(--menu-item-color);
   }
-  a-menu-item[tone="brand"],    a[data-anta-menu-item][tone="brand"]    { --menu-item-color: var(--text-2-brand);    --menu-item-hint-color: var(--text-3-brand); }
-  a-menu-item[tone="info"],     a[data-anta-menu-item][tone="info"]     { --menu-item-color: var(--text-2-info);     --menu-item-hint-color: var(--text-3-info); }
-  a-menu-item[tone="success"],  a[data-anta-menu-item][tone="success"]  { --menu-item-color: var(--text-2-success);  --menu-item-hint-color: var(--text-3-success); }
-  a-menu-item[tone="warning"],  a[data-anta-menu-item][tone="warning"]  { --menu-item-color: var(--text-2-warning);  --menu-item-hint-color: var(--text-3-warning); }
-  a-menu-item[tone="critical"], a[data-anta-menu-item][tone="critical"] { --menu-item-color: var(--text-2-critical); --menu-item-hint-color: var(--text-3-critical); }
+  a-menu-item[tone="brand"],
+  a[data-anta-menu-item][tone="brand"] {
+    --_menu-item-tone-color: var(--text-2-brand);
+    --menu-item-hint-color: var(--text-3-brand);
+  }
+  a-menu-item[tone="info"],
+  a[data-anta-menu-item][tone="info"] {
+    --_menu-item-tone-color: var(--text-2-info);
+    --menu-item-hint-color: var(--text-3-info);
+  }
+  a-menu-item[tone="success"],
+  a[data-anta-menu-item][tone="success"] {
+    --_menu-item-tone-color: var(--text-2-success);
+    --menu-item-hint-color: var(--text-3-success);
+  }
+  a-menu-item[tone="warning"],
+  a[data-anta-menu-item][tone="warning"] {
+    --_menu-item-tone-color: var(--text-2-warning);
+    --menu-item-hint-color: var(--text-3-warning);
+  }
+  a-menu-item[tone="critical"],
+  a[data-anta-menu-item][tone="critical"] {
+    --_menu-item-tone-color: var(--text-2-critical);
+    --menu-item-hint-color: var(--text-3-critical);
+  }
 
   /* Custom tone — any non-named `tone` is a literal CSS color; the label / icon /
      hint colors are derived in oklch (keeping the custom hue + chroma, pinning the
@@ -272,7 +294,7 @@
      listed in the :not() — without it they'd hit this rule too and attr(tone
      type(<color>)) would fail to parse them. The wrapper also sets
      --menu-item-tone-source inline for engines without typed attr(). */
-  a-menu-item[tone]:not(
+  a-menu-item[tone]:not(:where(
       [tone=""],
       [tone="brand"],
       [tone="neutral"],
@@ -280,8 +302,8 @@
       [tone="success"],
       [tone="warning"],
       [tone="critical"]
-    ),
-  a[data-anta-menu-item][tone]:not(
+    )),
+  a[data-anta-menu-item][tone]:not(:where(
       [tone=""],
       [tone="brand"],
       [tone="neutral"],
@@ -289,10 +311,10 @@
       [tone="success"],
       [tone="warning"],
       [tone="critical"]
-    ) {
+    )) {
     --menu-item-tone-source: var(--text-2);
 
-    --menu-item-color: light-dark(
+    --_menu-item-tone-color: light-dark(
       oklch(from var(--menu-item-tone-source) 0.45 c h),
       oklch(from var(--menu-item-tone-source) 0.78 c h)
     );
@@ -306,6 +328,24 @@
     @supports (color: attr(probe type(<color>), red)) {
       --menu-item-tone-source: attr(tone type(<color>), var(--text-2));
     }
+  }
+
+  a-menu-item[tone-scope="selected"],
+  a[data-anta-menu-item][tone-scope="selected"] {
+    --menu-item-color: var(--text-2);
+    --menu-item-icon-color: var(--text-3);
+    --menu-item-hint-color: var(--text-3);
+  }
+
+  /* Plain and checkmark rows use the selected fill. The leading radio,
+     checkbox, and trailing switch get their tone directly from the wrapper. */
+  a-menu-item[tone-scope="selected"][selected]:not([disabled]),
+  a[data-anta-menu-item][tone-scope="selected"][aria-current="true"]:not([aria-disabled="true"]) {
+    --_menu-item-pressed-color: var(--_menu-item-tone-color, currentColor);
+  }
+
+  a-menu-item[tone-scope="selected"][selected]:not([disabled]) > a-icon[data-menu-item-check] {
+    color: var(--_menu-item-tone-color, var(--menu-item-icon-color));
   }
 
   /* `a-menu-item` reflects `disabled` as an attribute (it's a custom element, so

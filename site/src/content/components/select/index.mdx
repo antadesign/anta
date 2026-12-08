@@ -138,7 +138,13 @@ group headings. They can find a match without opening each submenu.
 </Preview>
 
 ```tsx folded
-const options = ['output_text', 'stream', 'container', 'vtime', 'custom']
+const options = [
+  { value: 'output_text', hint: 'Raw log message or event payload', icon: 'file' },
+  { value: 'stream', hint: 'Log level: error · info · internal', icon: 'braces' },
+  { value: 'container', hint: 'Host where the event occurred', icon: 'cube' },
+  'vtime',
+  'custom',
+]
 const [check, setCheck] = useState<string | null>('stream')
 const [radio, setRadio] = useState<string | null>('stream')
 const [many, setMany] = useState(['stream', 'container'])
@@ -172,9 +178,10 @@ For single selection, choose the mark that suits the list: `indicator="none"`
 highlights the chosen row, `"check"` adds a checkmark, and `"radio"` shows a
 radio indicator beside every option. Multiple selection always uses checkboxes.
 
-Use `tone` with `toneScope="selected"` to give chosen options a shared color.
-Named tones and custom CSS colors are supported. Tint-based indicators color
-the row background; radio and checkbox indicators color the text and mark.
+Use `tone` with `toneScope="selected"` to color the selection. With `"none"`,
+the tone colors the row background. With `"check"`, it colors the background
+and checkmark. Radio and checkbox options tone the mark. Labels, hints, and
+ordinary icons stay neutral. Both named tones and custom CSS colors work.
 
 ### Select all and selection shortcuts
 
@@ -1082,9 +1089,10 @@ Use `Select` for filtering, nested menus, or coordinated multiple selection.
 Select composes an [Input](/input/) and a [Menu](/menu/). Reach for props first, then plain CSS or `::part` for
 the rest. Don't override an element's internal `--*` output tokens.
 
-**Selection color** routes through `tone`: set it per option or on the Select as a
-default, then use `toneScope="selected"` for chosen rows only. It takes a named tone or any CSS color (a custom color keeps
-its hue, with lightness pinned to the brand text).
+Set **selection color** with `tone` per option or on the Select as a default.
+Use `toneScope="selected"` to limit the color to the selected background and
+indicator where present. Custom CSS colors keep their hue and use
+theme-aware lightness.
 
 **The field** takes `size`, `status`, and `round`. Set its width with `style` /
 `className`, forwarded to `<a-input>`. Style the field through `::part(field)`

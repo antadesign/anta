@@ -54,8 +54,9 @@ action. Pass **any CSS color** for a one-off custom tone — its hue and chroma 
 kept while the lightness is pinned to match the brand text (resolved through
 `--menu-item-tone-source`).
 
-`toneScope="selected"` applies `tone` **only while the row is `selected`** — an
-unselected row stays neutral. `Select` uses the same pair to tone chosen rows.
+`toneScope="selected"` colors a selected row's background and selection
+indicator where present. Labels, hints, and ordinary icons stay neutral.
+`Select` and `SelectFaceted` use the same scope for their options.
 
 ```tsx
 <Menu>
@@ -325,16 +326,14 @@ opt-in-marker pattern as [`Button`'s link mode](./button.md#link-mode).
 
 ## Selected
 
-`selected` gives a row a persistent background tint — the resting fill a pressed
-row shows — marking it as chosen. It touches only the background, so nothing
-shifts and no gutter is reserved. It's the building block for select-style
-menus: mark one row for single-select, several for multi-select (pair with
-`data-menu-open` to keep the menu open as choices toggle). The tint tracks
-`tone`, so a toned row stays in its own color.
+`selected` gives a plain row a persistent background tint that tracks `tone`.
+Mark one row for single selection or several for multiple selection.
+Use `data-menu-open` to keep the menu open as choices toggle.
 
 For a checkable row, add `selectionIndicator`. The `checkbox` and `radio`
 variants render a passive leading mark. The `switch` variant renders a passive
-trailing switch for settings that take effect immediately. The
+trailing switch for settings that take effect immediately. The `check` variant
+shows a trailing checkmark alongside the selected background. The
 row remains the control and carries `aria-checked`; the indicator adds no focus
 stop or nested role. A switch row keeps the menu open when selected.
 
@@ -342,11 +341,11 @@ stop or nested role. A switch row keeps the menu open when selected.
 
 ```tsx
 {/* Plain tint (no indicator) */}
-<MenuItem label="Relevance" selected />
+<MenuItem label="Relevance" hint="Best match first" icon="sparkles" tone="brand" toneScope="selected" selected />
 
 {/* Checkable rows — the row is the control; the mark is decorative */}
-<MenuItem selectionIndicator="radio" label="Relevance" selected />
-<MenuItem selectionIndicator="checkbox" label="Show archived" selected data-menu-open />
+<MenuItem selectionIndicator="radio" label="List view" tone="brand" toneScope="selected" selected />
+<MenuItem selectionIndicator="checkbox" label="Show archived" tone="info" toneScope="selected" selected data-menu-open />
 ```
 
 ```tsx
@@ -441,7 +440,7 @@ navigating links.
 | `selectionIndicator?` | 'checkbox' \| 'radio' \| 'check' \| 'switch' | — | Turn the row into a checkable item, driven by `selected` (the row stays the control and carries `aria-checked`): - `'checkbox'` → `role="menuitemcheckbox"`, a leading passive `<a-checkbox>` (before `icon`); the tint is dropped (the box carries state). - `'radio'` → `role="menuitemradio"`, a leading passive `<a-radio>`; tint dropped. - `'check'` → `role="menuitemradio"`, a trailing check glyph on the selected row *and* the background tint (the canonical single-select look). - `'switch'` → `role="menuitemcheckbox"`, a trailing passive `<a-switch>`; selecting the row keeps its menu open. Omit for a plain row (the default). |
 | `submenu?` | boolean | — | Marks this item as a submenu parent: adds the trailing chevron and `aria-haspopup="menu"`. Nest the flyout as a `<Menu>` child. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Semantic tone — colors the label, icon, hover/selected tint, and selection indicator. A named tone, or any literal CSS color (`'#ff1493'`, `'rebeccapurple'`) for a one-off custom tone whose hue + chroma are kept while the lightness is pinned to match the brand text. `critical` is the destructive action; `neutral` (the default) is the standard gray. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every row state, or only while the row is selected. In `selected` scope, an unselected row and its indicator stay neutral. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to the whole row in every state, or only to the selected background and selection indicator where present. In `selected` scope, the label, hint, and ordinary icons keep their neutral colors. |
 | `value?` | string \| number | — | An opaque value identifying this item, handed back in `onSelect`'s detail so a shared handler can tell which row was chosen without a per-item closure. |
 
 ## Keyboard
@@ -520,7 +519,7 @@ or do nothing to reject. (Submenus are always uncontrolled, regardless of `open`
 | `submenu?` | boolean | — | Marks this item as a submenu parent: adds the trailing chevron and `aria-haspopup="menu"`. Nest the flyout as a `<Menu>` child. |
 | `target?` | string | — | Anchor target, e.g. `'_blank'`. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Semantic tone — colors the label, icon, hover/selected tint, and selection indicator. A named tone, or any literal CSS color (`'#ff1493'`, `'rebeccapurple'`) for a one-off custom tone whose hue + chroma are kept while the lightness is pinned to match the brand text. `critical` is the destructive action; `neutral` (the default) is the standard gray. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every row state, or only while the row is selected. In `selected` scope, an unselected row and its indicator stay neutral. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to the whole row in every state, or only to the selected background and selection indicator where present. In `selected` scope, the label, hint, and ordinary icons keep their neutral colors. |
 | `value?` | string \| number | — | An opaque value identifying this item, handed back in `onSelect`'s detail so a shared handler can tell which row was chosen without a per-item closure. |
 
 ## Web Component
@@ -530,6 +529,9 @@ Use `<a-menu>` and `<a-menu-item>` directly outside JSX.
 Put a focusable trigger immediately before `<a-menu>` and omit `state` for an
 uncontrolled menu. Its light-DOM `<a-menu-item>` rows need their own `tabindex`
 values.
+
+Set `tone-scope="selected"` on a row to tint its `selected` background and
+keep its text neutral.
 
 Follow [Install and configure](../install-config.md) to load styles and browser behavior.
 For server-rendered applications, also follow
