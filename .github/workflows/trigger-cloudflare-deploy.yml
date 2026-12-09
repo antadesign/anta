@@ -16,12 +16,13 @@ on:
         required: true
         type: string
       action:
-        description: Redeploy the branch or read its latest build logs
+        description: Redeploy, read build logs, or configure internal documentation exclusions
         type: choice
         default: deploy
         options:
           - deploy
           - logs
+          - exclude-internal-docs
       node_version:
         description: Optional Node version to set for the target build environment before redeploying
         type: string
@@ -33,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Set the build Node version
-        if: inputs.action != 'logs' && inputs.node_version != ''
+        if: inputs.action == 'deploy' && inputs.node_version != ''
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -129,8 +130,48 @@ jobs:
           print(f"::{marker}::")
           PY
 
+      - name: Exclude internal documentation from automatic Pages builds
+        if: inputs.action == 'exclude-internal-docs'
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          url = f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CF_ACCOUNT_ID']}/pages/projects/anta"
+          headers = {"Authorization": "Bearer " + os.environ["CF_API_TOKEN"], "Content-Type": "application/json"}
+
+          def request(method="GET", payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              req = urllib.request.Request(url, data=data, headers=headers, method=method)
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  result = json.load(response)
+              if not result.get("success"):
+                  raise RuntimeError(result.get("errors"))
+              return result["result"]
+
+          source = request()["source"]
+          if source["type"] != "github":
+              raise SystemExit("Expected a GitHub-connected Pages project")
+          config = source["config"]
+          current = config.get("path_excludes") or []
+          exclusions = list(dict.fromkeys([*current, "WRITING.md", "AGENTS.md", "*/AGENTS.md", ".github/anta-review.md"]))
+          if exclusions != current:
+              actual = request("PATCH", {"source": {"type": "github", "config": {"path_excludes": exclusions}}})
+              updated = actual["source"]["config"]
+              if any(updated.get(key) != value for key, value in config.items() if key != "path_excludes"):
+                  request("PATCH", {"source": source})
+                  raise SystemExit("Pages changed other Git settings. Restored the original source configuration.")
+              if updated.get("path_excludes") != exclusions:
+                  raise SystemExit("Pages did not retain the requested exclusions")
+          print("Excluded paths:", ", ".join(exclusions))
+          PY
+
       - name: Cancel in-flight deployments and trigger fresh build
-        if: inputs.action != 'logs'
+        if: inputs.action == 'deploy'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -191,6 +191,7 @@ const sidebarGroupByComponent = {
   checkbox: 'inputs',
   dialog: 'layout',
   expander: 'layout',
+  inspector: 'data',
   loader: 'feedback',
   menu: 'actions',
   progress: 'feedback',
@@ -198,6 +199,7 @@ const sidebarGroupByComponent = {
   slider: 'inputs',
   switch: 'inputs',
   tooltip: 'feedback',
+  tree: 'data',
 }
 
 export function getNavigationGroups(catalog) {

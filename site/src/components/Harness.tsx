@@ -2,7 +2,7 @@ import { Component, Fragment, h, type ComponentChildren, type ComponentType } fr
 import { useEffect, useState } from 'preact/hooks'
 import * as Anta from '@antadesign/anta'
 import HarnessEditor from './HarnessEditor'
-import AppFixture from '../../../fixtures/AppFixture'
+import AppFixture from '../../../tests/fixtures/AppFixture'
 import { caseCount, decode } from '../../../tests/pbt/axes'
 import button from '../../../tests/pbt/components/button'
 import styles from './Harness.module.css'

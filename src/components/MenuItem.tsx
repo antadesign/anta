@@ -94,9 +94,9 @@ export interface MenuItemCommonProps extends BaseProps {
    *  gray.
    *  @defaultValue neutral */
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical' | (string & {})
-  /** Apply `tone` to every row state, or only while the row is selected. In
-   *  `selected` scope, an unselected row and its indicator stay
-   *  neutral.
+  /** Apply `tone` to the whole row in every state, or only to the selected
+   *  background and selection indicator where present. In `selected` scope,
+   *  the label, hint, and ordinary icons keep their neutral colors.
    *  @defaultValue 'all' */
   toneScope?: ToneScope
   /** An opaque value identifying this item, handed back in `onSelect`'s detail
@@ -256,6 +256,7 @@ export const MenuItem = ({
   const keepTint = selected && (selectionIndicator === undefined || selectionIndicator === 'check')
   // In selected scope the tone identity is dormant until the row is selected.
   const effectiveTone = toneScope === 'selected' && !selected ? undefined : tone
+  const toneScopeAttr = toneScope === 'selected' ? toneScope : undefined
   // A named tone travels as the attribute; a custom color also needs its
   // `--{component}-tone-source` var set inline (the typed `attr()` path only
   // resolves on newer engines) — for the host and, so it adopts the row's tone,
@@ -305,6 +306,7 @@ export const MenuItem = ({
       'aria-current': selected ? 'true' : undefined,
       'aria-keyshortcuts': keyShortcuts,
       tone: toneAttr,
+      'tone-scope': toneScopeAttr,
       style: toneStyle(effectiveTone, '--menu-item-tone-source', style),
       onClick: onSelect && !disabled ? (e: any) => onSelect(e, { value, label }) : undefined,
       class: className,
@@ -329,6 +331,7 @@ export const MenuItem = ({
       aria-checked={ariaChecked}
       // 'neutral' is the implicit default — emit no DOM attribute.
       tone={toneAttr}
+      tone-scope={toneScopeAttr}
       style={toneStyle(effectiveTone, '--menu-item-tone-source', style)}
       submenu={submenu ? '' : undefined}
       aria-haspopup={submenu ? 'menu' : undefined}
@@ -408,9 +411,12 @@ export const MenuItem = ({
         // and end padding don't shift as the selection moves.
         let trailing = submenu ? (iconTrailing ?? 'chevron-right') : iconTrailing
         // A custom leading `indicator` replaces the mark entirely — no trailing check.
-        if (!submenu && !iconTrailing && selectionIndicator === 'check' && indicator == null)
+        const builtInCheck = !submenu && !iconTrailing && selectionIndicator === 'check' && indicator == null
+        if (builtInCheck)
           trailing = selected ? 'check' : 'blank'
-        return trailing ? <a-icon shape={trailing} aria-hidden="true" /> : null
+        return trailing ? (
+          <a-icon shape={trailing} aria-hidden="true" data-menu-item-check={builtInCheck ? '' : undefined} />
+        ) : null
       })()}
     </a-menu-item>
   )

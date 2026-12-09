@@ -13,6 +13,7 @@ export const ANTA_SLUG: Record<string, string> = {
   choice: 'checkbox', slider: 'slider',
   datetime: 'input-date', form: 'form', tabs: 'tabs', menu: 'menu', tooltip: 'tooltip',
   dialog: 'dialog', toast: 'toaster', accordion: 'expander', table: 'table', tag: 'tag', avatar: 'avatar', card: 'card', progress: 'progress', steps: 'steps', nav: 'breadcrumbs',
+  tree: 'tree', inspector: 'inspector',
   icons: 'icon', typography: 'text', charts: 'plot', utilities: 'box',
 }
 
@@ -32,6 +33,7 @@ export interface System {
   /** Compact label for the matrix column headers, where horizontal space is
    *  tight. Falls back to `name`. */
   short?: string
+  coverageLabel?: string
   /** Identifies Anta for ordering, coverage links, and coverage styling. */
   anta?: boolean
   /** Package + version string, e.g. "@mui/material 9.2.0". */
@@ -238,7 +240,8 @@ export const SYSTEMS: System[] = [
   {
     id: 'primeui',
     name: 'PrimeUI',
-    version: 'PrimeReact 11.2.4, PrimeVue 5.0.6, PrimeNG 22.1.6',
+    coverageLabel: 'Prime',
+    version: 'PrimeReact 11.2.4',
     docs: 'https://primeui.dev/',
     tagline: 'PrimeTek component libraries with shared theming and a separate suite for advanced components.',
     kind: 'Styled framework component libraries',
@@ -272,7 +275,7 @@ export const SYSTEMS: System[] = [
   {
     id: 'mantine',
     name: 'Mantine',
-    version: '@mantine/core 9.6.0',
+    version: '@mantine/core 9.9.0',
     docs: 'https://mantine.dev',
     tagline: 'A React library with extensive hooks and official form, date, and chart packages.',
     kind: 'Styled React components',
@@ -570,6 +573,25 @@ export const CATEGORIES: Category[] = [
   { id: 'toast', label: 'Notification', members: 'Toast, banner, inline alert' },
   { id: 'accordion', label: 'Expander', members: 'Disclosure / Accordion' },
   { id: 'table', label: 'Table', members: 'Table / data grid', examples: { primeui: 'DataTable (React and Vue), Table (Angular)' } },
+  {
+    id: 'tree', label: 'Tree', members: 'Expandable tree view',
+    examples: {
+      mui: 'MUI X Community Tree View',
+      primeui: 'Tree for React, Vue, and Angular',
+      atlassian: 'Table Tree with expandable rows',
+      astryx: 'Tree List',
+      gravity: 'NormalizedList with the UIKit preset',
+      shadcn: 'File Tree recipe using Collapsible and Button',
+      untitledui: 'Tree View source',
+    },
+  },
+  {
+    id: 'inspector', label: 'Inspector', members: 'Interactive object or JSON viewer',
+    examples: {
+      mantine: 'JsonViewer in @mantine/code-highlight 9.7 and later',
+      gravity: 'React Unipika for JSON and YSON',
+    },
+  },
   { id: 'tag', label: 'Tag / Badge', members: 'Tag, badge, chip, lozenge' },
   { id: 'progress', label: 'Progress', members: 'Bar, spinner, skeleton' },
   { id: 'avatar', label: 'Avatar', members: 'Avatar / avatar group' },
@@ -615,12 +637,14 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     datetime: 'yes', form: 'yes', tabs: 'yes', menu: 'yes', tooltip: 'yes', dialog: 'yes', toast: 'yes',
     accordion: 'yes', table: 'yes', tag: 'yes', avatar: 'yes', card: 'yes', progress: 'yes', steps: 'yes',
     nav: 'yes', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'partial',
+    tree: 'yes', inspector: 'yes',
   },
   primeui: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes', choice: 'yes', slider: 'yes',
     datetime: 'yes', form: 'partial', tabs: 'yes', menu: 'yes', tooltip: 'yes', dialog: 'yes', toast: 'yes',
     accordion: 'yes', table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes', steps: 'yes',
     nav: 'yes', icons: 'yes', charts: 'paid', utilities: 'yes', focus: 'yes',
+    tree: 'yes',
   },
   webawesome: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'paid',
@@ -628,6 +652,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes', table: 'paid',
     tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes', nav: 'yes',
     icons: 'yes', typography: 'partial', charts: 'paid', utilities: 'yes',
+    tree: 'yes',
   },
   polaris: {
     button: 'yes', textinput: 'yes', select: 'yes', choice: 'yes',
@@ -642,6 +667,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     steps: 'yes', nav: 'yes', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'yes',
+    tree: 'yes',
   },
   antd: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -649,6 +675,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     steps: 'yes', nav: 'yes', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'no',
+    tree: 'yes',
   },
   mantine: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -656,6 +683,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'partial', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     steps: 'yes', nav: 'yes', icons: 'partial', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'yes',
+    tree: 'yes', inspector: 'yes',
   },
   carbon: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -663,6 +691,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'partial', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', card: 'yes',
     steps: 'yes', nav: 'yes', icons: 'yes', typography: 'partial', charts: 'yes', utilities: 'no',
+    tree: 'yes',
   },
   atlassian: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'partial',
@@ -670,6 +699,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', table: 'yes', tag: 'yes',
     progress: 'yes', avatar: 'yes', card: 'partial',
     steps: 'yes', nav: 'yes', icons: 'yes', typography: 'partial', utilities: 'yes',
+    tree: 'partial',
   },
   blueprint: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -677,6 +707,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', card: 'yes', nav: 'yes',
     icons: 'yes', typography: 'partial', utilities: 'yes', focus: 'yes',
+    tree: 'yes',
   },
   astryx: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -684,6 +715,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     nav: 'yes', icons: 'yes', typography: 'yes', charts: 'partial', utilities: 'yes', focus: 'yes',
+    tree: 'yes',
   },
   shadcn: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -691,6 +723,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     steps: 'partial', nav: 'yes', icons: 'partial', charts: 'yes', utilities: 'yes',
+    tree: 'partial',
   },
   untitledui: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'yes',
@@ -698,6 +731,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'paid', accordion: 'paid',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes',
     steps: 'paid', nav: 'paid', icons: 'yes', typography: 'yes', charts: 'yes', utilities: 'yes', focus: 'yes',
+    tree: 'paid',
   },
   gravity: {
     button: 'yes', textinput: 'yes', select: 'yes', combobox: 'partial',
@@ -705,6 +739,7 @@ export const COVERAGE: Record<string, Partial<Record<string, Mark>>> = {
     tooltip: 'yes', dialog: 'yes', toast: 'yes', accordion: 'yes',
     table: 'yes', tag: 'yes', progress: 'yes', avatar: 'yes', card: 'yes',
     steps: 'yes', nav: 'yes', icons: 'yes', typography: 'yes', charts: 'partial', utilities: 'yes',
+    tree: 'yes', inspector: 'yes',
   },
 }
 
@@ -755,6 +790,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://primereact.dev/docs/styled/components/toast',
     accordion: 'https://primereact.dev/docs/styled/components/accordion',
     table: 'https://primereact.dev/docs/styled/components/datatable',
+    tree: 'https://primereact.dev/docs/styled/components/tree',
     tag: 'https://primereact.dev/docs/styled/components/tag',
     progress: 'https://primereact.dev/docs/styled/components/progressbar',
     avatar: 'https://primereact.dev/docs/styled/components/avatar',
@@ -781,6 +817,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://webawesome.com/docs/components/toast/',
     accordion: 'https://webawesome.com/docs/components/accordion/',
     table: 'https://webawesome.com/docs/components/data-grid/',
+    tree: 'https://webawesome.com/docs/components/tree/',
     tag: 'https://webawesome.com/docs/components/tag/',
     progress: 'https://webawesome.com/docs/components/progress-bar/',
     avatar: 'https://webawesome.com/docs/components/avatar/',
@@ -826,6 +863,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://mui.com/material-ui/react-snackbar/',
     accordion: 'https://mui.com/material-ui/react-accordion/',
     table: 'https://mui.com/material-ui/react-table/',
+    tree: 'https://mui.com/x/react-tree-view/',
     tag: 'https://mui.com/material-ui/react-chip/',
     progress: 'https://mui.com/material-ui/react-progress/',
     avatar: 'https://mui.com/material-ui/react-avatar/',
@@ -854,6 +892,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://ant.design/components/message',
     accordion: 'https://ant.design/components/collapse',
     table: 'https://ant.design/components/table',
+    tree: 'https://ant.design/components/tree/',
     tag: 'https://ant.design/components/tag',
     progress: 'https://ant.design/components/progress',
     avatar: 'https://ant.design/components/avatar',
@@ -880,6 +919,8 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://mantine.dev/x/notifications/',
     accordion: 'https://mantine.dev/core/accordion/',
     table: 'https://mantine.dev/core/table/',
+    tree: 'https://mantine.dev/core/tree/',
+    inspector: 'https://mantine.dev/code-highlight/json-viewer/',
     tag: 'https://mantine.dev/core/badge/',
     progress: 'https://mantine.dev/core/progress/',
     avatar: 'https://mantine.dev/core/avatar/',
@@ -908,6 +949,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://carbondesignsystem.com/components/notification/usage/',
     accordion: 'https://carbondesignsystem.com/components/accordion/usage/',
     table: 'https://carbondesignsystem.com/components/data-table/usage/',
+    tree: 'https://www.carbondesignsystem.com/building-blocks/core/components/tree-view/guidelines',
     tag: 'https://carbondesignsystem.com/components/tag/usage/',
     progress: 'https://carbondesignsystem.com/components/progress-bar/usage/',
     card: 'https://carbondesignsystem.com/components/tile/usage/',
@@ -932,6 +974,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     dialog: 'https://atlassian.design/components/modal-dialog/examples',
     toast: 'https://atlassian.design/components/flag/examples',
     table: 'https://atlassian.design/components/dynamic-table/examples',
+    tree: 'https://atlassian.design/components/table-tree/examples',
     tag: 'https://atlassian.design/components/tag/examples',
     progress: 'https://atlassian.design/components/progress-bar/examples',
     avatar: 'https://atlassian.design/components/avatar/examples',
@@ -957,6 +1000,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://blueprintjs.com/docs/#core/components/toast',
     accordion: 'https://blueprintjs.com/docs/#core/components/collapse',
     table: 'https://blueprintjs.com/docs/#table',
+    tree: 'https://blueprintjs.com/docs/#core/components/tree',
     tag: 'https://blueprintjs.com/docs/#core/components/tag',
     progress: 'https://blueprintjs.com/docs/#core/components/progress-bar',
     card: 'https://blueprintjs.com/docs/#core/components/card',
@@ -982,6 +1026,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://astryx.atmeta.com/components/Toast',
     accordion: 'https://astryx.atmeta.com/components/Collapsible',
     table: 'https://astryx.atmeta.com/components/Table',
+    tree: 'https://astryx.atmeta.com/components/TreeList',
     tag: 'https://astryx.atmeta.com/components/Badge',
     progress: 'https://astryx.atmeta.com/components/ProgressBar',
     avatar: 'https://astryx.atmeta.com/components/Avatar',
@@ -1008,6 +1053,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://ui.shadcn.com/docs/components/sonner',
     accordion: 'https://ui.shadcn.com/docs/components/accordion',
     table: 'https://ui.shadcn.com/docs/components/table',
+    tree: 'https://ui.shadcn.com/docs/ai-elements/base/file-tree',
     tag: 'https://ui.shadcn.com/docs/components/badge',
     progress: 'https://ui.shadcn.com/docs/components/progress',
     avatar: 'https://ui.shadcn.com/docs/components/avatar',
@@ -1032,6 +1078,7 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://www.untitledui.com/react/components/notifications',
     accordion: 'https://www.untitledui.com/react/marketing/faq-sections/faq-accordion-04-brand',
     table: 'https://www.untitledui.com/react/components/tables',
+    tree: 'https://www.untitledui.com/react/components/tree-views',
     tag: 'https://www.untitledui.com/react/components/tags',
     progress: 'https://www.untitledui.com/react/components/progress-indicators',
     avatar: 'https://www.untitledui.com/react/components/avatars',
@@ -1059,6 +1106,8 @@ export const COVERAGE_URLS: Record<string, Partial<Record<string, string>>> = {
     toast: 'https://gravity-ui.com/components/uikit/toaster',
     accordion: 'https://gravity-ui.com/components/uikit/disclosure',
     table: 'https://gravity-ui.com/components/uikit/table',
+    tree: 'https://github.com/gravity-ui/normalized-list#two-input-shapes',
+    inspector: 'https://github.com/gravity-ui/react-unipika',
     tag: 'https://gravity-ui.com/components/uikit/label',
     progress: 'https://gravity-ui.com/components/uikit/progress',
     avatar: 'https://gravity-ui.com/components/uikit/avatar',

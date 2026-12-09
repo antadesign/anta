@@ -307,6 +307,10 @@ inspect those sections and the PR diff before approval.
 - **Changelog:** Use one bullet per consumer-visible change and one or two short
   sentences per bullet. Lead with the API, component, or behavior that changed.
   Include breaking changes, migrations, public APIs, and behavior-changing fixes.
+  For Table, Plot, or Virtual Scroll changes, include the version of each package
+  that ships the change. In a package changelog, the version heading covers the
+  entries under it. In a shared release summary, put the version beside the
+  package name, such as `Plot 0.2.0`. Add the version before publishing.
   Omit internal architecture, exact implementation steps, exhaustive
   prop/part/token lists, and minor visual tuning.
   Consolidate overlapping Unreleased entries before adding another. Group long

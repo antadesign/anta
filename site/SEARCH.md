@@ -100,14 +100,10 @@ The preview service is `anta-search-chat-preview`. It shares the
 Both Workers accept requests through service bindings and have no public
 `workers.dev` endpoint or Worker version preview URL.
 
-`site/wrangler.jsonc` configures Pages' `SEARCH_CHAT` service binding to
-`anta-search-chat`. If the existing Git deployment builds from the repository
-root and uses dashboard configuration, add that service binding to each Pages
-environment that should support answers, then redeploy Pages.
-Use `anta-search-chat-preview` for the Pages **Preview** environment and
-`anta-search-chat` for **Production**. In the dashboard, these references are
-under **Workers & Pages → anta → Settings → Bindings**. The target Worker's
-**Settings → Bindings** lists `AI_SEARCH`, which references `anta-search-01`.
+`wrangler.jsonc` at the repository root sets the Pages build output to
+`site/dist` and configures the `SEARCH_CHAT` service binding. Preview uses
+`anta-search-chat-preview` and production uses `anta-search-chat`. The target
+Worker's **Settings → Bindings** lists `AI_SEARCH`, which references `anta-search-01`.
 
 Set a Cloudflare rate-limiting rule for POST requests to `/api/search-answer/`
 according to the site's traffic budget. The endpoint checks request origin,

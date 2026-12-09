@@ -1,4 +1,6 @@
 ---
+import TypeScriptReference from './TypeScriptReference.astro'
+
 // A collapsible documentation section: a styled <details>/<summary>
 // whose header matches the visual scale of an `##` (h2) heading so a
 // `<Disclosure title="…">` reads like the section heading it replaces.
@@ -26,6 +28,8 @@ interface Props {
    *  `<Expander tone="brand">` colors its summary. Body internals stay
    *  neutral. Used for the top-of-page Playground. Defaults to false. */
   brand?: boolean
+  /** Link to the TypeDoc reference for this section. */
+  referenceHref?: string
   /** Exclude this disclosure and its contents from the site search index. */
   'data-no-search'?: boolean
 }
@@ -37,6 +41,7 @@ const {
   level = 2,
   anchor = true,
   brand = false,
+  referenceHref,
   'data-no-search': dataNoSearch = false,
 } = Astro.props
 const slug = (id ?? title)
@@ -65,6 +70,11 @@ const Heading = `h${level}` as const
       </Heading>
     ) : (
       <span class="title plain">{title}</span>
+    )}
+    {referenceHref && (
+      <span class="reference">
+        <TypeScriptReference href={referenceHref} />
+      </span>
     )}
   </summary>
   <div class="body">
@@ -103,6 +113,11 @@ const Heading = `h${level}` as const
      chevron in the summary row. */
   .title {
     margin: 0;
+  }
+
+  .reference {
+    flex: none;
+    margin-inline-start: auto;
   }
 
   /* Plain (non-anchor) title — a label, not a heading. Sized close to h5. */

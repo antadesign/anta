@@ -30,6 +30,8 @@
     --_menu-gap-top: initial;
 
     display: contents;
+    font-size: var(--font-size-menu-medium);
+    line-height: calc(20 / 14);
   }
 
   a-menu::part(menu) {

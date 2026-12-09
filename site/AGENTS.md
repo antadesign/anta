@@ -27,6 +27,24 @@ Before a production preview, ensure workspace packages are built and run
 Preview serves existing output; it does not rebuild or watch source files.
 Reuse a verified current build instead of rebuilding for every browser check.
 
+### Cloudflare Pages previews
+
+Cloudflare Git builds run from the repository root. Keep the Pages Wrangler
+configuration there so Cloudflare publishes `site/dist` alongside its Worker
+and bindings.
+
+The CI site job caches generated references, Playground and iframe assets,
+and their content-checked stamps together. To test a direct Pages upload,
+dispatch `CI` on a branch with `pages_preview_pilot=true`. It publishes the
+same `site/dist` that the site job tests to the `ci-pages-preview-pilot` alias.
+
+To switch PR previews after verifying the pilot, set the repository variable
+`CLOUDFLARE_CI_PREVIEWS` to `true` and disable automatic preview builds in the
+Pages branch settings. Production builds stay on the existing Git integration.
+The CI upload applies to PRs from this repository and skips PRs that only change
+internal documentation. Use `action=exclude-internal-docs` on the manual Pages
+workflow to apply those path exclusions to Cloudflare's Git integration too.
+
 Use `preview:status` to find an existing managed preview, `preview:logs` to
 diagnose it, and `preview:stop` to stop it, all with `pnpm --filter anta-site`.
 The default preview command explicitly requests background mode so its lifetime
@@ -51,9 +69,10 @@ cleanup. Use the root `pnpm run stop` command to stop development servers.
 `pnpm --filter anta-site docs:reference` generates TypeDoc references for Anta,
 Plot, Table, and Virtual Scroll from their public entry points using the shared
 Anta theme.
-Each reference has a separate cache record and output directory. Sidebar links
-use explicit `index.html` URLs because Astro dev does not serve public directory
-indexes at trailing-slash URLs.
+Each reference has a separate cache record and output directory. Link to a
+component's TypeDoc declaration with `referenceHref` on its props `Disclosure`.
+Package reference links use explicit `index.html` URLs because Astro dev does
+not serve public directory indexes at trailing-slash URLs.
 
 `integrations/site-build.mjs` makes `astro build` produce the complete static
 site. It runs `scripts/prepare.mjs docs` in `astro:config:done`, before content
@@ -111,7 +130,8 @@ The Playground regressions also use WebKit; install it with
 
 Pass `hideSidebar` to `DocsLayout`, or set `hideSidebar: true` in MDX frontmatter,
 to start a page with navigation collapsed. The menu button remains available.
-An explicit desktop docking choice overrides page defaults during navigation.
+The first page in a tab sets the desktop sidebar default. Navigation and
+reloads preserve the tab's sidebar state. The desktop toggle updates that state.
 The `.sidebar-slot` reserves and animates docked navigation width; preview
 panels remain outside the content flow. Docking respects reduced motion.
 
@@ -136,10 +156,20 @@ MDX from retaining the client-only component's CSS in both page and island build
 - Keep icons used only by docs navigation and demos in `site/src/icons/svgs/`.
   Use `iconlist.json` there for matching Iconify artwork and SVGs for custom artwork.
   Run `pnpm --filter anta-site icons` after changing those inputs.
-- Keep Antithesis navigation and search artwork in `site/src/icons/antithesis/`.
-  `scripts/copy-themes.mjs` generates its masks and adds them to the docs palette,
-  targeting `data-docs-icon` so Anta component examples retain their own icons.
-  Run `pnpm --filter anta-site icons` to regenerate their stylesheet and types.
+- Keep Antithesis navigation and search SVGs in `site/src/icons/antithesis/`.
+  Name each file after its `data-docs-icon` key. `scripts/copy-themes.mjs`
+  generates the masks in `site/public/themes/antithesis.css`. The root dev
+  watcher regenerates them on save. To regenerate them directly, run
+  `pnpm --filter anta-site run docs:theme` from the repository root.
+  - Prepare Hugeicons artwork on a 16 × 16 canvas with a 1.2 px stroke. For a
+    24 × 24 source, scale the path geometry by `2/3`, set `width="16"`,
+    `height="16"`, and `viewBox="0 0 16 16"`, then set `stroke-width="1.2"`
+    in those coordinates. Preserve the source line caps and joins. If you use
+    filled outlines, set the stroke width before converting the stroke to a path.
+  - Check the icon in the Antithesis sidebar at its 18 px display size. A 1.2 px
+    stroke on the 16 × 16 canvas renders at 1.35 px. See
+    [`tree.svg`](src/icons/antithesis/tree.svg) and
+    [`inspector.svg`](src/icons/antithesis/inspector.svg) for examples.
 - Keep `Features.IsSelector` excluded in `vite.css.lightningcss`: Lightning CSS
   can wrap grouped `::part()` selectors in invalid `:is(...)` selectors, hiding
   Input adornments in production. The cold-home-page theme-chevron test covers this path.

@@ -18,6 +18,8 @@ export const componentSuites = {
   'value-ownership': { tests: ['tests/value-ownership.mjs'], slow: ['tests/value-ownership-package.mjs'] },
   calendar: { tests: ['tests/calendar-controlled.mjs'] },
   expander: { tests: ['tests/expander-csp.mjs'], slow: ['tests/expander-package.mjs'] },
+  inspector: { tests: ['tests/inspector-csp.mjs'] },
+  tree: { tests: ['tests/tree-csp.mjs', 'tests/tree-types.mjs'] },
   card: { tests: ['tests/card-csp.mjs'] },
   form: { tests: ['tests/form-layout.mjs', 'tests/form-events.mjs', 'tests/form-restore.mjs'] },
   progress: { tests: ['tests/progress-csp.mjs'] },

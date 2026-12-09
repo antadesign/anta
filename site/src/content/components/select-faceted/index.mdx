@@ -242,8 +242,10 @@ export function Demo() {
 }
 ```
 
-Use `tone` for option rows. Pair it with `toneScope="selected"` to apply the
-color only to selected rows. An individual option can override either setting.
+Use `tone` for option rows. Pair it with `toneScope="selected"` to color the
+checkmark and background in single-select facets or the checkbox in
+multiple-select facets. Option labels and hints stay neutral. An individual
+option can override either setting.
 Open **Label** in the first example to see options with their own tones.
 
 ## Value and changes
@@ -518,7 +520,7 @@ const recency: SelectFacetCustom<Recency> = {
 // Apply the chosen day or resolve the preset to a date range before filtering.
 ```
 
-<Disclosure title="Component props" open>
+<Disclosure title="Component props" open referenceHref="/reference/interfaces/index.SelectFacetedProps.html">
 
 <PropsTable component="SelectFaceted" />
 
@@ -534,7 +536,7 @@ returns one option value; a `multiple` facet returns an array of option values.
 
 When `selectAll` is enabled, Alt-clicking an option in a `multiple` facet clears
 the other values and selects that option. Use Option-click on macOS. After a
-700ms hover, a tooltip beside the row describes the shortcut. Moving to another
+700ms hover, a tooltip opens on the right of the row. Moving to another
 row restarts the delay. An option's `tooltip` replaces that hint; set it
 to `''` to hide the hint.
 

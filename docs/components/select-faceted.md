@@ -203,8 +203,10 @@ export function Demo() {
 }
 ```
 
-Use `tone` for option rows. Pair it with `toneScope="selected"` to apply the
-color only to selected rows. An individual option can override either setting.
+Use `tone` for option rows. Pair it with `toneScope="selected"` to color the
+checkmark and background in single-select facets or the checkbox in
+multiple-select facets. Option labels and hints stay neutral. An individual
+option can override either setting.
 Open **Label** in the first example to see options with their own tones.
 
 ## Value and changes
@@ -484,7 +486,7 @@ const recency: SelectFacetCustom<Recency> = {
 | `size?` | 'small' \| 'medium' \| 'large' | medium | Default trigger's button size. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | — | Default option-row tone in facet flyouts. An option's own `tone` wins. |
 | `toneCount?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Tone of the active-filter count badge on the default trigger. |
-| `toneScope?` | 'all' \| 'selected' | 'all' | Apply the default row tone in every state, or only to selected rows. An option's own `toneScope` wins. |
+| `toneScope?` | 'all' \| 'selected' | 'all' | Apply the default tone to the whole row in every state, or to the selected background and indicator where present. An option's own `toneScope` wins. |
 | `toneSummary?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | neutral | Tone of the selected-value summary chips on facet rows. |
 | `value?` | SelectFacetedValue | — | Controlled value record, keyed by facet. When provided, update it through `onValueChange`. Leave it undefined for uncontrolled use; releasing control retains the latest applied record. Inline records work correctly. For a derived record, `useMemo` can avoid an extra component render when the parent renders with unchanged inputs. Pass records held in state directly. |
 
@@ -500,7 +502,7 @@ returns one option value; a `multiple` facet returns an array of option values.
 
 When `selectAll` is enabled, Alt-clicking an option in a `multiple` facet clears
 the other values and selects that option. Use Option-click on macOS. After a
-700ms hover, a tooltip beside the row describes the shortcut. Moving to another
+700ms hover, a tooltip opens on the right of the row. Moving to another
 row restarts the delay. An option's `tooltip` replaces that hint; set it
 to `''` to hide the hint.
 

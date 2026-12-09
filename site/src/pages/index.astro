@@ -120,7 +120,20 @@ const team = [
     <HomeRoadmap />
 
     <section aria-labelledby="team-title">
-      <h2 id="team-title">Meet the team</h2>
+      <div class="team-heading">
+        <h2 id="team-title">Meet the team</h2>
+        <Button
+          href="/credits/"
+          role="link"
+          priority="quaternary"
+          tone="brand"
+          paddingless
+          underline="solid"
+          underlineOnHover
+          label="Full credits"
+          iconTrailing="arrow-right"
+        />
+      </div>
       <div class="team">
         {team.map(({ id, name, description, portraitWidth, portraitHeight, portraitScale }) => (
           <HomeTeamCard
@@ -337,6 +350,13 @@ const team = [
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 24px 4px;
     margin-block-start: 24px;
+  }
+
+  .team-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
   }
 
   @container (width < 840px) {

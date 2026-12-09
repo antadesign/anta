@@ -8,22 +8,38 @@ changes are not listed.
 ### Added
 
 - [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
-- [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
-- [Panel](/panel/#usage) animates between its normal bounds and the viewport when maximizing and restoring.
-- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
 ### Changed
 
-- [Expander](/expander/#indicators) chevrons and triangles point right when closed and down when open at either placement.
+- [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
+- The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
 
 ### Fixed
 
-- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 - Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
+
+## 0.3.41 — December 6, 2026
+
+### Added
+
+- [Inspector](/inspector/) displays JavaScript values and parsed JSON in an expandable tree.
+- [Tree](/tree/) renders expandable hierarchies from data.
+- [Panel](/panel/#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- The [icon generator](/icon/#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only the Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Panel](/panel/#usage) animates between its original bounds and the viewport when maximizing or restoring.
+- [Expander](/expander/#indicators) points its chevrons and triangles right when closed and down when open at either placement.
 
 ### Breaking
 
-- The [built-in icon catalog](/icon/#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+- The [built-in icon catalog](/icon/#built-in-shapes) contains fewer shapes. The removed shapes are listed in the [icon migration manifest](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons).
+
+### Fixed
+
+- [Menu](/menu/#styling) uses the menu item label’s default text size and line height for plain text in headers, footers, and custom content.
+- [Expander](/expander/) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ## 0.3.40 — December 4, 2026
 

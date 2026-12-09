@@ -6,6 +6,7 @@
 // column and the header row are sticky so the wide grid stays legible while
 // it scrolls horizontally.
 import { CATEGORIES, COMPARISON_SYSTEMS, COVERAGE, COVERAGE_URLS, ANTA_SLUG, type Mark } from './comparison-data'
+import ComparisonTableScroll from './ComparisonTableScroll.astro'
 
 const MARK: Record<Mark | 'none', { glyph: string; label: string; cls: string }> = {
   yes: { glyph: '✓', label: 'Included', cls: 'm-yes' },
@@ -25,14 +26,14 @@ const MARK_TONE: Partial<Record<Mark, string>> = {
 
 ---
 
-<div class="cov-scroll">
+<ComparisonTableScroll coverage>
   <table class="cov">
     <thead>
       <tr>
         <th scope="col" class="cat-col">Component</th>
         {COMPARISON_SYSTEMS.map((s) => (
           <th scope="col" class:list={['sys-head', { anta: s.anta }]}>
-            <a href={s.docs} target="_blank" rel="noopener" class="sys-head-label" aria-label={s.name} title={s.name}>{s.short ?? s.name}</a>
+            <a href={s.docs} target="_blank" rel="noopener" class="sys-head-label" aria-label={s.coverageLabel ?? s.name} title={s.coverageLabel ?? s.name}>{s.coverageLabel ?? s.short ?? s.name}</a>
           </th>
         ))}
       </tr>
@@ -99,28 +100,9 @@ const MARK_TONE: Partial<Record<Mark, string>> = {
       ))}
     </tbody>
   </table>
-</div>
+</ComparisonTableScroll>
 
 <style>
-  /* Compact tracks use a genuine two-axis data-grid viewport. That gives the
-     sticky header a vertical scrollport and keeps horizontal movement local.
-     The wide-track rule below removes the scrollport, so the header instead
-     sticks to the document while the full table is visible. */
-  .cov-scroll {
-    max-block-size: min(720px, calc(100dvh - 32px));
-    overflow: auto;
-    scrollbar-gutter: stable;
-    margin-block: 24px 8px;
-  }
-
-  /* Keep the viewport only while the system columns need horizontal scrolling. */
-  @container (min-width: 810px) {
-    .cov-scroll {
-      max-block-size: none;
-      overflow: visible;
-    }
-  }
-
   .cov {
     border-collapse: separate;
     border-spacing: 0;
@@ -142,7 +124,6 @@ const MARK_TONE: Partial<Record<Mark, string>> = {
   /* Header row: system names, sticky to the top on vertical scroll. */
   .cov thead .sys-head {
     position: sticky;
-    top: 0;
     z-index: 2;
     /* With no width of its own, each system header receives an equal share of
        the table width after the fixed category column is accounted for. */
@@ -185,7 +166,6 @@ const MARK_TONE: Partial<Record<Mark, string>> = {
     /* The top-left corner: pin it to the top too (not just left) so "Component"
        stays put on vertical scroll alongside the system-name headers. z-index 3
        keeps it above both the sticky header row (2) and the sticky column (1). */
-    top: 0;
     z-index: 3;
     background: var(--bg-base);
   }
@@ -239,10 +219,13 @@ const MARK_TONE: Partial<Record<Mark, string>> = {
 
   /* Keep availability tiers visible when a column is highlighted. */
   .cov td.m-partial {
-    background: var(--bg-3-warning);
+    background: var(--bg-4-warning);
+  }
+  .cov td.m-paid {
+    background: var(--bg-4-info);
   }
   .cov td.m-no {
-    background: var(--bg-4-critical);
+    background: var(--bg-5-critical);
   }
 
   .sr-only {

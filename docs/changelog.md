@@ -8,22 +8,38 @@ changes are not listed.
 ### Added
 
 - [Form](./components/form.md) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](./components/form.md#submit-hotkey) and [sticky actions](./components/form.md#actions).
-- [Panel](./components/panel.md#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
-- [Panel](./components/panel.md#usage) animates between its normal bounds and the viewport when maximizing and restoring.
-- The [icon generator](./components/icon.md#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only Iconify masks missing from its generated stylesheet.
 
 ### Changed
 
-- [Expander](./components/expander.md#indicators) chevrons and triangles point right when closed and down when open at either placement.
+- [Menu](./components/menu.md#tone), [Select](./components/select.md#indicators-and-selection-colors), and [SelectFaceted](./components/select-faceted.md#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
+- The select-only shortcut tooltip opens to the right of [Select](./components/select.md#select-all-and-selection-shortcuts) and [SelectFaceted](./components/select-faceted.md#the-selectfacet-type) options.
 
 ### Fixed
 
-- [Expander](./components/expander.md) keeps the content reveal aligned with the panel edge as it opens and closes.
 - Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](./components/input.md) with a [Checkbox](./components/checkbox.md)'s state.
+
+## 0.3.41 — December 6, 2026
+
+### Added
+
+- [Inspector](./components/inspector.md) displays JavaScript values and parsed JSON in an expandable tree.
+- [Tree](./components/tree.md) renders expandable hierarchies from data.
+- [Panel](./components/panel.md#hide-the-body-scrollbar) accepts `noBodyScroll` to hide body overflow while maximized.
+- The [icon generator](./components/icon.md#fetch-icons-from-iconify) reads `iconlist.json` alongside local SVGs and fetches only the Iconify masks missing from its generated stylesheet.
+
+### Changed
+
+- [Panel](./components/panel.md#usage) animates between its original bounds and the viewport when maximizing or restoring.
+- [Expander](./components/expander.md#indicators) points its chevrons and triangles right when closed and down when open at either placement.
 
 ### Breaking
 
-- The [built-in icon catalog](./components/icon.md#built-in-shapes) is smaller and still includes `calendar` and `calendar-days`. Use the [migration manifest and commands in PR #298](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons) to restore removed shape names without changing your component props.
+- The [built-in icon catalog](./components/icon.md#built-in-shapes) contains fewer shapes. The removed shapes are listed in the [icon migration manifest](https://github.com/antadesign/anta/pull/298#restore-former-built-in-icons).
+
+### Fixed
+
+- [Menu](./components/menu.md#styling) uses the menu item label’s default text size and line height for plain text in headers, footers, and custom content.
+- [Expander](./components/expander.md) keeps the content reveal aligned with the panel edge as it opens and closes.
 
 ## 0.3.40 — December 4, 2026
 

@@ -4,6 +4,11 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
+    inputs:
+      pages_preview_pilot:
+        description: Deploy the site output to the ci-pages-preview-pilot Pages alias
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -75,6 +80,8 @@ jobs:
             echo 'progress=true' >> "$GITHUB_OUTPUT"
             echo 'form=true' >> "$GITHUB_OUTPUT"
             echo 'expander=true' >> "$GITHUB_OUTPUT"
+            echo 'inspector=true' >> "$GITHUB_OUTPUT"
+            echo 'tree=true' >> "$GITHUB_OUTPUT"
             echo 'banner=true' >> "$GITHUB_OUTPUT"
             echo 'input-time=true' >> "$GITHUB_OUTPUT"
             echo 'input=true' >> "$GITHUB_OUTPUT"
@@ -180,7 +187,7 @@ jobs:
             echo 'slider=false' >> "$GITHUB_OUTPUT"
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
-            src/components/{InputAutocomplete,Input,Menu,MenuItem,Button,Icon,Select}.tsx src/components/select-options.tsx \
+            src/components/{InputAutocomplete,Input,Menu,MenuItem,Button,Icon,Select}.tsx src/components/select-options.tsx src/match-query.ts \
             'src/elements/a-input*' 'src/elements/a-menu*' 'src/elements/a-button.*' 'src/elements/a-icon*' \
             src/elements/{index,focus,key-activation,shadow-aria,copy-behavior,input-focus-modality,input-trailing-actions}.ts src/elements/a-loader.css \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
@@ -195,7 +202,7 @@ jobs:
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             src/components/{Select,SelectFaceted,Input,Menu,MenuItem,MenuGroup,MenuSeparator,Button,Icon,Tooltip,Tag}.tsx \
-            'src/components/select-*' src/components/Select.css 'src/elements/a-select*' 'src/elements/a-input*' 'src/elements/a-menu*' \
+            'src/components/select-*' src/match-query.ts src/components/Select.css 'src/elements/a-select*' 'src/elements/a-input*' 'src/elements/a-menu*' \
             'src/elements/a-button.*' 'src/elements/a-icon*' 'src/elements/a-checkbox.*' 'src/elements/a-radio*' 'src/elements/a-tooltip.*' 'src/elements/a-tag.*' \
             src/elements/{index,focus,key-activation,shadow-aria}.ts \
             src/{jsx-runtime,native-event-props,input-events,anta_helpers,button-content,element-base,general_types,index,bundle}.ts \
@@ -359,6 +366,36 @@ jobs:
             echo 'expander=true' >> "$GITHUB_OUTPUT"
           else
             echo 'expander=false' >> "$GITHUB_OUTPUT"
+          fi
+          changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
+            'src/elements/a-inspector.*' 'src/elements/a-tree*' src/inspector-core.ts \
+            'src/elements/a-menu*' 'src/elements/a-copy*' 'src/elements/a-icon*' 'src/elements/a-button.*' src/elements/copy-behavior.ts \
+            src/components/{Inspector,Tree,Menu,MenuItem,MenuItemCopy,Button,TreeSearchBar,Tooltip,Input,Icon}.tsx src/components/copy-props.ts \
+            src/components/tree-search.tsx src/{tree-items,tree-search,match-query,input-events}.ts \
+            'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
+            src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
+            src/{tokens,reset,theme-antune,theme-antithesis}.css \
+            'tests/inspector-*' scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \
+            'tests/component*.mjs' package.json pnpm-lock.yaml pnpm-workspace.yaml site/package.json)
+          if [ -n "$changed" ]; then
+            echo 'inspector=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'inspector=false' >> "$GITHUB_OUTPUT"
+          fi
+          changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
+            'src/elements/a-tree*' 'src/elements/a-menu*' 'src/elements/a-button.*' 'src/elements/a-icon*' \
+            src/components/{Tree,Menu,Button,Icon,TreeSearchBar,Tooltip,Input}.tsx \
+            src/components/tree-search.tsx src/{tree-items,tree-search,match-query,input-events}.ts \
+            'src/elements/a-tooltip.*' 'src/elements/a-input.*' 'src/elements/input-*.ts' \
+            src/{jsx-runtime,native-event-props,anta_helpers,element-base,general_types,index,bundle}.ts src/elements/{index,key-activation}.ts \
+            src/{tokens,reset,theme-antune,theme-antithesis}.css \
+            site/src/components/TreeDemos.tsx site/src/icons/docs-icons.css \
+            'tests/tree-*' scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \
+            'tests/component*.mjs' package.json pnpm-lock.yaml pnpm-workspace.yaml site/package.json)
+          if [ -n "$changed" ]; then
+            echo 'tree=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'tree=false' >> "$GITHUB_OUTPUT"
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-tooltip.*' 'src/elements/a-text.*' 'src/elements/a-button.*' \
@@ -558,8 +595,24 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: pnpm
+      - name: Restore generated site assets
+        uses: actions/cache@v5
+        with:
+          path: |
+            site/.cache/build
+            site/src/api.json
+            site/src/generated/iframe-assets.ts
+            site/src/generated/playground-assets.ts
+            site/public/reference
+            site/public/plot/reference
+            site/public/table/reference
+            site/public/virtual-scroll/reference
+            site/public/iframe
+            site/public/playground
+          key: anta-site-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: anta-site-assets-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}-
       # Workspace prepare scripts build Anta, stickers, Plot, Virtual Scroll, and the TypeDoc theme on install.
       - name: Install dependencies and build workspace
         timeout-minutes: 10
@@ -571,6 +624,28 @@ jobs:
       - name: Build site
         timeout-minutes: 10
         run: pnpm --filter anta-site build
+      - name: Deploy Pages preview from the site build
+        if: >-
+          (github.event_name == 'workflow_dispatch' && github.ref_type == 'branch' && inputs.pages_preview_pilot)
+          || (github.event_name == 'pull_request' && vars.CLOUDFLARE_CI_PREVIEWS == 'true'
+          && (github.event.action == 'opened' || github.event.action == 'reopened' || github.event.action == 'synchronize')
+          && github.event.pull_request.head.repo.full_name == github.repository
+          && github.head_ref != github.event.repository.default_branch)
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PREVIEW_BRANCH: ${{ github.event_name == 'workflow_dispatch' && 'ci-pages-preview-pilot' || github.head_ref }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$PR_BASE" ] && git diff --quiet "$PR_BASE"...HEAD -- . \
+            ':(exclude)WRITING.md' ':(exclude)AGENTS.md' ':(exclude,glob)**/AGENTS.md' ':(exclude).github/anta-review.md'; then
+            echo "Skipping Pages upload for an internal documentation change."
+            exit 0
+          fi
+          pnpm --filter anta-site exec wrangler pages deploy dist --project-name=anta \
+            --branch="$PREVIEW_BRANCH" --commit-hash="$(git rev-parse HEAD)"
       - name: Test production site
         timeout-minutes: 5
         run: pnpm --filter anta-site test:production
