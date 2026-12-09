@@ -37,3 +37,7 @@ Changes that ship in `@antadesign/table`.
 - Expand hides the page's scrollbar while the table fills the viewport. The
   peer dependency on `@antadesign/anta` is now `^0.3.41`, for Panel's
   `noBodyScroll`.
+- With a virtualizer, the table mounts every row only up to two and a half
+  frames of rows, instead of up to the virtualizer's default of 500. It passes
+  the new `maxNonVirtualItems` virtualizer prop, which `virtualizerProps` can
+  override.

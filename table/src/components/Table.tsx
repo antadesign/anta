@@ -108,6 +108,8 @@ export interface TableVirtualizerProps<R> extends BaseProps {
   itemMinHeight?: number
   /** Every row is exactly `itemMinHeight` tall, so rows are not measured. */
   itemHeightFixed?: boolean
+  /** Up to this many rows, every row is mounted and none are virtualized. */
+  maxNonVirtualItems?: number
   /** Width every row shares: the columns' total. Wider than the list, the rows scroll sideways. */
   contentWidth?: number
   /** Changes when measured row heights no longer apply: after a filter, sort, or column layout change. */
@@ -275,6 +277,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
 
   // Only the toolbar reads the width; CSS lays out the columns.
   const [surfaceWidth, setSurfaceWidth] = useState(0)
+  const [spaceHeight, setSpaceHeight] = useState(0)
   // The virtualizer's last complete measurement of every row, kept while the rows re-measure for the same count.
   const [virtualContent, setVirtualContent] = useState<{ count: number, height: number } | undefined>(undefined)
   const [maximized, setMaximized] = useState(false)
@@ -587,15 +590,21 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
           : [...readTableRange(data, start, end)],
       }),
     }
+    const virtualHeight = (sizes.frame ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER
     body = (
       <Virtualizer
         items={items}
         renderItem={(row, displayIndex) => renderRow(row, displayIndex)}
         header={head}
         empty={emptyContent}
-        height={(sizes.frame ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER}
+        height={virtualHeight}
         itemMinHeight={itemMinHeight}
         itemHeightFixed={props.rowHeightFixed}
+        // Virtualize anything past two and a half frames of rows, rather than the virtualizer's fixed default, so a
+        // few hundred rows with rich cells are not all mounted. The virtualizer ignores a threshold within the
+        // two-frame window it keeps mounted, and sizes that window from the frame's rendered height, which can
+        // exceed `virtualHeight` when the container stretches the table; the measured space bounds that height.
+        maxNonVirtualItems={Math.ceil(Math.max(virtualHeight, spaceHeight) / itemMinHeight) * 2.5}
         contentWidth={layout.contentWidth}
         contentKey={contentKey}
         follow={follow}
@@ -665,6 +674,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
             {/* Measures the room for the frame inside the panel: maximized, it moves to the top layer and reports the room it got. */}
             <Box observe="size" onMeasureChange={(_event: CustomEvent<BoxMeasurementChange>, { current }: BoxMeasurementChange) => {
               setSurfaceWidth(current.width)
+              setSpaceHeight(current.height)
               props.onContainerResize?.({ width: current.width, height: current.height })
             }} />
             <a-table-frame role="table" aria-rowcount={count + 1}>{body}</a-table-frame>
