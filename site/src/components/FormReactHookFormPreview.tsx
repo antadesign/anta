@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Controller, useFieldArray, useForm, useWatch, type ControllerFieldState } from 'react-hook-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
-import { focusFirstError, stateProps, valueProps } from './formFieldProps'
+import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -55,6 +55,10 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
 })
 
 const FORM_ID = 'launch-react-hook-form'
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
+const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
 
 // A critical status shows the library's message in place of the hint.
 const feedback = (state: ControllerFieldState, hint?: string) => state.error ? { status: 'critical' as const, hint: state.error.message } : { hint }
@@ -69,12 +73,14 @@ export default function FormReactHookFormPreview() {
   const attributes = useFieldArray({ control, name: 'attributes' })
   const emailReport = useWatch({ control, name: 'emailReport' })
   const [launched, setLaunched] = useState<Run | null>(null)
+  const [resets, setResets] = useState(0)
 
   // When a submit ends with an error on the page, focus moves to the first one.
   useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, isSubmitting])
 
   const submit = handleSubmit(async run => {
     setLaunched(null)
+    if (dateIsUnread()) return
     const refused = await launch(run)
     if (refused) setError('image', { type: 'server', message: refused })
     else setLaunched(run)
@@ -87,7 +93,7 @@ export default function FormReactHookFormPreview() {
         noValidate
         labelWidth="100%"
         onSubmit={submit}
-        onReset={(event: Event) => { event.preventDefault(); reset(); setLaunched(null) }}
+        onReset={() => { reset(); setLaunched(null); setResets(count => count + 1) }}
       >
         <Controller name="image" control={control} rules={{ required: 'Enter a config image' }} render={({ field, fieldState }) => (
           <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} {...valueProps(field)} {...feedback(fieldState, 'An image with the orchestration and config files for your software.')} />
@@ -105,10 +111,11 @@ export default function FormReactHookFormPreview() {
           <Slider label="Parallel workers" min={1} max={16} {...valueProps(field)} />
         )} />
         <Controller name="report" control={control} render={({ field }) => (
-          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...stateProps(field)} />
+          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...radioProps(field)} />
         )} />
         <Controller name="startDate" control={control} render={({ field }) => (
-          <InputDate label="Start date" hint="Leave the date empty to start now." {...valueProps(field)} />
+          // A new key remounts InputDate, which drops text it could not read.
+          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...valueProps(field)} />
         )} />
         <Controller name="startTime" control={control} render={({ field }) => (
           <InputTime label="Start time" {...valueProps(field)} />
@@ -141,7 +148,7 @@ export default function FormReactHookFormPreview() {
         <Controller name="emailReport" control={control} rules={{ deps: ['recipient'] }} render={({ field }) => (
           <Switch label="Email the report" {...stateProps(field)} />
         )} />
-        <Controller name="recipient" control={control} rules={{ validate: (value, run) => !run.emailReport || Boolean(value) || 'Enter an email address' }} render={({ field, fieldState }) => (
+        <Controller name="recipient" control={control} rules={{ validate: (value, run) => !run.emailReport || (value ? EMAIL.test(value) || 'Enter a valid email address' : 'Enter an email address') }} render={({ field, fieldState }) => (
           <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...valueProps(field)} {...feedback(fieldState, 'The address the report goes to when the run finishes.')} />
         )} />
 

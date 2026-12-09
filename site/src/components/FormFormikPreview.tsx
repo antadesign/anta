@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { FieldArray, FormikProvider, getIn, useFormik, type FormikErrors, type FormikProps } from 'formik'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
-import { focusFirstError, stateProps, valueProps } from './formFieldProps'
+import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -54,12 +54,15 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
   setTimeout(() => resolve(run.image.includes('missing') ? 'No image with that name was found' : null), 600)
 })
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 /** One function checks the whole run. Formik calls it on every change, blur, and submit. */
 function validate(run: Run) {
   const errors: FormikErrors<Run> = {}
   if (!run.image) errors.image = 'Enter a config image'
   if (!(Number(run.duration) >= 1)) errors.duration = 'Enter at least 1 minute'
   if (run.emailReport && !run.recipient) errors.recipient = 'Enter an email address'
+  else if (run.emailReport && !EMAIL.test(run.recipient)) errors.recipient = 'Enter a valid email address'
   const rows = run.attributes.map(row => (row.key && !row.value ? { value: 'Value is required' } : undefined))
   if (rows.some(Boolean)) errors.attributes = rows as FormikErrors<Run>['attributes']
   return errors
@@ -67,7 +70,10 @@ function validate(run: Run) {
 
 const FORM_ID = 'launch-formik'
 
-/** What Formik holds for one field, in the shape `valueProps` and `stateProps` take. */
+// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
+const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
+
+/** What Formik holds for one field, in the shape `valueProps`, `stateProps`, and `radioProps` take. */
 const held = (formik: FormikProps<Run>, name: string) => ({
   name,
   value: getIn(formik.values, name),
@@ -88,16 +94,18 @@ const feedback = (formik: FormikProps<Run>, name: string, hint?: string) => {
 export default function FormFormikPreview() {
   useElements()
   const [launched, setLaunched] = useState<Run | null>(null)
+  const [resets, setResets] = useState(0)
   const formik = useFormik<Run>({
     initialValues: DEFAULTS,
     validate,
     onSubmit: async (run, { setFieldError }) => {
       setLaunched(null)
+      if (dateIsUnread()) return
       const refused = await launch(run)
       if (refused) setFieldError('image', refused)
       else setLaunched(run)
     },
-    onReset: () => setLaunched(null),
+    onReset: () => { setLaunched(null); setResets(count => count + 1) },
   })
 
   // When a submit ends with an error on the page, focus moves to the first one.
@@ -105,6 +113,7 @@ export default function FormFormikPreview() {
 
   const value = (name: string) => valueProps(held(formik, name))
   const state = (name: string) => stateProps(held(formik, name))
+  const radio = (name: string) => radioProps(held(formik, name))
 
   return (
     <Box display="grid" gap={16} style={{ inlineSize: 'min(100%, 560px)' }}>
@@ -115,8 +124,9 @@ export default function FormFormikPreview() {
           <Select label="Faults" selection="multiple" options={FAULTS} {...value('faults')} />
           <Input label="Duration" type="number" {...value('duration')} {...feedback(formik, 'duration', 'The longest the run explores, in minutes.')} />
           <Slider label="Parallel workers" min={1} max={16} {...value('workers')} />
-          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...state('report')} />
-          <InputDate label="Start date" hint="Leave the date empty to start now." {...value('startDate')} />
+          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...radio('report')} />
+          {/* A new key remounts InputDate, which drops text it could not read. */}
+          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...value('startDate')} />
           <InputTime label="Start time" {...value('startTime')} />
           <InputAutocomplete label="Team" suggestions={TEAMS} {...value('team')} />
 

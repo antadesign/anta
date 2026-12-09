@@ -11,9 +11,10 @@ export interface HeldField<T> {
 
 /**
  * Props for `Input`, `InputTime`, `Slider`, `Select`, `InputDate`, and
- * `InputAutocomplete` when a form library holds the value.
+ * `InputAutocomplete` when a form library holds the value. A cleared single
+ * `Select` reports `null`. Pass `empty` to store another value in its place.
  */
-export function valueProps<T>({ name, value, onChange, onBlur }: HeldField<T>) {
+export function valueProps<T>({ name, value, onChange, onBlur }: HeldField<T>, empty?: T) {
   return {
     name,
     value,
@@ -21,33 +22,43 @@ export function valueProps<T>({ name, value, onChange, onBlur }: HeldField<T>) {
     // and InputAutocomplete pass the value first.
     onValueChange: (first: any, attrs?: any) => {
       const isEvent = first !== null && typeof first === 'object' && !Array.isArray(first)
-      onChange(isEvent ? attrs.value : first)
+      const next = isEvent ? attrs.value : first
+      onChange(next === null && empty !== undefined ? empty : next)
     },
     onBlur,
   }
 }
 
 type AskFirst = (event: unknown, detail: { next: any }) => void
-type StateProps<V> = V & { name: string; onStateChange: AskFirst; onBlur?: () => void }
 
 /**
- * Props for `Checkbox`, `Switch`, and `RadioGroup` when a form library holds the
- * value. A controlled one asks before it changes, and the library answers by
- * storing the next state.
+ * Props for `Checkbox` and `Switch` when a form library holds the value. A
+ * controlled one asks before it changes, and the library answers by storing the
+ * next state. A `Checkbox` can also hold `'indeterminate'`.
  */
-export function stateProps(field: HeldField<boolean>): StateProps<{ checked: boolean }>
-export function stateProps(field: HeldField<string>): StateProps<{ value: string }>
-export function stateProps({ name, value, onChange, onBlur }: HeldField<any>): any {
-  if (typeof value === 'boolean') {
-    const onStateChange: AskFirst = (_event, { next }) => onChange(next === true)
-    return { name, checked: value, onStateChange, onBlur }
-  }
-  // A RadioGroup's next state is null when no radio is selected. The library keeps its value.
+export function stateProps<T extends boolean | 'indeterminate'>({ name, value, onChange, onBlur }: HeldField<T>) {
+  const onStateChange: AskFirst = (_event, { next }) => onChange(next)
+  return { name, checked: value, onStateChange, onBlur }
+}
+
+/** Props for `RadioGroup` when a form library holds the selected value. */
+export function radioProps({ name, value, onChange, onBlur }: HeldField<string>) {
+  // The next state is null when no radio is selected. The library keeps its value.
   const onStateChange: AskFirst = (_event, { next }) => { if (next !== null) onChange(next) }
   return { name, value, onStateChange, onBlur }
 }
 
-/** Moves focus to the first field in the form that shows a `critical` status. */
-export function focusFirstError(formId: string) {
-  document.getElementById(formId)?.querySelector<HTMLElement>('[status="critical"]')?.focus()
+/**
+ * Moves focus to the first field in the form that shows a `critical` status.
+ * Takes the form or its `id`.
+ */
+export function focusFirstError(form: HTMLFormElement | string) {
+  const root = typeof form === 'string' ? document.getElementById(form) : form
+  const field = root?.querySelector<HTMLElement>('[status="critical"]')
+  const find = (selector: string) => field?.querySelector<HTMLElement>(selector)
+  // A RadioGroup takes focus on a radio: its Tab stop, or the first one.
+  const radio = field?.localName === 'a-radio-group'
+    ? find('a-radio[tabindex="0"]') ?? find('a-radio')
+    : null
+  ;(radio ?? field)?.focus()
 }

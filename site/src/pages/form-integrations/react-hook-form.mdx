@@ -24,7 +24,7 @@ Launch the run with **Config image** empty. React Hook Form's message replaces t
 
 ## Field connection
 
-Wrap each field in `Controller`, and spread `valueProps(field)` or `stateProps(field)` onto it. `Controller`'s `field` already has the `name`, `value`, `onChange`, and `onBlur` the two functions take.
+Wrap each field in `Controller`, and spread `valueProps(field)`, `stateProps(field)`, or `radioProps(field)` onto it. `Controller`'s `field` already has the `name`, `value`, `onChange`, and `onBlur` the three functions take.
 
 ```tsx
 <Controller name="image" control={control} render={({ field }) => (
@@ -55,10 +55,11 @@ useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, i
 - The nine field components show the form's default values, report each edit as it happens, and follow `setValue` and `reset`.
 - The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
 - `useFieldArray` adds and removes rows. The remaining rows keep their text.
-- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on.
+- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on, and it has to look like an address.
+- Text that `InputDate` can't read stops the launch, and a reset clears it.
 - `setError` puts the server's message on a field, and an edit to that field clears it.
 - `formState.isSubmitting` sets `loading` on the submit `Button`.
 
 ## How this was checked
 
-Real keys and clicks ran 24 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from all three browsers on React 19.3.0.
+Real keys and clicks ran 32 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from all three browsers on React 19.3.0.

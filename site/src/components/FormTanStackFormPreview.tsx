@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { useForm, useStore, type AnyFieldApi } from '@tanstack/react-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
-import { focusFirstError, stateProps, valueProps } from './formFieldProps'
+import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -55,8 +55,12 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
 })
 
 const FORM_ID = 'launch-tanstack-form'
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// What TanStack Form holds for one field, in the shape `valueProps` and `stateProps` take.
+// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
+const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
+
+// What TanStack Form holds for one field, in the shape `valueProps`, `stateProps`, and `radioProps` take.
 const held = (field: AnyFieldApi) => ({ name: field.name, value: field.state.value, onChange: field.handleChange, onBlur: field.handleBlur })
 // A critical status shows the field's first message in place of the hint, once the field was visited.
 const feedback = (field: AnyFieldApi, hint?: string) => field.state.meta.isTouched && field.state.meta.errors.length ? { status: 'critical' as const, hint: String(field.state.meta.errors[0]) } : { hint }
@@ -68,16 +72,20 @@ const feedback = (field: AnyFieldApi, hint?: string) => field.state.meta.isTouch
 export default function FormTanStackFormPreview() {
   useElements()
   const [launched, setLaunched] = useState<Run | null>(null)
+  const [resets, setResets] = useState(0)
+  // The run the server checked. A field can change while the server answers.
+  const sent = useRef<Run | null>(null)
   const form = useForm({
     defaultValues: DEFAULTS,
     validators: {
       // The server's answer comes back as an error on the field it refused.
       onSubmitAsync: async ({ value }) => {
+        sent.current = value
         const refused = await launch(value)
         return refused ? { fields: { image: refused } } : null
       },
     },
-    onSubmit: ({ value }) => setLaunched(value),
+    onSubmit: () => setLaunched(sent.current),
   })
   const emailReport = useStore(form.store, state => state.values.emailReport)
   const isSubmitting = useStore(form.store, state => state.isSubmitting)
@@ -92,8 +100,13 @@ export default function FormTanStackFormPreview() {
         id={FORM_ID}
         noValidate
         labelWidth="100%"
-        onSubmit={(event: Event) => { event.preventDefault(); setLaunched(null); form.handleSubmit() }}
-        onReset={(event: Event) => { event.preventDefault(); form.reset(); setLaunched(null) }}
+        onSubmit={(event: Event) => {
+          event.preventDefault()
+          setLaunched(null)
+          if (dateIsUnread()) focusFirstError(FORM_ID)
+          else form.handleSubmit()
+        }}
+        onReset={() => { form.reset(); setLaunched(null); setResets(count => count + 1) }}
       >
         <form.Field name="image" validators={{ onChange: ({ value }) => (value ? undefined : 'Enter a config image') }}>
           {field => <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} {...valueProps(held(field))} {...feedback(field, 'An image with the orchestration and config files for your software.')} />}
@@ -111,10 +124,11 @@ export default function FormTanStackFormPreview() {
           {field => <Slider label="Parallel workers" min={1} max={16} {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="report">
-          {field => <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...stateProps(held(field))} />}
+          {field => <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...radioProps(held(field))} />}
         </form.Field>
         <form.Field name="startDate">
-          {field => <InputDate label="Start date" hint="Leave the date empty to start now." {...valueProps(held(field))} />}
+          {/* A new key remounts InputDate, which drops text it could not read. */}
+          {field => <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...valueProps(held(field))} />}
         </form.Field>
         <form.Field name="startTime">
           {field => <InputTime label="Start time" {...valueProps(held(field))} />}
@@ -161,7 +175,11 @@ export default function FormTanStackFormPreview() {
           name="recipient"
           validators={{
             onChangeListenTo: ['emailReport'],
-            onChange: ({ value, fieldApi }) => (fieldApi.form.getFieldValue('emailReport') && !value ? 'Enter an email address' : undefined),
+            onChange: ({ value, fieldApi }) => {
+              if (!fieldApi.form.getFieldValue('emailReport')) return undefined
+              if (!value) return 'Enter an email address'
+              return EMAIL.test(value) ? undefined : 'Enter a valid email address'
+            },
           }}
         >
           {field => <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...valueProps(held(field))} {...feedback(field, 'The address the report goes to when the run finishes.')} />}

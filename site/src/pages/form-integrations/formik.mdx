@@ -24,7 +24,7 @@ Launch the run with **Config image** empty. Formik's message replaces the hint, 
 
 ## Field connection
 
-Call `useFormik`, and build the `name`, `value`, `onChange`, and `onBlur` that `valueProps` and `stateProps` take from it. `FormikProvider` lets `FieldArray` reach the same form.
+Call `useFormik`, and build the `name`, `value`, `onChange`, and `onBlur` that `valueProps`, `stateProps`, and `radioProps` take from it. `FormikProvider` lets `FieldArray` reach the same form.
 
 ```tsx
 const held = (formik: FormikProps<Run>, name: string) => ({
@@ -56,10 +56,11 @@ useEffect(() => { if (!formik.isSubmitting) focusFirstError(FORM_ID) }, [formik.
 - The nine field components show the form's initial values, report each edit as it happens, and follow `setFieldValue` and `resetForm`.
 - The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
 - `FieldArray` adds and removes rows. The remaining rows keep their text.
-- One `validate` function checks the whole form, so a rule can span two fields.
-- `setFieldError` puts the server's message on a field, and an edit to that field clears it.
+- One `validate` function checks the whole form, so a rule can span two fields. The email is required only while the `Switch` is on, and it has to look like an address.
+- Text that `InputDate` can't read stops the launch, and a reset clears it.
+- `setFieldError` puts the server's message on a field. An edit to that field clears it, and so does moving focus out of the field, because Formik validates again on blur.
 - `formik.isSubmitting` sets `loading` on the submit `Button`.
 
 ## How this was checked
 
-Real keys and clicks ran 24 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `getFieldProps` results come from all three browsers on React 19.3.0.
+Real keys and clicks ran 32 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `getFieldProps` results come from all three browsers on React 19.3.0.
