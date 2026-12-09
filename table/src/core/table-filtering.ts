@@ -41,6 +41,7 @@ export interface FilterRowsOptions<T> {
   textKeys: readonly string[]
   /** Facet keys the built-in filter applies; other facets reach only a custom `filtering`. */
   facetKeys: ReadonlySet<string>
+  /** A custom filter that replaces the built-in text and facet filters. */
   filtering?: TableFilterFn<T>
 }
 

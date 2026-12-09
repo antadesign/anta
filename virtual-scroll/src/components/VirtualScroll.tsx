@@ -40,6 +40,7 @@ export interface VirtualScrollBaseProps extends BaseProps, DOMEventHandlers {
   contentWidth?: number
   /** Height in pixels. Without `height` or `maxHeight` the list is 500px tall, or shorter when its rows fit. */
   height?: number
+  /** Maximum height in pixels; the list is shorter when its rows fit. */
   maxHeight?: number
   /** Start at the end and keep following new rows until the reader scrolls up. */
   follow?: boolean
@@ -47,6 +48,7 @@ export interface VirtualScrollBaseProps extends BaseProps, DOMEventHandlers {
   contentKey?: string
   /** Position to start from, as reported by `onPositionChange`. Read once, on mount. */
   initialPosition?: VirtualScrollRestorePosition
+  /** A row to bring into view. Changing `index` or `key` reveals again. */
   reveal?: VirtualScrollReveal
   /** Row indices to mark on the scrollbar track, such as search matches. */
   marks?: Iterable<number>
@@ -65,8 +67,11 @@ export interface VirtualScrollBaseProps extends BaseProps, DOMEventHandlers {
   header?: React.ReactNode
   /** Shown when there are no rows. */
   empty?: React.ReactNode
+  /** Fires when the mounted range of rows changes, so a range source can fetch them. */
   onRangeChange?: (event: CustomEvent<VirtualScrollRange>, detail: VirtualScrollRange) => void
+  /** Fires once scrolling settles, with a position to restore through `initialPosition`. */
   onPositionChange?: (event: CustomEvent<VirtualScrollPosition>, detail: VirtualScrollPosition) => void
+  /** Fires when the rows' measured height, `null` until every row is measured, or their width changes. */
   onContentSizeChange?: (event: CustomEvent<VirtualScrollContentSize>, detail: VirtualScrollContentSize) => void
 }
 

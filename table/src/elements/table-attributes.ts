@@ -7,9 +7,11 @@ export interface ATableAttributes extends BaseAttributes {
   virtual?: boolean | ''
   /** Change to scroll the descendant matching `reveal-target` into view. Ignored by virtualized tables. */
   'reveal-key'?: string
+  /** Selector for the descendant to reveal, such as the active search match. */
   'reveal-target'?: string
   /** Change to focus the descendant matching `focus-target`. */
   'focus-key'?: string
+  /** Selector for the descendant to focus, such as the search field. */
   'focus-target'?: string
 }
 
@@ -24,6 +26,7 @@ export interface ATableCellAttributes extends BaseAttributes {
   type?: 'number' | 'boolean' | 'string' | 'other'
   /** A search match the table can only mark as a whole cell. */
   search?: 'match' | 'active'
+  /** The active search match, on a cell that is marked as a whole. `reveal-target` finds it. */
   'data-search-active'?: boolean | ''
   'aria-sort'?: 'ascending' | 'descending' | 'none'
 }
@@ -33,6 +36,7 @@ export interface ATableRowAttributes extends BaseAttributes {
   selected?: boolean | ''
   /** The last displayed row, which drops its bottom border. */
   last?: boolean | ''
+  /** The row's position in the table, counting the header as row 1. */
   'aria-rowindex'?: number
 }
 

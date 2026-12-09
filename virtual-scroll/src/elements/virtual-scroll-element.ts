@@ -1447,6 +1447,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 }
 
+/** Defines `<a-virtual-scroll>` unless it is already defined. The `bundle` and `elements` entries call it on import. */
 export function register_a_virtual_scroll() {
   if (typeof customElements === 'undefined') return
   if (!customElements.get('a-virtual-scroll')) customElements.define('a-virtual-scroll', AVirtualScrollElement)

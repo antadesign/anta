@@ -48,6 +48,7 @@ export interface TableColumn<T> {
   width?: number
   /** Minimum width for a column that shares the free width. Defaults to the width inferred from the first rows. */
   minWidth?: number
+  /** Maximum width for a column that shares the free width. */
   maxWidth?: number
   /** Header text, `null` for a blank header, or a title with a tooltip. Defaults to the key. */
   header?: string | null | TableColumnHeader
@@ -64,6 +65,7 @@ export interface TableColumn<T> {
   cellClassName?: string
   /** `false` turns sorting off, a function replaces the comparison. Primitive columns sort by default. */
   sorting?: boolean | TableCompare
+  /** Keeps the column at that edge while the rows scroll sideways. A pinned column keeps its width. */
   pin?: 'left' | 'right'
 }
 
@@ -74,33 +76,51 @@ export interface TableFilterOption {
   /** Facet label. Defaults to the key. */
   label?: string
   icon?: SelectFacetMultiple['icon']
+  /** The values to offer. A row passes when its value in `key` is one of the selected ones. */
   options: SelectFacetMultiple['options']
+  /** Renders an option's row in the menu. Return `null` for the default layout. */
   renderOption?: SelectFacetMultiple['renderOption']
 }
 
 /** A horizontal span to bring into view, in content pixels, clear of pinned columns on either side. */
 export interface TableRevealX {
+  /** Start of the span, from the left edge of the content. */
   left: number
   width: number
+  /** Width the left-pinned columns cover. */
   insetStart?: number
+  /** Width the right-pinned columns cover. */
   insetEnd?: number
 }
 
 /** Props a virtualizer receives. `VirtualScroll` from `@antadesign/virtual-scroll` accepts them. */
 export interface TableVirtualizerProps<R> extends BaseProps {
+  /** The displayed rows, filtered and in sort order. */
   items: TableRangeSource<R>
+  /** Renders one mounted row, by its display index. */
   renderItem: (item: R, index: number) => React.ReactNode
+  /** The header row: pinned above the rows, and scrolled sideways with them. */
   header?: React.ReactNode
   empty?: React.ReactNode
+  /** Height in pixels, header included. */
   height?: number
+  /** Minimum row height, border included; rows not measured yet are assumed to be this tall. */
   itemMinHeight?: number
+  /** Every row is exactly `itemMinHeight` tall, so rows are not measured. */
   itemHeightFixed?: boolean
+  /** Width every row shares: the columns' total. Wider than the list, the rows scroll sideways. */
   contentWidth?: number
+  /** Changes when measured row heights no longer apply: after a filter, sort, or column layout change. */
   contentKey?: string
+  /** Start at the last row and keep it in view as rows are appended. */
   follow?: boolean
+  /** Display indices to mark on the scrollbar track: the rows with search matches. */
   marks?: Iterable<number>
+  /** The active search match to bring into view: its row, its cell, and the cell's horizontal span. A new `key` reveals again. */
   reveal?: { index: number, key?: string, target?: string, x?: TableRevealX }
+  /** Key combinations whose browser default is prevented, such as `Mod+f` while search is on. */
   interceptKeys?: string
+  /** Reports the rows' measured height, `null` until every row is measured, and their width. */
   onContentSizeChange?: (event: CustomEvent<{ height: number | null, width: number }>, detail: { height: number | null, width: number }) => void
 }
 
@@ -121,6 +141,7 @@ export interface TableProps<T> extends BaseProps {
    * mounted in a native scroll container.
    */
   virtualizer?: TableVirtualizer
+  /** More props for the virtualizer, such as `wheelActivation` for `VirtualScroll`. */
   virtualizerProps?: TableVirtualizerOptions
 
   /**
@@ -128,7 +149,9 @@ export interface TableProps<T> extends BaseProps {
    * row count are outside it. Fewer rows than fill `height` shrink the frame to them, so it never leaves a gap.
    */
   height?: number | 'auto'
+  /** Minimum frame height in pixels, even when the container is shorter. */
   minHeight?: number
+  /** Maximum frame height in pixels, also while expanded. */
   maxHeight?: number
   /** Rows the frame fits before its container asks for more.
    * @defaultValue 10 */
@@ -136,7 +159,8 @@ export interface TableProps<T> extends BaseProps {
   /** Frame width in pixels. Defaults to the width of the container. */
   width?: number
   maxWidth?: number
-  /** @defaultValue 34 */
+  /** Header height in pixels; values below the default are ignored.
+   * @defaultValue 34 */
   headerHeight?: number
   hideHeader?: boolean
   /** Hides the row count below the frame. `false` shows it.
@@ -149,11 +173,13 @@ export interface TableProps<T> extends BaseProps {
   rowMaxHeight?: number
   /** Every row is `rowMinHeight` tall; cell text does not wrap. */
   rowHeightFixed?: boolean
+  /** Class for a row, from the row and its index in `data`. */
   rowClassName?: (row: T, index: number) => string | undefined
   /** Row and column borders.
    * @defaultValue { row: true, column: true } */
   borders?: { row?: boolean, column?: boolean }
 
+  /** Fires on every row click, with the row and its index in `data`, with or without selection. */
   onRowClick?: (event: MouseEvent, row: T, index: number) => void
   /** Selected rows, by index in `data`. Pair with `onSelectChange`. */
   selected?: readonly number[]
@@ -213,7 +239,6 @@ export interface TableProps<T> extends BaseProps {
   follow?: boolean
   /** Fires with the size of the space the table occupies when it is measured or resized. */
   onContainerResize?: (size: { width: number, height: number }) => void
-  /** Shown when there are no rows. */
   empty?: React.ReactNode
 }
 
