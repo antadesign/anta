@@ -49,3 +49,6 @@ Changes that ship in `@antadesign/table`.
   rows change, as when placeholder rows are replaced by data. The table reads
   the report's `count`, which Virtual Scroll sends from the release after
   0.1.1; a virtualizer that sends none is assumed to describe the current rows.
+- A table without a set height gives its virtualizer the height its frame
+  stretches to, rather than the height the table asked for, so the rows fill
+  the frame and the vertical scrollbar no longer shows for rows that fit.

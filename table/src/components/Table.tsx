@@ -598,7 +598,12 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
           : [...readTableRange(data, start, end)],
       }),
     }
-    const virtualHeight = (sizes.frame ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER
+    // Without a set height the frame stretches into its room, up to the rows' height, so the virtualizer gets the
+    // frame's height from the measured room rather than the room the table asked for.
+    const stretched = sizes.frame === undefined && spaceHeight > 0
+      ? Math.max(sizes.min, Math.min(spaceHeight, sizes.max ?? spaceHeight))
+      : undefined
+    const virtualHeight = (sizes.frame ?? stretched ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER
     body = (
       <Virtualizer
         items={items}
@@ -609,10 +614,9 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
         itemMinHeight={itemMinHeight}
         itemHeightFixed={props.rowHeightFixed}
         // Virtualize anything past two and a half frames of rows, rather than the virtualizer's fixed default, so a
-        // few hundred rows with rich cells are not all mounted. The virtualizer ignores a threshold within the
-        // two-frame window it keeps mounted, and sizes that window from the frame's rendered height, which can
-        // exceed `virtualHeight` when the container stretches the table; the measured space bounds that height.
-        maxNonVirtualItems={Math.ceil(Math.max(virtualHeight, spaceHeight) / itemMinHeight) * 2.5}
+        // few hundred rows with rich cells are not all mounted. It stays above the two-frame window the virtualizer
+        // keeps mounted anyway, which it would otherwise ignore the threshold for.
+        maxNonVirtualItems={Math.ceil(virtualHeight / itemMinHeight) * 2.5}
         contentWidth={layout.contentWidth}
         contentKey={contentKey}
         follow={follow}
