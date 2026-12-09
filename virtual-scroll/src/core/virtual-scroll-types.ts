@@ -25,6 +25,9 @@ export type VirtualScrollRestorePosition = Pick<VirtualScrollPosition, 'anchorIn
 
 /** `contentsizechange` detail. `height` is null until every row has been measured. */
 export interface VirtualScrollContentSize {
+  /** The row count the report describes. A listener that reads it later, after `count` may have changed, can tell
+   *  a report about the previous rows. */
+  count: number
   /** Height of every row, plus the horizontal scrollbar when it shows. */
   height: number | null
   /** The `content-width` the rows share. */
