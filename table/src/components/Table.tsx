@@ -658,7 +658,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
       focus-target={SEARCH_INPUT}
       onKeyDown={onKeyDown}
     >
-      <Panel maximized={maximized} onStateChange={(_event, { next }) => setMaximized(next)}>
+      <Panel maximized={maximized} noBodyScroll onStateChange={(_event, { next }) => setMaximized(next)}>
         <a-table-surface>
           {showToolbar && <TableToolbar {...toolbarProps()} />}
           <a-table-space>

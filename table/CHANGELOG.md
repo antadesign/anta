@@ -31,3 +31,9 @@ Changes that ship in `@antadesign/table`.
 - `@antadesign/table/core` exports the renderer-free helpers;
   `@antadesign/table/bundle` registers the element, loads its stylesheet, and
   exports everything the root entry does.
+
+### Changed
+
+- Expand hides the page's scrollbar while the table fills the viewport. The
+  peer dependency on `@antadesign/anta` is now `^0.3.41`, for Panel's
+  `noBodyScroll`.
