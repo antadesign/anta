@@ -123,7 +123,15 @@ export interface TableVirtualizerProps<R> extends BaseProps {
   /** Key combinations whose browser default is prevented, such as `Mod+f` while search is on. */
   interceptKeys?: string
   /** Reports the rows' measured height, `null` until every row is measured, and their width. */
-  onContentSizeChange?: (event: CustomEvent<{ height: number | null, width: number }>, detail: { height: number | null, width: number }) => void
+  onContentSizeChange?: (event: CustomEvent<TableContentSize>, detail: TableContentSize) => void
+}
+
+/** A virtualizer's content-size report. */
+export interface TableContentSize {
+  /** The row count the report describes; without it, the table assumes its current count. */
+  count?: number
+  height: number | null
+  width: number
 }
 
 /** A component that renders rows on demand, such as `VirtualScroll`. */
@@ -611,8 +619,10 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
         marks={searchResult.rows.map(row => row.index)}
         reveal={active && revealKey ? { index: active.rowIndex, key: revealKey, target: SEARCH_ACTIVE, x: revealX } : undefined}
         interceptKeys={searching ? 'Mod+f' : undefined}
-        onContentSizeChange={(_event, { height }) => {
-          if (height !== null) setVirtualContent(previous => previous?.count === count && previous.height === height ? previous : { count, height })
+        onContentSizeChange={(_event, { height, count: measured = count }) => {
+          // A report can arrive after `count` has changed, so it is kept under the count it measured; a report about
+          // the previous rows then never caps the new ones.
+          if (height !== null) setVirtualContent(previous => previous?.count === measured && previous.height === height ? previous : { count: measured, height })
         }}
         {...virtualizerProps}
       />

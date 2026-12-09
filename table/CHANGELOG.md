@@ -41,3 +41,11 @@ Changes that ship in `@antadesign/table`.
   frames of rows, instead of up to the virtualizer's default of 500. It passes
   the new `maxNonVirtualItems` virtualizer prop, which `virtualizerProps` can
   override.
+
+### Fixed
+
+- A table without a set height no longer stays capped at its previous rows'
+  height when a late content-size report from those rows arrives after the
+  rows change, as when placeholder rows are replaced by data. The table reads
+  the report's `count`, which Virtual Scroll sends from the release after
+  0.1.1; a virtualizer that sends none is assumed to describe the current rows.
