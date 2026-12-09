@@ -38,16 +38,7 @@ Build Anta and the virtual scroll before this package. Run `build`,
 `pnpm --filter @antadesign/table run demo` serves the browser-test fixture
 (`?mode=plain`, `?count=`) for manual checks. The docs page is
 `site/src/content/packages/table/`; keep it for package users, with no notebook
-history or divergences.
-
-## Divergences from the notebook original
-
-`DIVERGENCES.md` lists every intentional difference from the notebook's
-`ui/widgets/table/`, and the prop mapping the notebook adapter needs. When a
-change makes the port behave differently from the notebook version, add an
-entry in the same change, with the reason. When the notebook version changes,
-compare and either port the change or record why not. Wrap `DIVERGENCES.md` at
-120 characters per line.
+history.
 
 Read ../RELEASING.md before publishing; use pnpm so workspace dependencies are
 rewritten. Keep release notes in this package's CHANGELOG.md, not the root one.

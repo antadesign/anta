@@ -20,8 +20,8 @@ Read the closest guidance before changing a scoped area:
 - `site/AGENTS.md` — Astro site, interactive playground, client-router, and documentation-page conventions.
 - `stickers/AGENTS.md` — sticker package layout, generation, and publishing details. Read `src/AGENTS.md` as well before changing its elements or wrappers.
 - `plot/AGENTS.md` — plot entry points, build, and package verification.
-- `virtual-scroll/AGENTS.md` — virtual scroll entry points, build, tests, and the record of intentional divergences from the notebook original.
-- `table/AGENTS.md` — table entry points, build, tests, and the record of intentional divergences from the notebook original.
+- `virtual-scroll/AGENTS.md` — virtual scroll entry points, build, tests, and manual checks.
+- `table/AGENTS.md` — table entry points, build, and tests.
 - `typedoc-theme/README.md` — TypeDoc theme setup and package behavior.
 - `RELEASING.md` — mandatory publish order and package-manager commands.
 - `FIGMA.md`, `WRITING.md`, and `DESIGN.md` — Figma extraction, prose, and design guidance respectively.
