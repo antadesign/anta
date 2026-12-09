@@ -54,7 +54,8 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
   setTimeout(() => resolve(run.image.includes('missing') ? 'No image with that name was found' : null), 600)
 })
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// The browser's own rule for an email address, the one `type="email"` applies.
+const isEmail = (text: string) => Object.assign(document.createElement('input'), { type: 'email', value: text }).checkValidity()
 
 /** One function checks the whole run. Formik calls it on every change, blur, and submit. */
 function validate(run: Run) {
@@ -62,7 +63,7 @@ function validate(run: Run) {
   if (!run.image) errors.image = 'Enter a config image'
   if (!(Number(run.duration) >= 1)) errors.duration = 'Enter at least 1 minute'
   if (run.emailReport && !run.recipient) errors.recipient = 'Enter an email address'
-  else if (run.emailReport && !EMAIL.test(run.recipient)) errors.recipient = 'Enter a valid email address'
+  else if (run.emailReport && !isEmail(run.recipient)) errors.recipient = 'Enter a valid email address'
   const rows = run.attributes.map(row => (row.key && !row.value ? { value: 'Value is required' } : undefined))
   if (rows.some(Boolean)) errors.attributes = rows as FormikErrors<Run>['attributes']
   return errors

@@ -12,12 +12,13 @@ export interface HeldField<T> {
 /**
  * Props for `Input`, `InputTime`, `Slider`, `Select`, `InputDate`, and
  * `InputAutocomplete` when a form library holds the value. A cleared single
- * `Select` reports `null`. Pass `empty` to store another value in its place.
+ * `Select` reports `null` and shows nothing selected for `null`. Pass `empty`
+ * to store another value in its place.
  */
 export function valueProps<T>({ name, value, onChange, onBlur }: HeldField<T>, empty?: T) {
   return {
     name,
-    value,
+    value: (empty !== undefined && value === empty ? null : value) as T,
     // Input, InputTime, and Slider pass (event, { value }). Select, InputDate,
     // and InputAutocomplete pass the value first.
     onValueChange: (first: any, attrs?: any) => {

@@ -53,7 +53,7 @@ useEffect(() => { if (!formik.isSubmitting) focusFirstError(FORM_ID) }, [formik.
 
 ## What works
 
-- The nine field components show the form's initial values, report each edit as it happens, and follow `setFieldValue` and `resetForm`.
+- The nine field components show the form's initial values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setFieldValue` and `resetForm`.
 - The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
 - `FieldArray` adds and removes rows. The remaining rows keep their text.
 - One `validate` function checks the whole form, so a rule can span two fields. The email is required only while the `Switch` is on, and it has to look like an address.

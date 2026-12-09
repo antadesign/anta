@@ -55,7 +55,8 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
 })
 
 const FORM_ID = 'launch-react-hook-form'
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// The browser's own rule for an email address, the one `type="email"` applies.
+const isEmail = (text: string) => Object.assign(document.createElement('input'), { type: 'email', value: text }).checkValidity()
 
 // InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
 const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
@@ -148,7 +149,7 @@ export default function FormReactHookFormPreview() {
         <Controller name="emailReport" control={control} rules={{ deps: ['recipient'] }} render={({ field }) => (
           <Switch label="Email the report" {...stateProps(field)} />
         )} />
-        <Controller name="recipient" control={control} rules={{ validate: (value, run) => !run.emailReport || (value ? EMAIL.test(value) || 'Enter a valid email address' : 'Enter an email address') }} render={({ field, fieldState }) => (
+        <Controller name="recipient" control={control} rules={{ validate: (value, run) => !run.emailReport || (value ? isEmail(value) || 'Enter a valid email address' : 'Enter an email address') }} render={({ field, fieldState }) => (
           <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...valueProps(field)} {...feedback(fieldState, 'The address the report goes to when the run finishes.')} />
         )} />
 

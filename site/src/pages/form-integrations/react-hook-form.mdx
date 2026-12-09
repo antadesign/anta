@@ -52,7 +52,7 @@ useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, i
 
 ## What works
 
-- The nine field components show the form's default values, report each edit as it happens, and follow `setValue` and `reset`.
+- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setValue` and `reset`.
 - The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
 - `useFieldArray` adds and removes rows. The remaining rows keep their text.
 - A rule can span two fields. With `deps`, the email is required only while the `Switch` is on, and it has to look like an address.

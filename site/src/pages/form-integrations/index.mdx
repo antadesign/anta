@@ -32,7 +32,7 @@ Pass each field its value and a change handler from the library. Three functions
 
 Each takes the field's `name`, its `value`, an `onChange` that stores the next value, and an optional `onBlur`. Each library page shows where those come from.
 
-A single `Select` reports `null` when it is cleared. To store another value, pass it as the second argument: `valueProps(field, '')`.
+A single `Select` reports `null` when it is cleared. To store another value, pass it as the second argument: `valueProps(field, '')`. The `Select` still receives `null`, so it shows nothing selected.
 
 Don't spread React Hook Form's `register` or Formik's `getFieldProps` onto an Anta field. Both return props for a native input, and most of Anta's fields did not update with them. The library pages list what each one missed.
 
@@ -40,7 +40,7 @@ Don't spread React Hook Form's `register` or Formik's `getFieldProps` onto an An
 
 To show the library's message, set `status="critical"` and pass the message as the `hint`.
 
-Set `noValidate` on the `Form`. A `critical` status also marks the field invalid for the browser. With browser validation on, the submit stops before the form's `submit` event, and the library never hears it. A field that shows a server's message then can't be submitted again until it is edited.
+Set `noValidate` on the `Form`. On `Input`, `InputDate`, `InputTime`, and `InputAutocomplete`, a `critical` status also marks the field invalid for the browser. With browser validation on, the submit stops before the form's `submit` event, and the library never hears it. A field that shows a server's message then can't be submitted again until it is edited.
 
 With `noValidate`, React Hook Form keeps a server's message until that field is edited. In these examples Formik and TanStack Form drop it when focus leaves the field, with the value unchanged.
 
@@ -50,7 +50,7 @@ With `noValidate`, React Hook Form keeps a server's message until that field is 
 
 ## Reset
 
-Call the library's reset from the form's `onReset`. A reset `Button` resets the native form, and the library still holds its own values. Plain HTML inputs with a plain reset button need the same call: in each library they kept the edited values and submitted them.
+Call the library's reset from the form's `onReset`. A reset `Button` resets the native form, and the library still holds its own values. Each example's handler also clears its output and changes the `InputDate`'s `key`. Plain HTML inputs with a plain reset button need the same call: in each library they kept the edited values and submitted them.
 
 | Library | Reset handler |
 | --- | --- |
@@ -68,7 +68,7 @@ To disable the submit `Button` while the form is invalid, pass the library's val
 | Formik | `disabled={!formik.isValid}`, with `validateOnMount: true` in `useFormik` |
 | TanStack Form | `disabled={!canSubmit}`, from `useStore(form.store, state => state.canSubmit)`, with an `onMount` validator on each required field |
 
-On a form that starts empty, Formik and TanStack Form leave the `Button` enabled until the first edit unless they validate on mount. After a server's error, all three keep the `Button` disabled until the field is edited.
+On a form that starts empty, Formik and TanStack Form leave the `Button` enabled until the first edit unless they validate on mount. After a server's error, all three disable the `Button`. React Hook Form keeps it disabled until the field is edited. Formik and TanStack Form enable it again when focus leaves the field.
 
 The examples leave the `Button` enabled. A disabled `Button` can't be pressed to find out which field is wrong, and an enabled one shows each message and moves focus to the first.
 
@@ -80,7 +80,7 @@ A native reset button needs the library's reset on the form's `onReset`, as any 
 
 ```tsx
 <Form onReset={() => reset()}>
-  ...
+  {/* The fields. */}
   <Button native type="reset">Reset</Button>
 </Form>
 ```

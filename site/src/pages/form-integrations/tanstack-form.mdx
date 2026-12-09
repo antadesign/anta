@@ -55,12 +55,12 @@ useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [attempts, isSu
 
 ## What works
 
-- The nine field components show the form's default values, report each edit as it happens, and follow `setFieldValue` and `reset`.
-- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setFieldValue` and `reset`.
+- `onSubmitAsync` receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
 - A field with `mode="array"` adds and removes rows with `pushValue` and `removeValue`. The remaining rows keep their text.
 - A rule can span two fields. With `onChangeListenTo`, the email is required only while the `Switch` is on, and it has to look like an address.
 - Text that `InputDate` can't read stops the launch, and a reset clears it.
-- The output shows the run the server checked, even when a field changes while the server answers.
+- The output shows the run the server accepted, even when a field changes while the server answers. The example sets it in `onSubmitAsync`: TanStack Form calls `onSubmit` only if every field is still valid afterward.
 - `onSubmitAsync` returns the server's message for a field. An edit to that field clears it, and so does moving focus out of the field.
 - `isSubmitting` from the form's store sets `loading` on the submit `Button`.
 

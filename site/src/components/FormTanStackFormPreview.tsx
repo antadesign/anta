@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import { useForm, useStore, type AnyFieldApi } from '@tanstack/react-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
 import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
@@ -55,7 +55,8 @@ const launch = (run: Run) => new Promise<string | null>(resolve => {
 })
 
 const FORM_ID = 'launch-tanstack-form'
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// The browser's own rule for an email address, the one `type="email"` applies.
+const isEmail = (text: string) => Object.assign(document.createElement('input'), { type: 'email', value: text }).checkValidity()
 
 // InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
 const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
@@ -73,19 +74,20 @@ export default function FormTanStackFormPreview() {
   useElements()
   const [launched, setLaunched] = useState<Run | null>(null)
   const [resets, setResets] = useState(0)
-  // The run the server checked. A field can change while the server answers.
-  const sent = useRef<Run | null>(null)
   const form = useForm({
     defaultValues: DEFAULTS,
     validators: {
-      // The server's answer comes back as an error on the field it refused.
+      // The launch runs here, because the server's answer comes back as an error on the field it refused.
+      // The output is set here too, from the values this call was given. TanStack Form calls `onSubmit`
+      // only if every field is still valid afterward, and a field can change while the server answers.
       onSubmitAsync: async ({ value }) => {
-        sent.current = value
+        if (dateIsUnread()) return 'Start date is not a date'
         const refused = await launch(value)
-        return refused ? { fields: { image: refused } } : null
+        if (refused) return { fields: { image: refused } }
+        setLaunched(value)
+        return null
       },
     },
-    onSubmit: () => setLaunched(sent.current),
   })
   const emailReport = useStore(form.store, state => state.values.emailReport)
   const isSubmitting = useStore(form.store, state => state.isSubmitting)
@@ -103,8 +105,7 @@ export default function FormTanStackFormPreview() {
         onSubmit={(event: Event) => {
           event.preventDefault()
           setLaunched(null)
-          if (dateIsUnread()) focusFirstError(FORM_ID)
-          else form.handleSubmit()
+          form.handleSubmit()
         }}
         onReset={() => { form.reset(); setLaunched(null); setResets(count => count + 1) }}
       >
@@ -178,7 +179,7 @@ export default function FormTanStackFormPreview() {
             onChange: ({ value, fieldApi }) => {
               if (!fieldApi.form.getFieldValue('emailReport')) return undefined
               if (!value) return 'Enter an email address'
-              return EMAIL.test(value) ? undefined : 'Enter a valid email address'
+              return isEmail(value) ? undefined : 'Enter a valid email address'
             },
           }}
         >
@@ -192,7 +193,7 @@ export default function FormTanStackFormPreview() {
       </Form>
       {launched && (
         <Box display="grid" gap={8}>
-          <Text>TanStack Form passed these values to the submit handler.</Text>
+          <Text>TanStack Form passed these values to the submit validator.</Text>
           <pre style={OUTPUT}>{JSON.stringify(launched, null, 2)}</pre>
         </Box>
       )}
