@@ -2,6 +2,8 @@
 
 `Title` renders page and section headings with no margins by default.
 
+Reviewed by Vlad Korobov.
+
 ## Levels
 
 `level` sets the heading’s rank and font size. It defaults to `2`.
