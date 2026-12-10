@@ -25,6 +25,7 @@ function primitiveKind(value: unknown): 'string' | 'number' | 'boolean' | undefi
 
 /** What the first rows say about one column. */
 export interface InferredColumn {
+  /** The type every inferred value shares, or `other`. */
   dataType: TableDataType
   /** Width that fits the widest inferred value and the header title. */
   width: number
@@ -87,7 +88,9 @@ export function inferColumns(
 /** The width settings of one column, as passed in `columns`. */
 export interface ColumnWidthSpec {
   width?: number
+  /** Starting width for a column that shares the free width. */
   minWidth?: number
+  /** Width a sharing column stops growing at, until every bounded column reaches its own. */
   maxWidth?: number
   pin?: 'left' | 'right'
 }
@@ -96,6 +99,7 @@ export interface ColumnLayoutOptions {
   /** Visible column keys in their declared order. */
   keys: readonly string[]
   specs: Record<string, ColumnWidthSpec | undefined>
+  /** Inferred columns by key, from `inferColumns`; a column without `width` or `minWidth` starts at its inferred width. */
   inferred: Record<string, InferredColumn | undefined>
 }
 

@@ -1001,10 +1001,11 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const measured = knownContentHeight(config, this.#rowHeights(config))
     const hbar = showHorizontalScrollbar(config) ? config.scrollbarWidth : 0
     const detail: VirtualScrollContentSize = {
+      count: config.count,
       height: measured.complete ? measured.height + hbar : null,
       width: config.contentWidth,
     }
-    const key = `${detail.height}|${detail.width}`
+    const key = `${detail.count}|${detail.height}|${detail.width}`
     if (key === this.#lastContentSize) return
     this.#lastContentSize = key
     this.dispatchEvent(new this.view.CustomEvent<VirtualScrollContentSize>('contentsizechange', { detail }))
@@ -1447,6 +1448,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 }
 
+/** Defines `<a-virtual-scroll>` unless it is already defined. The `bundle` and `elements` entries call it on import. */
 export function register_a_virtual_scroll() {
   if (typeof customElements === 'undefined') return
   if (!customElements.get('a-virtual-scroll')) customElements.define('a-virtual-scroll', AVirtualScrollElement)

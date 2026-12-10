@@ -1,11 +1,13 @@
 import { cellText, isTableRecord } from './table-source'
 import type { TableDownload } from './table-types'
 
+/** Base name of the built-in downloads when `fileName` is not set. */
 export const TABLE_DEFAULT_FILE_NAME = 'table-rows'
 
 /** One displayed row, with its index in the source. */
 export interface TableDownloadRow<T> {
   row: T
+  /** Its index in `data`. */
   index: number
 }
 
@@ -52,6 +54,10 @@ function recordHeaders(records: readonly unknown[]): string[] {
 
 const fieldText = (record: unknown, header: string) => cellText(isTableRecord(record) ? record[header] : undefined)
 
+/**
+ * Tab-separated text: a header line of every key the records have, in first-seen order, then one line per record.
+ * Tabs and line breaks inside values become spaces.
+ */
 export function serializeTxt(records: readonly unknown[]): string {
   const headers = recordHeaders(records)
   if (headers.length === 0) return records.map(record => flattenWhitespace(cellText(record))).join('\n')
@@ -64,6 +70,7 @@ function csvField(value: string): string {
   return /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value
 }
 
+/** CSV: a header line of every key the records have, in first-seen order, then one line per record. */
 export function serializeCsv(records: readonly unknown[]): string {
   const headers = recordHeaders(records)
   const lines = headers.length === 0

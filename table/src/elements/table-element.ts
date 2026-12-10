@@ -35,6 +35,12 @@ const PIN_SHADOW_WIDTH = 30
  * without one. Without a virtualizer, it also sets `--table-shadow-ramp` on the
  * native scroller: the scroll distance that moves its thumb as far as the
  * pinned-edge shadows are wide, over which they grow.
+ *
+ * Styling: rows and cells are light DOM, so plain CSS reaches them. Rows take
+ * `selected` and `last`; cells take `column`, `type`, `pin`, `pin-edge`, and
+ * `search`. Search marks are `<mark data-table-match>`, and the active one also
+ * has `data-active`. `--table-pinned-shadow` sets the color of the pinned-edge
+ * shadows.
  */
 export class ATableElement extends HTMLElementBase {
   static observedAttributes = ['reveal-key', 'focus-key']
@@ -145,6 +151,7 @@ export class ATableElement extends HTMLElementBase {
   }
 }
 
+/** Defines `<a-table>` unless it is already defined. The `bundle` and `elements` entries call it on import. */
 export function register_a_table() {
   if (typeof customElements === 'undefined') return
   if (!customElements.get('a-table')) customElements.define('a-table', ATableElement)

@@ -31,3 +31,24 @@ Changes that ship in `@antadesign/table`.
 - `@antadesign/table/core` exports the renderer-free helpers;
   `@antadesign/table/bundle` registers the element, loads its stylesheet, and
   exports everything the root entry does.
+
+### Changed
+
+- Expand hides the page's scrollbar while the table fills the viewport. The
+  peer dependency on `@antadesign/anta` is now `^0.3.41`, for Panel's
+  `noBodyScroll`.
+- With a virtualizer, the table mounts every row only up to two and a half
+  frames of rows, instead of up to the virtualizer's default of 500. It passes
+  the new `maxNonVirtualItems` virtualizer prop, which `virtualizerProps` can
+  override.
+
+### Fixed
+
+- A table without a set height no longer stays capped at its previous rows'
+  height when a late content-size report from those rows arrives after the
+  rows change, as when placeholder rows are replaced by data. The table reads
+  the report's `count`, which Virtual Scroll sends from the release after
+  0.1.1; a virtualizer that sends none is assumed to describe the current rows.
+- A table without a set height gives its virtualizer the height its frame
+  stretches to, rather than the height the table asked for, so the rows fill
+  the frame and the vertical scrollbar no longer shows for rows that fit.

@@ -1,6 +1,7 @@
 /** `rangechange` detail: the rows to mount, from `start` up to but not including `end`. */
 export interface VirtualScrollRange {
   start: number
+  /** Index after the last row to mount. */
   end: number
 }
 
@@ -13,6 +14,7 @@ export interface VirtualScrollPosition {
   scrollX: number
   maxScrollX: number
   stickToBottom: boolean
+  /** The end of the last row is in view. */
   atEnd: boolean
   /** Fractional index of the row at the top edge. */
   firstVisibleIndex: number
@@ -23,18 +25,30 @@ export type VirtualScrollRestorePosition = Pick<VirtualScrollPosition, 'anchorIn
 
 /** `contentsizechange` detail. `height` is null until every row has been measured. */
 export interface VirtualScrollContentSize {
+  /** The row count the report describes. A listener that reads it later, after `count` may have changed, can tell
+   *  a report about the previous rows. */
+  count: number
+  /** Height of every row, plus the horizontal scrollbar when it shows. */
   height: number | null
+  /** The `content-width` the rows share. */
   width: number
 }
 
 /** A horizontal span to bring into view, in content pixels, clear of insets such as pinned columns. */
 export interface VirtualScrollRevealX {
+  /** Start of the span, from the left edge of the content. */
   left: number
   width: number
+  /** Width covered at the start, such as by left-pinned columns. */
   insetStart?: number
+  /** Width covered at the end, such as by right-pinned columns. */
   insetEnd?: number
 }
 
+/**
+ * When an unmodified wheel starts scrolling the list instead of the page: `hover` at once, `settled` after the
+ * pointer rests 150ms, `focus` once the list has focus, or `settled-or-focus` on either.
+ */
 export type VirtualScrollWheelActivation = 'hover' | 'settled' | 'focus' | 'settled-or-focus'
 
 /**

@@ -2,6 +2,7 @@
 export const TABLE_MIN_ROWS = 10
 /** Smallest row height, also the estimate for rows not measured yet: 22px of text and 2px padding above and below. */
 export const TABLE_ROW_MIN_HEIGHT = 26
+/** Default and smallest header height. */
 export const TABLE_HEADER_HEIGHT = 34
 /** The frame's top and bottom border. */
 export const TABLE_FRAME_BORDER = 2
@@ -20,6 +21,7 @@ export interface TableHeightOptions {
   height?: number | 'auto'
   minHeight?: number
   maxHeight?: number
+  /** The `minRowsToDisplay` prop. */
   minRows?: number
 }
 
