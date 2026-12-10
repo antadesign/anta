@@ -5,6 +5,8 @@ nav:
   group: content
   order: 21
 ---
+import Col from '../../../components/Col.astro'
+import Columns from '../../../components/Columns.astro'
 import Disclosure from '../../../components/Disclosure.astro'
 import Playground from '../../../components/PlaygroundEmbed.astro'
 import Preview from '../../../components/Preview.astro'
@@ -18,6 +20,15 @@ Use Tree to show nested items in branches you can open and close, such as
 grouped checks or workflow steps. For JavaScript objects and parsed JSON, use
 [Inspector](/inspector/).
 
+{/* Separates back-to-back example groups when they sit side by side. */}
+<style is:inline>{`
+  @container (min-width: 900px) {
+    .content > .columns + .columns {
+      margin-block-start: 40px;
+    }
+  }
+`}</style>
+
 <Disclosure title="Playground" anchor={false} brand>
 
 <Playground component="Tree" layout="side" initialCode={treeDemo} />
@@ -26,8 +37,14 @@ grouped checks or workflow steps. For JavaScript objects and parsed JSON, use
 
 ## Show nested items
 
+<Columns reverse>
+<Col width={3}>
+
 Give each item a `label` and pass the top-level items to `items`. To make a
 branch, list its nested items in `children`. Leave out `children` for a leaf.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <NestedItemsDemo client:load />
@@ -52,12 +69,21 @@ export function BuildChecks() {
 }
 ```
 
+</Col>
+</Columns>
+
 <span id="render-labels-from-your-data"></span>
 
 ### Render labels
 
+<Columns reverse>
+<Col width={3}>
+
 If your data already has `children` arrays, pass it directly to `items`. Use
 `renderLabel` to display a field such as `name` or to build a custom label.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <RenderLabelDemo client:load />
@@ -78,12 +104,21 @@ export function ReleaseSteps() {
 }
 ```
 
+</Col>
+</Columns>
+
 ## Item indicators
+
+<Columns reverse>
+<Col width={3}>
 
 Use `indicator` to show whether a branch is open. Pass `{ closed, open }` to
 use a different icon for each state. Set `indicator` on an item to give that
 row its own icon. Load a custom icon stylesheet for the shapes in this
 example. [Add custom icons](/icon/#adding-and-replacing-icons)
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <FolderDemo client:load />
@@ -108,9 +143,18 @@ export function ProjectFiles() {
 }
 ```
 
+</Col>
+</Columns>
+
+<Columns reverse>
+<Col width={3}>
+
 Tree uses a chevron by default. Try `triangle` or `plus`, or set
 `indicatorPlacement="end"` to put the indicator after the label. Leaves
 reserve the same space so labels line up at each level.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <IndicatorDemo client:load />
@@ -130,9 +174,15 @@ reserve the same space so labels line up at each level.
 </>
 ```
 
+</Col>
+</Columns>
+
 Use `renderIndicator` to choose an indicator based on the item or its open state.
 
 ## Set row size and shape
+
+<Columns reverse>
+<Col width={3}>
 
 Set `size` to `small`, `medium`, or `large` to use Anta's text size and line
 height for every row. Leave out `size` to inherit the surrounding typography.
@@ -141,6 +191,9 @@ Antithesis uses pill-shaped rows by default. Antune and the base styles use
 the same 4 px radius as Button. Use `round` for pill-shaped rows in any theme.
 Pass a number in pixels or a CSS length for a custom radius, or `0` for
 square corners.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <RowAppearanceDemo client:load />
@@ -154,9 +207,15 @@ square corners.
 </>
 ```
 
+</Col>
+</Columns>
+
 <span id="add-actions-and-a-context-menu"></span>
 
 ## Actions and a menu
+
+<Columns reverse>
+<Col width={3}>
 
 Add `actions` for commands a reader can use on a row. Give each button an
 `icon` and a `label` for screen readers. Add a `tooltip` for text on hover and
@@ -169,6 +228,9 @@ To share a context menu across rows, place `<Menu context>` immediately after
 `<Tree>`. Open it with a right-click, Shift+F10, the Menu key, or an action
 with `opensMenu`. Use the ID from `onItemMenu` to build the menu or run a
 command for that row.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <ActionsDemo client:load />
@@ -226,6 +288,9 @@ a-tree.tree-actions-near a-tree-actions {
 }
 ```
 
+</Col>
+</Columns>
+
 ### Defer opening the menu
 
 When menu commands depend on the row, set `deferItemMenu` to wait for them.
@@ -261,10 +326,16 @@ export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id
 
 ### Align row actions
 
+<Columns reverse>
+<Col width={3}>
+
 Actions sit after the label by default. Set `actionsPlacement="end"` to put
 them at the end of the row. The square buttons match the row's line height
 and are at least 24 px on touch screens. Select the space next to them to
 open or close a branch.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <ActionsAlignDemo client:load />
@@ -288,6 +359,9 @@ export function ServiceActions() {
   )
 }
 ```
+
+</Col>
+</Columns>
 
 ## Control the open items
 
@@ -313,9 +387,15 @@ Tree reports this as a `subtree` request in `detail.scope`. When you control
 
 ### Load children on demand
 
+<Columns reverse>
+<Col width={3}>
+
 Give a branch `children: []` while it waits for data. Load its children when
 it opens. Track each request by ID so reopening the branch reuses a pending
 or completed load. If a load fails, clear its ID so the next open can retry.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <ControlledDemo client:load />
@@ -360,6 +440,9 @@ export function TestRuns({ roots, load }: TestRunsProps) {
 }
 ```
 
+</Col>
+</Columns>
+
 ## Mark the current item
 
 Pass an item's ID to `current` to highlight it. Open its ancestors to make it
@@ -371,6 +454,9 @@ To move focus to a visible item, pass `{ id, n }` to `focusRequest`. Change
 after the first render.
 
 ## Search
+
+<Columns reverse>
+<Col width={3}>
 
 To add search, put `TreeSearchBar` before Tree. Use a `Box` to space them.
 `treeSearch` finds matches in tree order, including inside collapsed branches.
@@ -385,6 +471,9 @@ String queries look for literal text and ignore case. Pass a `RegExp` or a
 function for custom matching. Use `null` to skip the search. By default,
 `treeSearch` reads string labels. Pass `getText` to search another field or
 provide the text of a JSX label.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <FileSearchDemo client:load />
@@ -438,8 +527,17 @@ function FileSearch({ files }: { files: FileEntry[] }) {
 }
 ```
 
+</Col>
+</Columns>
+
+<Columns reverse>
+<Col width={3}>
+
 Use a matcher function when you want to decide what counts as a match. Try
 entering `ts` or `md` to search by file extension.
+
+</Col>
+<Col width={2}>
 
 <Preview direction="column" align="stretch">
   <FileSearchDemo byExtension client:load />
@@ -451,6 +549,9 @@ const matcher = extension ? (name: string) => name.endsWith(`.${extension}`) : n
 const matches = treeSearch(items, matcher)
 // Use treeHighlight(name, matcher) to mark the matching labels.
 ```
+
+</Col>
+</Columns>
 
 Search covers the data you pass to `items`. To find a match in data that
 loads on demand, search on the server and load the branches leading to the
@@ -605,8 +706,14 @@ Target `[data-current] > a-tree-row` to style the current row. Use
 style branches and the active item. Unlayered CSS takes precedence over
 Anta's default styles.
 
+<Columns reverse>
+<Col width={3}>
+
 This example uses `className="tree-compact"` to add leading space, tighten
 the vertical spacing, and color enabled labels.
+
+</Col>
+<Col width={2}>
 
 <Preview>
   <StylingDemo className="tree-compact" client:load />
@@ -648,5 +755,8 @@ a-tree.tree-compact a-tree-item:not([disabled]) > a-tree-row > a-tree-value {
   color: light-dark(#24528a, #9ec5ff);
 }
 ```
+
+</Col>
+</Columns>
 
 </Disclosure>
