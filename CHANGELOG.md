@@ -5,10 +5,18 @@ changes are not listed.
 
 ## Unreleased
 
+### Added
+
+- [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
+
 ### Changed
 
 - [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
 - The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
+
+### Fixed
+
+- Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
 
 ## 0.3.41 — December 6, 2026
 

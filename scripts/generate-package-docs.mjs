@@ -36,8 +36,7 @@ function rewriteSiteLinks(content, currentPath) {
   return content.replace(/\]\((\/[^)\s]*)(\))/g, (match, href, closing) => {
     const [path, hash = ''] = href.split(/(?=#)/)
     const targetPath = localPaths.get(normalizeRoute(path))
-    if (!targetPath) return match
-    if (unpackagedDocs.has(targetPath)) return `](https://anta.design${href}${closing})`
+    if (!targetPath || unpackagedDocs.has(targetPath)) return `](https://anta.design${href}${closing}`
 
     const target = relative(dirname(currentPath), targetPath)
     const localTarget = target.startsWith('.') ? target : `./${target}`

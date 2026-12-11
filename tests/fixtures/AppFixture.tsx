@@ -13,6 +13,7 @@ import { Dialog } from './dialog/Dialog'
 import { Expander } from './expander/Expander'
 import { Inspector } from './inspector/Inspector'
 import { Plot } from './plot/Plot'
+import { Form } from './form/Form'
 import { Tree } from './tree/Tree'
 import './AppFixture.css'
 
@@ -20,7 +21,7 @@ const fixtureNames = {
   button: 'Button', checkbox: 'Checkbox', 'radio-group': 'RadioGroup',
   switch: 'Switch', slider: 'Slider', tabs: 'Tabs', input: 'Input',
   calendar: 'Calendar', select: 'Select', dialog: 'Dialog',
-  expander: 'Expander', inspector: 'Inspector', plot: 'Plot', tree: 'Tree',
+  expander: 'Expander', inspector: 'Inspector', plot: 'Plot', tree: 'Tree', form: 'Form',
 } satisfies Record<typeof fixtureTypes[number], string>
 
 type PropsByType = {
@@ -38,6 +39,7 @@ type PropsByType = {
   'inspector': Omit<ComponentProps<typeof Inspector>, 'id'>
   'plot': Omit<ComponentProps<typeof Plot>, 'id'>
   'tree': Omit<ComponentProps<typeof Tree>, 'id'>
+  'form': Omit<ComponentProps<typeof Form>, 'id'>
 }
 
 export type FixtureDescription = {
@@ -60,7 +62,15 @@ function renderFixture(fixture: FixtureDescription) {
     case 'inspector': return <Inspector {...fixture.props} id={fixture.id} />
     case 'plot': return <Plot {...fixture.props} id={fixture.id} />
     case 'tree': return <Tree {...fixture.props} id={fixture.id} />
+    case 'form': return <Form {...fixture.props} id={fixture.id} />
   }
+}
+
+function card(fixture: FixtureDescription) {
+  return <article key={fixture.id} data-fixture-card={fixture.id} data-fixture-type={fixture.type}>
+    <h2>{fixtureNames[fixture.type]}</h2>
+    {renderFixture(fixture)}
+  </article>
 }
 
 type AppState = {
@@ -103,11 +113,10 @@ export default function AppFixture() {
     </header>
     <form data-fixture-form onSubmit={event => event.preventDefault()}>
       <div data-fixture-list>
-        {state.fixtures.map((fixture) => <article key={fixture.id} data-fixture-card={fixture.id} data-fixture-type={fixture.type}>
-          <h2>{fixtureNames[fixture.type]}</h2>
-          {renderFixture(fixture)}
-        </article>)}
+        {state.fixtures.filter(fixture => fixture.type !== 'form').map(card)}
       </div>
     </form>
+    {/* Form renders its own form, and a form cannot sit inside the shared one. */}
+    {state.fixtures.filter(fixture => fixture.type === 'form').map(card)}
   </div>
 }

@@ -50,6 +50,7 @@ export const ICON_SHAPES = [
   'inspector',
   'layout-freeform',
   'link',
+  'list-collapse',
   'loader-docs',
   'menu',
   'minus',
@@ -177,6 +178,7 @@ declare module '@antadesign/anta' {
     'inspector': true
     'layout-freeform': true
     'link': true
+    'list-collapse': true
     'loader-docs': true
     'menu': true
     'minus': true
