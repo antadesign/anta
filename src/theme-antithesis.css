@@ -925,6 +925,24 @@
     }
   }
 
+  /* Tertiary hover and press reuse the secondary rest and hover surfaces.
+     The inset shadow takes the secondary label color, since tertiary text is
+     lighter. */
+  :is(a-button, a[role="button"][data-anta], button[data-anta],
+      input[data-anta]:is([type="reset"], [type="submit"]))[priority="tertiary"]:not([disabled]) {
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        box-shadow: inset 0 0 2px -1px var(--button-fg-secondary-rest);
+      }
+    }
+    &:is([selected], [data-selected]) {
+      box-shadow: inset 0 0 2px -1px var(--button-fg-secondary-rest);
+    }
+    &:active {
+      box-shadow: inset 0 0 2px -1px var(--button-fg-secondary-hover);
+    }
+  }
+
   /* The theme clears quaternary shadows, so restore the selected ring outside
      paddingless buttons where an inset ring would cross the label. */
   :is(a-button, a[role="button"][data-anta], button[data-anta],
@@ -944,8 +962,8 @@
     --button-bg-secondary-active: var(--fill-2-active);
     --button-fg-tertiary-rest: var(--label-2);
     --button-fg-tertiary-hover: var(--label-2-hover);
-    --button-bg-tertiary-hover: var(--fill-3);
-    --button-bg-tertiary-active: var(--fill-3-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2), color-mix(in oklch, var(--label-2) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-active);
   }
@@ -962,8 +980,8 @@
     --button-bg-secondary-active: var(--fill-2-brand-active);
     --button-fg-tertiary-rest: var(--label-2-brand);
     --button-fg-tertiary-hover: var(--label-2-brand-hover);
-    --button-bg-tertiary-hover: var(--fill-3-brand);
-    --button-bg-tertiary-active: var(--fill-3-brand-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2-brand), color-mix(in oklch, var(--label-2-brand) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-brand-active);
   }
@@ -980,8 +998,8 @@
     --button-bg-secondary-active: var(--fill-2-info-active);
     --button-fg-tertiary-rest: var(--label-2-info);
     --button-fg-tertiary-hover: var(--label-2-info-hover);
-    --button-bg-tertiary-hover: var(--fill-3-info);
-    --button-bg-tertiary-active: var(--fill-3-info-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2-info), color-mix(in oklch, var(--label-2-info) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-info-active);
   }
@@ -998,8 +1016,8 @@
     --button-bg-secondary-active: var(--fill-2-success-active);
     --button-fg-tertiary-rest: var(--label-2-success);
     --button-fg-tertiary-hover: var(--label-2-success-hover);
-    --button-bg-tertiary-hover: var(--fill-3-success);
-    --button-bg-tertiary-active: var(--fill-3-success-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2-success), color-mix(in oklch, var(--label-2-success) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-success-active);
   }
@@ -1016,8 +1034,8 @@
     --button-bg-secondary-active: var(--fill-2-warning-active);
     --button-fg-tertiary-rest: var(--label-2-warning);
     --button-fg-tertiary-hover: var(--label-2-warning-hover);
-    --button-bg-tertiary-hover: var(--fill-3-warning);
-    --button-bg-tertiary-active: var(--fill-3-warning-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2-warning), color-mix(in oklch, var(--label-2-warning) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-warning-active);
   }
@@ -1035,8 +1053,8 @@
     --button-bg-secondary-active: var(--fill-2-critical-active);
     --button-fg-tertiary-rest: var(--label-2-critical);
     --button-fg-tertiary-hover: var(--label-2-critical-hover);
-    --button-bg-tertiary-hover: var(--fill-3-critical);
-    --button-bg-tertiary-active: var(--fill-3-critical-hover);
+    --button-bg-tertiary-hover: var(--button-bg-secondary-rest);
+    --button-bg-tertiary-active: var(--button-bg-secondary-hover);
     --button-fg-quaternary-rest: light-dark(var(--label-2-critical), color-mix(in oklch, var(--label-2-critical) 90%, transparent));
     --button-fg-quaternary-hover: var(--label-2-critical-active);
   }
