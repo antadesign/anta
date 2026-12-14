@@ -987,13 +987,17 @@ for (const engine of engines) {
   test.fast(`${name}: ⋯ sits 12px after the value and actionsPlacement can pin it to the row's end`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
-    const measure = () => page.evaluate(() => {
-      const line = document.querySelector('a-tree-item[item-id="r/.name"] > a-tree-row')
-      const button = line.querySelector('a-tree-actions > a-button').getBoundingClientRect()
-      const value = line.querySelector('a-inspector-value').getBoundingClientRect()
-      const box = line.getBoundingClientRect()
-      return { gap: button.left - value.right, width: button.width, height: button.height, toEnd: box.right - parseFloat(getComputedStyle(line).paddingInlineEnd) - button.right }
-    })
+    // Hidden actions take no space, so measure ⋯ as it shows, on hover.
+    const measure = async () => {
+      await page.locator(row('r/.name')).hover()
+      return page.evaluate(() => {
+        const line = document.querySelector('a-tree-item[item-id="r/.name"] > a-tree-row')
+        const button = line.querySelector('a-tree-actions > a-button').getBoundingClientRect()
+        const value = line.querySelector('a-inspector-value').getBoundingClientRect()
+        const box = line.getBoundingClientRect()
+        return { gap: button.left - value.right, width: button.width, height: button.height, toEnd: box.right - parseFloat(getComputedStyle(line).paddingInlineEnd) - button.right }
+      })
+    }
     const start = await measure()
     assert.ok(Math.abs(start.gap - 12) < 1, `⋯ starts ${start.gap}px after the value`)
     assert.deepEqual([start.width, start.height], [18, 18])
