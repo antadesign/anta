@@ -108,6 +108,32 @@
     padding-inline-start: calc(12px - var(--tree-gap));
   }
 
+  /* A value doesn't shrink past its minimum width, so hidden actions take
+     only the space left after it and clip, gap included. They never widen a
+     narrow row and add a scroll bar. Once they show, they take their size. */
+  a-inspector a-tree-actions:where(:not(
+    a-tree-row:hover > *,
+    :focus-within,
+    a-tree-item:focus-visible > a-tree-row > *,
+    a-tree:focus-visible a-tree-item:state(active) > a-tree-row > *
+  )) {
+    flex-basis: 0;
+    min-width: 0;
+    margin-inline-start: calc(-1 * var(--tree-gap));
+    padding-inline-start: 0;
+    overflow: clip;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    a-inspector a-tree-actions:where(*) {
+      flex-basis: auto;
+      min-width: auto;
+      margin-inline-start: 0;
+      padding-inline-start: calc(12px - var(--tree-gap));
+      overflow: visible;
+    }
+  }
+
   a-inspector a-tree-actions a-icon {
     --icon-size: 12px;
   }

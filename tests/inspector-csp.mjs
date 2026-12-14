@@ -603,35 +603,95 @@ for (const engine of engines) {
     assert.deepEqual(await appearance(), ['14px', '22px', '6px', 22])
   })
 
-  test.fast(`${name}: Antithesis scales the block label offset and preserves the inline baseline`, async t => {
+  test.fast(`${name}: Antithesis scales the block text offset and preserves the inline baseline`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
     const rootLabel = page.locator(rowText('r'))
-    const centerOffset = () => rootLabel.evaluate(label => {
-      const center = el => {
-        const { top, height } = el.getBoundingClientRect()
-        return top + height / 2
-      }
-      return center(label) - center(label.parentElement)
+    // Where the label's text sits in its row. The offset moves the text, not
+    // the label's box, so it's measured on the text itself.
+    const textTop = () => rootLabel.evaluate(label => {
+      const range = document.createRange()
+      range.selectNodeContents(label)
+      return range.getBoundingClientRect().top - label.parentElement.getBoundingClientRect().top
     })
-    assert.equal(await centerOffset(), 0)
+    // The same text without the offset, for the same fonts. The page's CSP
+    // allows script-set styles, not style elements.
+    const offset = async () => {
+      const moved = await textTop()
+      await rootLabel.evaluate(label => label.style.setProperty('padding-block-start', '0', 'important'))
+      const plain = await textTop()
+      await rootLabel.evaluate(label => label.style.removeProperty('padding-block-start'))
+      return moved - plain
+    }
+    const box = () => rootLabel.evaluate(label => {
+      const { top, height } = label.getBoundingClientRect()
+      return [top - label.parentElement.getBoundingClientRect().top, height]
+    })
+    assert.equal(await offset(), 0)
     await page.addStyleTag({ url: '/antithesis.css' })
-    assert.equal(await centerOffset(), 1)
+    assert.ok(Math.abs(await offset() - 1) < 0.03)
+    assert.deepEqual(await box(), [0, 18])
 
     for (const [fontSize, lineHeight] of [[11, 16], [14, 22]]) {
       await renderInspector(page, {
         style: { '--inspector-font-size': `${fontSize}px`, '--inspector-line-height': `${lineHeight}px` },
       })
-      assert.ok(Math.abs(await centerOffset() - fontSize / 12) < 0.03)
+      assert.ok(Math.abs(await offset() - fontSize / 12) < 0.03)
+      assert.deepEqual(await box(), [0, lineHeight])
       const height = await page.locator(row('r')).evaluate(el => el.getBoundingClientRect().height)
       assert.equal(height, lineHeight)
     }
 
     await renderInspector(page, { layout: 'inline', open: [] })
-    const offset = () => rootLabel.evaluate(label => getComputedStyle(label).insetBlockStart)
-    assert.equal(await offset(), 'auto')
+    const padding = () => rootLabel.evaluate(label => getComputedStyle(label).paddingBlockStart)
+    assert.equal(await padding(), '0px')
     await renderInspector(page, { layout: 'inline', open: ['r'] })
-    assert.equal(await centerOffset(), 1)
+    assert.ok(Math.abs(await offset() - 1) < 0.03)
+  })
+
+  // Antithesis moves Inspector text down 1px. With every size, in the block
+  // layout and an opened inline one, the tree has no height limit, so it
+  // never scrolls vertically and shows no scroll bar.
+  test.fast(`${name}: Antithesis rows never make the tree scroll vertically`, async t => {
+    const page = await pageFor(t, engine)
+    await page.addStyleTag({ url: '/antithesis.css' })
+    const overflow = () => page.locator('a-tree').evaluate(tree => tree.scrollHeight - tree.clientHeight)
+    for (const size of [undefined, 'small', 'medium', 'large']) {
+      await renderInspector(page, { size, expandDepth: 2 })
+      assert.equal(await overflow(), 0, `size ${size}`)
+      await renderInspector(page, { size, layout: 'inline', open: ['r', 'r/.results'] })
+      assert.equal(await overflow(), 0, `inline, size ${size}`)
+    }
+  })
+
+  // In a narrow box, hidden row actions don't widen a row: the tree scrolls
+  // sideways only as far as the text that shows. Once the actions show, they
+  // take their size and stay whole.
+  test.fast(`${name}: hidden row actions never make a narrow tree scroll sideways`, async t => {
+    const page = await pageFor(t, engine)
+    await page.locator('#mount').evaluate(mount => { mount.style.display = 'inline-block'; mount.style.width = '170px' })
+    await renderInspector(page, { data: { account: 'acct_2', balance: 12.5 }, layout: 'inline', open: ['r'] })
+    const tree = page.locator('a-tree')
+    const measure = () => tree.evaluate(tree => {
+      const left = tree.getBoundingClientRect().left
+      const ends = [...tree.querySelectorAll('a-inspector-key, a-inspector-value')].map(part => part.getBoundingClientRect().right - left)
+      return { overflow: tree.scrollWidth - tree.clientWidth, textEnd: Math.max(...ends), width: tree.clientWidth }
+    })
+    const before = await measure()
+    assert.ok(before.textEnd <= before.width, `the text is ${before.textEnd}px in a ${before.width}px tree`)
+    assert.equal(before.overflow, 0)
+
+    // Keyboard focus shows the active row's actions, whole.
+    await page.locator('a-tree-item[item-id="r/.account"]').focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowUp')
+    const actions = page.locator('a-tree-item[item-id="r/.account"] > a-tree-row > a-tree-actions')
+    assert.equal(await actions.evaluate(el => getComputedStyle(el).opacity), '1')
+    const whole = await actions.evaluate(el => [...el.querySelectorAll('a-button')].every(button => {
+      const b = button.getBoundingClientRect(), a = el.getBoundingClientRect()
+      return b.width > 0 && b.left >= a.left - 0.5 && b.right <= a.right + 0.5
+    }))
+    assert.ok(whole, 'a shown action was clipped')
   })
 
   test.fast(`${name}: axe finds no WCAG A violations in an open tree`, async t => {

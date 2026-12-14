@@ -10,6 +10,11 @@ changes are not listed.
 - [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
 - The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
 
+### Fixed
+
+- [Inspector](/inspector/) under the Antithesis theme no longer shows a vertical scroll bar. Its text sits 1 px lower, as before, without moving its row's box.
+- [Inspector](/inspector/#fit-a-narrow-container) in a narrow container scrolls sideways only as far as the text that shows. Hidden row actions no longer widen a row.
+
 ## 0.3.41 — December 6, 2026
 
 ### Added
