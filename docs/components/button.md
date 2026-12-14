@@ -398,7 +398,7 @@ pointer events pass through. Style it with `a-copy::part(feedback)`.
 
 ```html
 <button type="button" data-anta>
-  Copy command
+  <span>Copy command</span>
   <a-copy copy="npm i @antadesign/anta" toast copied-label="Copied"></a-copy>
 </button>
 ```
