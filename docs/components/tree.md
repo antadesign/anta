@@ -9,9 +9,10 @@ grouped checks or workflow steps. For JavaScript objects and parsed JSON, use
 Give each item a `label` and pass the top-level items to `items`. To make a
 branch, list its nested items in `children`. Leave out `children` for a leaf.
 
-Tree opens and closes branches itself. List the items that start open in
-`defaultOpen`. To set the open items from your application, pass `open`.
-[Control the open items](#control-the-open-items)
+Tree opens and closes branches itself. List the items that start opened in
+`defaultOpen`. To set the open items from your application, pass the `open` prop.
+You can read more about this in the [Control the open items](#control-the-open-items)
+section.
 
 ```tsx
 import { Tree, type TreeItem } from '@antadesign/anta/bundle'
@@ -36,7 +37,7 @@ export function BuildChecks() {
 
 Tree identifies each item by an ID. `defaultOpen`, `open`, `current`, and the
 callbacks all use it. When you leave out `id`, Tree joins the labels from the
-top level down with `/`. In this example, `Tests/Integration` is the
+top level down with `/`. In the example above, `Tests/Integration` is the
 Integration branch inside Tests.
 
 Set `id` yourself when a label can change or repeat, or when you want to use a
