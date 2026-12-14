@@ -20,11 +20,17 @@ Use Tree to show nested items in branches you can open and close, such as
 grouped checks or workflow steps. For JavaScript objects and parsed JSON, use
 [Inspector](/inspector/).
 
-{/* Separates back-to-back example groups when they sit side by side. */}
+{/* Separates back-to-back example groups when they sit side by side, and
+    keeps the prose above its example when the columns stack. */}
 <style is:inline>{`
   @container (min-width: 900px) {
     .content > .columns + .columns {
       margin-block-start: 40px;
+    }
+  }
+  @container (width < 900px) {
+    .content .columns.reverse {
+      flex-direction: column;
     }
   }
 `}</style>
