@@ -51,6 +51,16 @@
     font-family: var(--sans-serif);
   }
 
+  /* The paths in Copy JSON's warning tooltip, set apart from its sentence. */
+  a-inspector > a-menu a-tooltip code {
+    font-family: var(--monospace);
+    font-size: calc(1em - 1px);
+    letter-spacing: 0;
+    padding: 0.1em 0.4ch;
+    border-radius: 3px;
+    background: color-mix(in oklch, currentColor 12%, transparent);
+  }
+
   a-inspector a-tree-row {
     padding-inline: 2px 4px;
   }
