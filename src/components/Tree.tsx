@@ -106,13 +106,13 @@ export interface TreeCommonProps extends Omit<BaseProps, "children"> {
   round?: boolean | number | string
   /** Controlled open items, by ID. Tree shows exactly these as open and
    *  reports each request through `onStateChange`. `[]` is controlled with
-   *  nothing open. [Control the open items](/tree/#control-the-open-items) */
+   *  nothing open. [Controlling open branches](/tree/#controlling-open-branches) */
   open?: string[]
   /** IDs of items to reveal on first render. Tree opens their ancestors and
    *  any listed items that can open. */
   defaultOpen?: string[]
   /** Fired before items open or close, with the requested change.
-   *  [Control the open items](/tree/#control-the-open-items) */
+   *  [Controlling open branches](/tree/#controlling-open-branches) */
   onStateChange?: (event: CustomEvent, detail: TreeStateChangeDetail) => void
   /** The open/closed indicator for every item that can open.
    *  @defaultValue 'chevron' */
@@ -124,10 +124,11 @@ export interface TreeCommonProps extends Omit<BaseProps, "children"> {
    *  @defaultValue 'start' */
   actionsPlacement?: "start" | "end"
   /** Fired when a context menu opens on an item, with that item's ID.
-   *  [Actions and a menu](/tree/#actions-and-a-menu) */
+   *  [Actions and menus](/tree/#actions-and-menus) */
   onItemMenu?: (event: CustomEvent, detail: TreeItemMenuDetail) => void
   /** Opens the context menu only after your `<Menu context>` confirms it has
-   *  rendered that item's commands. [Defer opening the menu](/tree/#defer-opening-the-menu) */
+   *  rendered that item's commands.
+   *  [Deferring opening the menu](/tree/#deferring-opening-the-menu) */
   deferItemMenu?: boolean
   /** Moves focus to an item and scrolls it into view. Pass
    *  `{ id: string; n: number }`; a new `n` repeats the request, so the same
@@ -161,7 +162,7 @@ interface TreeRenderLabelProps<Item extends object> {
 /** Public props for `<Tree>`. Supply a label per item or render labels from the data. */
 export type TreeProps<Item extends object = object> = TreeCommonProps & {
   /** Nested data. Supply a `label` for each item or pass `renderLabel`.
-   *  [Render labels](/tree/#render-labels) */
+   *  [Rendering labels](/tree/#rendering-labels) */
   items: readonly TreeItem[] | readonly TreeRenderData<Item>[]
 } & (TreeLabelProps | TreeRenderLabelProps<Item>)
 

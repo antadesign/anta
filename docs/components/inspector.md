@@ -477,7 +477,7 @@ function Demo() {
 ```
 
 The example uses `applyOpenRequest` with a state updater so each request applies
-to the latest open rows. [Handle open requests in Tree](./tree.md#control-the-open-items)
+to the latest open rows. [Handle open requests in Tree](./tree.md#controlling-open-branches)
 
 ## Replace the value
 
