@@ -6,6 +6,7 @@
 @layer anta.components {
   a-inspector {
     --inspector-font-size: 12px;
+    --inspector-indicator-size: 12px;
     --inspector-line-height: 18px;
     --inspector-indent: 16px;
     --inspector-row-width: 120ch;
@@ -39,7 +40,7 @@
   a-inspector > a-tree {
     --tree-indent: var(--inspector-indent);
     --tree-row-padding: 0;
-    --tree-indicator-size: 12px;
+    --tree-indicator-size: var(--inspector-indicator-size);
     --tree-gap: 4px;
   }
 
@@ -103,9 +104,29 @@
      can't take its width from its content, so the Inspector fills its
      container's width, as a block does in normal flow; in a container that
      sizes children to their content, it would otherwise collapse to nothing. */
-  a-inspector:is(:not([layout="inline"]), [open]) {
+  a-inspector:not([layout="inline"]) {
     container-type: inline-size;
+  }
+
+  a-inspector:is(:not([layout="inline"]), [open]) {
     width: 100%;
+  }
+
+  /* An open inline Inspector is a size container at its tree instead, so its
+     hidden closed summary still gives it a width: a table column sized to its
+     content keeps the width it had while the value was closed. */
+  a-inspector[layout="inline"][open] > a-tree {
+    container-type: inline-size;
+  }
+
+  /* The closed summary's width, without its height. The indicator and its
+     margin match the closed row's. */
+  a-inspector > a-inspector-sizer {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    padding-inline-start: calc(var(--inspector-indicator-size) + 4px);
   }
 
   a-inspector:is(:not([layout="inline"]), [open]) a-tree-row {

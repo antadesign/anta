@@ -126,6 +126,7 @@ const remount = (keys: CopyKeys, keep?: keyof CopyKeys): CopyKeys => ({
 // it at the row's edge.
 const BLOCK_SUMMARY_LIMIT = 300
 const NO_PAGES: ReadonlyMap<string, number> = new Map()
+const NO_OPEN: ReadonlySet<string> = new Set()
 // A search step needs an event to cancel, as a click's request has.
 const revealEvent = () => new CustomEvent("statechange", { cancelable: true })
 
@@ -371,6 +372,13 @@ export const Inspector = ({
     }
   }
   const items = rows.map(toItem)
+  // An open inline Inspector keeps its closed summary's width, hidden, so a
+  // table column or other container sized to its content stays the same when
+  // users open it. The open tree itself adds no width; see a-inspector.css.
+  const rootOpen = rows[0]?.type === "node" && rows[0].open
+  const closedLabel = inline && rootOpen
+    ? toItem(visibleTree(current.root, { ...state, open: NO_OPEN })[0]).label
+    : null
 
   const menuRow = current.menuRow === null ? undefined : findRow(rows, current.menuRow)
   const path = menuRow?.type === "node" ? menuRow.pathText : undefined
@@ -387,7 +395,7 @@ export const Inspector = ({
     <a-inspector
       size={size}
       layout={inline ? "inline" : undefined}
-      open={rows[0]?.type === "node" && rows[0].open ? "" : undefined}
+      open={rootOpen ? "" : undefined}
       class={className}
       style={style}
     >
@@ -427,6 +435,7 @@ export const Inspector = ({
         focusRequest={current.reveal ?? undefined}
         {...rest}
       />
+      {closedLabel && <a-inspector-sizer aria-hidden="true">{closedLabel}</a-inspector-sizer>}
       <Menu
         context
         data-menu-ready={current.menuRequest ?? undefined}

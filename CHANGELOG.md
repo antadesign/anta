@@ -11,6 +11,10 @@ changes are not listed.
 - The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
 - [Inspector](/inspector/#copying-values-and-paths)'s **Copy JSON** warning starts each path with the copied row's key, such as `options.previous` instead of `.previous`, and shows paths in code font.
 
+### Fixed
+
+- An opened [inline Inspector](/inspector/#showing-a-value-inline) keeps the width of its closed summary, so a table column sized to its content no longer moves when users open every value in it.
+
 ## 0.3.41 — December 6, 2026
 
 ### Added

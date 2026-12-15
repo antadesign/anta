@@ -254,6 +254,7 @@ export interface AntaIntrinsicElements {
   'a-inspector': AInspectorAttributes
   'a-inspector-key': BaseAttributes
   'a-inspector-value': BaseAttributes
+  'a-inspector-sizer': BaseAttributes
   'a-inspector-token': AInspectorTokenAttributes
   'a-card': ACardAttributes
   'a-card-layout': BaseAttributes
