@@ -102,6 +102,18 @@ const app = `
       : inspectorKinds[name].values()
     render(React.createElement(Inspector, { data: value, expandDepth: 0, chunkSize: 100, 'aria-label': name }), mount())
   }
+  // The docs' inline table: each row's last value in an auto-sized column.
+  // The table fills the page, so the columns share its spare width by content.
+  window.renderInlineTable = () => {
+    const h = React.createElement
+    const cell = (property, data) => h('tr', null, h('td', null, property),
+      h('td', null, h(Inspector, { layout: 'inline', data, 'aria-label': property })))
+    render(h('table', { style: { width: '100%' } },
+      h('thead', null, h('tr', null, h('th', null, 'Property'), h('th', null, 'Last value'))),
+      h('tbody', null,
+        cell('No account goes negative', { account: 'acct_2', balance: 12.5 }),
+        cell('Leader elected after a partition', { term: 7, leader: 'api-1' }))), mount())
+  }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
@@ -578,6 +590,25 @@ for (const engine of engines) {
     assert.deepEqual(await ids(page), ['r'])
     await page.locator(rowText('r')).click()
     await until(page, async () => await display() === 'block', 'the inline Inspector did not become a block')
+  })
+
+  test.fast(`${name}: an opened inline Inspector keeps its closed width in an auto-sized table`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderInlineTable())
+    const edges = () => page.$$eval('td:has(> a-inspector)', cells => cells.map(cell => Math.round(cell.getBoundingClientRect().left)))
+    const closed = await edges()
+    for (const label of ['No account goes negative', 'Leader elected after a partition']) {
+      await page.locator(`a-inspector:has(> a-tree[aria-label="${label}"]) ${rowText('r')}`).click()
+    }
+    await until(page, async () => (await page.$$('a-inspector[open]')).length === 2, 'both inline Inspectors did not open')
+    assert.deepEqual(await edges(), closed, 'opening both values moved their column')
+    // The width comes from a hidden copy of the summary, which adds no height
+    // and isn't read by assistive technology.
+    const sizer = await page.locator('a-inspector-sizer').first().evaluate(el => {
+      const { visibility, height } = getComputedStyle(el)
+      return [visibility, height, el.getAttribute('aria-hidden')]
+    })
+    assert.deepEqual(sizer, ['hidden', '0px', 'true'])
   })
 
   test.fast(`${name}: Inspector sizes its rows and uses the Tree radius`, async t => {

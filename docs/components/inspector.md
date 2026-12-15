@@ -100,17 +100,16 @@ custom `toJSON` method.
 
 ## Search
 
-To let users search a value, set the `searchable` prop. Inspector then adds a
-search field that finds property names and values at any depth. By default,
-search ignores case and treats a space as any whitespace. In the example
-below, enter `countries` to find each property with that name and the string
-that mentions it.
+To let users search a value, pass the `searchable` prop. This will add a
+search field to Inspector that finds property names and values at any depth.
+By default, search ignores case and treats a space as any whitespace. In the
+example below, enter `countries` to find each property with that name and the
+string that mentions it.
 
 When users select **Next match** or **Previous match**, Inspector opens the
 match's ancestors and scrolls to its highlighted row. In the search field,
 users can press Enter for the next match, Shift+Enter for the previous one, or
-Escape to clear the field. Focus stays in the search field, so users can keep
-typing.
+Escape to clear the field. Focus stays in the search field.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
