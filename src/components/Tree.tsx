@@ -28,19 +28,26 @@ export interface TreeData extends TreeItemFields {
 }
 
 interface TreeItemFields extends OptionPresentationProps {
-  /** The item's ID, unique across the tree. When omitted, Tree builds one
-   *  from the labels, as in `src/ledger`. [Item IDs](/tree/#item-ids) */
+  /** The item's ID, unique across the tree. Supply one to keep it stable when
+   *  the label or parent changes. Supplied IDs take precedence.
+   *
+   *  When omitted, Tree joins the parent's ID and the label with `/`, as in
+   *  `src/ledger`. It escapes `/`, `%`, and `~` in generated IDs and displays
+   *  labels as written. A missing, empty, or non-string label uses its sibling
+   *  position, such as `~1` for the first item. If a generated ID is taken,
+   *  Tree appends `~2`, `~3`, and so on. */
   id?: string
   /** The row's content. A string gets the default styling; a node is rendered
    *  as given. The Tree's `renderLabel` overrides both. */
   label?: React.ReactNode
   /** This item's indicator, overriding the Tree's `indicator`. On a leaf, only
-   *  a node renders, such as a file icon. A leaf without one keeps the
+   *  a node renders (a file icon, say); a leaf without one keeps the
    *  indicator's space, so labels line up. */
   indicator?: TreeIndicator
   /** Buttons after the label, or at the end of the row with the Tree's
-   *  `actionsPlacement="end"`. They show on hover and on the focused row. Right
-   *  from the row reaches the first one; they're never Tab stops. */
+   *  `actionsPlacement="end"`, in their own container. They show on hover and
+   *  on the focused row. Right from the row reaches the first one; they're
+   *  never Tab stops. */
   actions?: TreeAction[]
   /** Selecting a leaf, by click, Enter, or Space. An item that can open opens
    *  instead. */
@@ -104,15 +111,26 @@ export interface TreeCommonProps extends Omit<BaseProps, "children"> {
   /** Rounds each row into a pill. Pass a number in pixels or a CSS length for
    *  a custom radius. */
   round?: boolean | number | string
-  /** Controlled open items, by ID. Tree shows exactly these as open and
-   *  reports each request through `onStateChange`. `[]` is controlled with
-   *  nothing open. [Controlling open branches](/tree/#controlling-open-branches) */
+  /** Controlled open items, by id. When set, you own open and close: the tree
+   *  shows exactly this, and a click or key only requests a change through
+   *  `onStateChange`. `[]` is controlled with nothing open. Leave it undefined
+   *  (and use `defaultOpen`) for uncontrolled. */
   open?: string[]
   /** IDs of items to reveal on first render. Tree opens their ancestors and
    *  any listed items that can open. */
   defaultOpen?: string[]
-  /** Fired before items open or close, with the requested change.
-   *  [Controlling open branches](/tree/#controlling-open-branches) */
+  /** Fired before items open or close. `detail.ids` are the items the request
+   *  changes, the requested item first, and `detail.state` is what it asks
+   *  them to become. `detail.next` is the requested list of open ids and
+   *  `detail.prev` the current one, both as of the last render. `scope` is
+   *  `'subtree'` for Alt+click and Alt+Enter, which open or close the item and
+   *  everything under it, and `'item'` otherwise. An uncontrolled Tree applies
+   *  a subtree request to the `items` it has; a controlled caller with children
+   *  it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes
+   *  an uncontrolled change. In controlled mode, apply `ids` and `state` to
+   *  your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render
+   *  lands, as when the tree renders from a worker, and both carry the same
+   *  `prev`, so setting `open` to `next` would drop the first. */
   onStateChange?: (event: CustomEvent, detail: TreeStateChangeDetail) => void
   /** The open/closed indicator for every item that can open.
    *  @defaultValue 'chevron' */
@@ -123,17 +141,26 @@ export interface TreeCommonProps extends Omit<BaseProps, "children"> {
   /** Place row actions after the label or at the end of the row.
    *  @defaultValue 'start' */
   actionsPlacement?: "start" | "end"
-  /** Fired when a context menu opens on an item, with that item's ID.
-   *  [Actions and menus](/tree/#actions-and-menus) */
+  /** Fired when a context menu opens on an item: a right-click, Shift+F10, the
+   *  Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your
+   *  own `<Menu context>` right after the Tree: it opens by itself, since a root
+   *  Menu's trigger region is the element before it. From a worker, the menu
+   *  can open before this reaches you, so render its items for "no item yet"
+   *  until it does, or set `deferItemMenu`. With `deferItemMenu`,
+   *  `detail.request` names the request your menu acknowledges. */
   onItemMenu?: (event: CustomEvent, detail: TreeItemMenuDetail) => void
-  /** Opens the context menu only after your `<Menu context>` confirms it has
-   *  rendered that item's commands.
-   *  [Deferring opening the menu](/tree/#deferring-opening-the-menu) */
+  /** The context menu waits for its content, for a menu whose items depend on
+   *  the item, such as Inspector's. A right-click, Shift+F10, the Menu key or
+   *  an `opensMenu` action closes the open menu and fires `onItemMenu` with a
+   *  `request`; the menu opens once your `<Menu context>` renders
+   *  `data-menu-ready={request}` in the same update as that item's menu items.
+   *  Only the latest request opens; Escape, a press outside the tree and its
+   *  menu, or removing the item cancels it. Leave it off for a menu whose
+   *  items don't change, which opens at once. */
   deferItemMenu?: boolean
-  /** Moves focus to an item and scrolls it into view. Pass
-   *  `{ id: string; n: number }`; a new `n` repeats the request, so the same
-   *  item can be focused again. The first render never focuses; only a change
-   *  does. The item must be shown: every ancestor open. */
+  /** Moves focus to an item and scrolls it into view. A new `n` repeats the
+   *  request, so the same item can be focused again. The first render never
+   *  focuses; only a change does. The item must be shown: every ancestor open. */
   focusRequest?: { id: string; n: number }
   /** The current item, such as a search match: it's marked `data-current` and
    *  scrolled into view after rendering, without moving focus or the keyboard's
@@ -161,8 +188,7 @@ interface TreeRenderLabelProps<Item extends object> {
 
 /** Public props for `<Tree>`. Supply a label per item or render labels from the data. */
 export type TreeProps<Item extends object = object> = TreeCommonProps & {
-  /** Nested data. Supply a `label` for each item or pass `renderLabel`.
-   *  [Rendering labels](/tree/#rendering-labels) */
+  /** Nested data. Supply a `label` for each item or pass `renderLabel`. */
   items: readonly TreeItem[] | readonly TreeRenderData<Item>[]
 } & (TreeLabelProps | TreeRenderLabelProps<Item>)
 
