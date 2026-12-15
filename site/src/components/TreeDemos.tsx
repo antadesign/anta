@@ -275,7 +275,7 @@ export function FileSearchDemo({ byExtension = false }: { byExtension?: boolean 
         items={toItems(repository, name => treeHighlight(name, matcher))}
         indicator={folderIcons}
         open={open}
-        onStateChange={(_event, { next }) => setOpen(next)}
+        onStateChange={(_event, detail) => setOpen(current => applyOpenRequest(current, detail))}
         current={current?.id}
       />
     </Box>
