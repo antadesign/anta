@@ -6,19 +6,19 @@ prop, whether it's an object, a single value, or parsed JSON. To show nested
 items that aren't JavaScript values, such as workflow steps, use
 [Tree](./tree.md) instead.
 
-## Opening one level at a time
+## Opening rows
 
-By default, Inspector opens the root, so users see its immediate children. To
+Inspector opens the root by default, so users see its immediate children. To
 open more levels in the initial render, pass the number of levels you want
-open to the `expandDepth` prop. To open specific rows instead, use the
-`defaultOpen` prop, which the
+open to the `expandDepth` prop. To open specific rows instead, pass their
+keys to the `defaultOpen` prop, which the
 [Controlling open rows](#controlling-open-rows) section describes.
 
 In the example below, open `balances` to see the recorded values, grouped
 into ranges, or `stack` to read the stack trace. Long and multiline strings,
 such as `stack`, open as plain text. An open string shows 5,000 characters at
-a time, and users can select **Show more** to read the rest. Use the
-`textPageSize` prop to change how many characters each page shows.
+a time, and users can select **Show more** to read the rest. To change how
+many characters each page shows, pass the `textPageSize` prop.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -43,6 +43,138 @@ function Demo() {
   return <Inspector data={result} aria-label="Test result" />
 }
 ```
+
+## Showing long lists
+
+Inspector groups the children of large arrays, objects, Maps, and Sets into
+ranges, such as `[0…99]`, to optimize rendering performance. A range's
+children only render when users open the parent range.
+
+To set the number of items in the smallest range, use the `chunkSize` prop.
+Longer lists nest their ranges by powers of ten, so users can reach a distant
+item in a few steps. The example below shows 1,500 samples with the default
+size of 100, and 100,000 events with `chunkSize={50}`.
+
+```tsx
+import { Box, Inspector } from '@antadesign/anta'
+
+function Demo() {
+  const samples = Array.from({ length: 1500 }, (_, i) => Math.round(Math.sin(i / 40) * 1000) / 10)
+  const events = Array.from({ length: 100000 }, (_, i) => ({ seq: i, kind: i % 7 === 0 ? 'retry' : 'ok' }))
+  return (
+    <Box display="grid" gap={16} style={{ width: '100%' }}>
+      {/* 1,500 items: ranges of 1,000, then 100. */}
+      <Inspector data={{ samples }} expandDepth={2} aria-label="1,500 samples" />
+      {/* 100,000 items with chunkSize 50: ranges of 50,000, 5,000, 500, then 50. */}
+      <Inspector data={{ events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
+    </Box>
+  )
+}
+```
+
+## Controlling open rows
+
+Inspector identifies each row by a path key, which you create from the row's
+`InspectorPath` with the `inspectorPathKey` function. To show rows as opened
+in the initial render, pass their keys to the `defaultOpen` prop, including
+the keys of their ancestors.
+
+When your application needs to decide which rows are opened, such as for a
+**Collapse all** button, pass their keys to the `open` prop. Inspector will
+then call `onStateChange` with a request for each change instead of applying
+it. To update your list, pass your current list and the request to the
+`applyOpenRequest` function in a state updater, as the example below does, so
+requests that arrive before your next render all apply.
+
+To reveal a nested row, such as an error, pass the value, your list, and the
+row's path to the `inspectorExpandToPath` function. It returns your list with
+the row's ancestors added, including any ranges that contain it. To highlight
+the row and scroll to it without moving focus, also pass its path to the
+`current` prop. In the example below, select
+**Expand to results[1].error** to do both.
+
+```tsx
+import { useState } from 'react'
+import { Box, Button, Inspector, applyOpenRequest, inspectorExpandToPath, inspectorPathKey, inspectorSearch, type InspectorPath } from '@antadesign/anta'
+
+const run = {
+  id: 'run_4f2a',
+  results: [
+    { test: 'transfer', ok: true },
+    { test: 'withdraw', ok: false, error: { code: 'E_BALANCE', account: 'acct_2', balance: -12.5 } },
+  ],
+}
+const errorPath: InspectorPath = [
+  { type: 'property', key: 'results' }, { type: 'index', index: 1 }, { type: 'property', key: 'error' },
+]
+
+function Demo() {
+  const rootKey = inspectorPathKey([])
+  const [open, setOpen] = useState<string[]>([rootKey])
+  const [current, setCurrent] = useState<InspectorPath>()
+  // Every row's ancestors, from a search that matches everything.
+  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), [rootKey])
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Box display="flex" gap={8} style={{ flexWrap: 'wrap' }}>
+        <Button size="small" priority="secondary" label="Expand to results[1].error"
+          onClick={() => { setOpen(keys => inspectorExpandToPath(run, keys, errorPath)); setCurrent(errorPath) }} />
+        <Button size="small" priority="secondary" label="Expand all" onClick={() => setOpen(all())} />
+        <Button size="small" priority="secondary" label="Collapse all" onClick={() => { setOpen([]); setCurrent(undefined) }} />
+      </Box>
+      <Inspector
+        data={run}
+        open={open}
+        onStateChange={(_event, detail) => setOpen(keys => applyOpenRequest(keys, detail))}
+        current={current}
+        aria-label="Run"
+      />
+    </Box>
+  )
+}
+```
+
+## Replacing the value
+
+To compare two snapshots in the same tree, such as two runs of a test, pass a
+new value to the `data` prop. Inspector keeps rows opened wherever their paths
+still exist. In the example below, select **Show seed 43** to switch runs. The
+`nodes` and `api-2` rows stay opened because both runs have them.
+
+Inspector caches what it reads from `data`, so it doesn't show changes made
+to the same object in place. To show those changes, pass a new value to the
+`data` prop.
+
+```tsx
+import { useState } from 'react'
+import { Box, Button, Inspector, inspectorPathKey, type InspectorPath } from '@antadesign/anta'
+
+const runs = [
+  { seed: 42, status: 'failing', nodes: { 'api-1': { role: 'leader', term: 7 }, 'api-2': { role: 'follower', term: 7 } } },
+  { seed: 43, status: 'passing', nodes: { 'api-2': { role: 'leader', term: 8 }, 'api-3': { role: 'follower', term: 8 } } },
+]
+const nodesPath: InspectorPath = [{ type: 'property', key: 'nodes' }]
+const peerPath: InspectorPath = [...nodesPath, { type: 'property', key: 'api-2' }]
+const defaultOpen = [[], nodesPath, peerPath].map(inspectorPathKey)
+
+function Demo() {
+  const [index, setIndex] = useState(0)
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Box>
+        <Button size="small" priority="secondary" label={`Show seed ${runs[1 - index].seed}`} onClick={() => setIndex(1 - index)} />
+      </Box>
+      <Inspector data={runs[index]} defaultOpen={defaultOpen} aria-label="Run" />
+    </Box>
+  )
+}
+```
+
+When a list's length or the `chunkSize` prop changes, its ranges get new keys
+and close, which hides any rows opened inside them. To keep those rows opened,
+save their paths instead of their keys. When you restore them, use the
+`inspectorExpandToPath` function to find the new ranges, and the
+`inspectorPathKey` function to open each saved row.
 
 ## Copying values and paths
 
@@ -254,6 +386,8 @@ references. It also checks only the loaded pages of a custom list. In both
 cases, the count reads like **120+ matches**, because more matches may exist.
 Search never calls getters, and it stops each branch at a cycle.
 
+### Building your own search field
+
 To build your own search field, pass the value and a matcher to the
 `inspectorSearch` function. It returns the matching paths and a `complete`
 flag. Pass `!complete` to the `partial` prop on a `TreeSearchBar` component,
@@ -336,13 +470,13 @@ function Demo() {
 
 ## Setting row size and shape
 
-The `size` prop sets the text size and line height of every row. Set it to
-`small` to fit more rows in a panel, or to `large` to make values easier to
-read. Without `size`, rows use the `medium` size.
+The `size` prop sets the text size and line height of every row. Set
+`size="small"` to fit more rows in a panel, or `size="large"` to make values
+easier to read. Without `size`, rows use the `medium` size.
 
 Row corners follow your theme's Tree radius. The Antithesis theme uses pills,
 and the Antune theme and the base styles use 4 px corners. To change the
-corners in any theme, set the `round` prop. On its own, `round` gives rows a
+corners in any theme, pass the `round` prop. On its own, `round` gives rows a
 pill shape. You can also pass a number of pixels or a CSS length for a custom
 radius, or `0` for square corners. Each Inspector in the example below marks
 its `status` row as current, so you can compare the corners.
@@ -365,8 +499,8 @@ function Demo() {
 
 ## Limiting summary length
 
-To shorten the summaries of closed rows, set the `previewBudget` prop to a
-number of characters. Inline summaries use 80 characters by default. To
+To shorten the summaries of closed rows, pass a number of characters to the
+`previewBudget` prop. Inline summaries use 80 characters by default. To
 remove the character limit, pass `Infinity`. Block summaries also end at the
 row's edge. To move that edge, set the `--inspector-row-width` property, which
 the [Styling](#styling) section describes.
@@ -438,148 +572,15 @@ function Demo() {
 }
 ```
 
-## Showing long lists
-
-So that opening a large value doesn't render all of its children at once,
-Inspector groups the children of large arrays, objects, Maps, and Sets into
-ranges, such as `[0…99]`. Inspector renders a range's children only when
-users open it.
-
-To set the number of items in the smallest range, use the `chunkSize` prop.
-Longer lists nest their ranges by powers of ten, so users can reach a distant
-item in a few steps. The example below shows 1,500 samples with the default
-size of 100, and 100,000 events with `chunkSize={50}`.
-
-```tsx
-import { Box, Inspector } from '@antadesign/anta'
-
-function Demo() {
-  const samples = Array.from({ length: 1500 }, (_, i) => Math.round(Math.sin(i / 40) * 1000) / 10)
-  const events = Array.from({ length: 100000 }, (_, i) => ({ seq: i, kind: i % 7 === 0 ? 'retry' : 'ok' }))
-  return (
-    <Box display="grid" gap={16} style={{ width: '100%' }}>
-      {/* 1,500 items: ranges of 1,000, then 100. */}
-      <Inspector data={{ samples }} expandDepth={2} aria-label="1,500 samples" />
-      {/* 100,000 items with chunkSize 50: ranges of 50,000, 5,000, 500, then 50. */}
-      <Inspector data={{ events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
-    </Box>
-  )
-}
-```
-
-## Controlling open rows
-
-Inspector identifies each row by a path key, which you create from the row's
-`InspectorPath` with the `inspectorPathKey` function. To show rows as opened
-in the initial render, pass their keys to the `defaultOpen` prop, including
-the keys of their ancestors.
-
-When your application needs to decide which rows are opened, such as for a
-**Collapse all** button, pass their keys to the `open` prop. Inspector will
-then call `onStateChange` with a request for each change instead of applying
-it. To update your list, pass your current list and the request to the
-`applyOpenRequest` function in a state updater, as the example below does, so
-requests that arrive before your next render all apply.
-
-To reveal a nested row, such as an error, pass the value, your list, and the
-row's path to the `inspectorExpandToPath` function. It returns your list with
-the row's ancestors added, including any ranges that contain it. To highlight
-the row and scroll to it without moving focus, also pass its path to the
-`current` prop. In the example below, select
-**Expand to results[1].error** to do both.
-
-```tsx
-import { useState } from 'react'
-import { Box, Button, Inspector, applyOpenRequest, inspectorExpandToPath, inspectorPathKey, inspectorSearch, type InspectorPath } from '@antadesign/anta'
-
-const run = {
-  id: 'run_4f2a',
-  results: [
-    { test: 'transfer', ok: true },
-    { test: 'withdraw', ok: false, error: { code: 'E_BALANCE', account: 'acct_2', balance: -12.5 } },
-  ],
-}
-const errorPath: InspectorPath = [
-  { type: 'property', key: 'results' }, { type: 'index', index: 1 }, { type: 'property', key: 'error' },
-]
-
-function Demo() {
-  const rootKey = inspectorPathKey([])
-  const [open, setOpen] = useState<string[]>([rootKey])
-  const [current, setCurrent] = useState<InspectorPath>()
-  // Every row's ancestors, from a search that matches everything.
-  const all = () => inspectorSearch(run, () => true).matches.reduce((keys, match) => inspectorExpandToPath(run, keys, match.path), [rootKey])
-  return (
-    <Box display="grid" gap={12} style={{ width: '100%' }}>
-      <Box display="flex" gap={8} style={{ flexWrap: 'wrap' }}>
-        <Button size="small" priority="secondary" label="Expand to results[1].error"
-          onClick={() => { setOpen(keys => inspectorExpandToPath(run, keys, errorPath)); setCurrent(errorPath) }} />
-        <Button size="small" priority="secondary" label="Expand all" onClick={() => setOpen(all())} />
-        <Button size="small" priority="secondary" label="Collapse all" onClick={() => { setOpen([]); setCurrent(undefined) }} />
-      </Box>
-      <Inspector
-        data={run}
-        open={open}
-        onStateChange={(_event, detail) => setOpen(keys => applyOpenRequest(keys, detail))}
-        current={current}
-        aria-label="Run"
-      />
-    </Box>
-  )
-}
-```
-
-## Replacing the value
-
-To compare two snapshots in the same tree, such as two runs of a test, pass a
-new value to `data`. Inspector keeps rows opened wherever their paths still
-exist. In the example below, select **Show seed 43** to switch runs. The
-`nodes` and `api-2` rows stay opened because both runs have them.
-
-Inspector caches what it reads from `data`, so it doesn't show changes made
-to the same object in place. To show those changes, pass a new object or Map.
-
-```tsx
-import { useState } from 'react'
-import { Box, Button, Inspector, inspectorPathKey, type InspectorPath } from '@antadesign/anta'
-
-const runs = [
-  { seed: 42, status: 'failing', nodes: { 'api-1': { role: 'leader', term: 7 }, 'api-2': { role: 'follower', term: 7 } } },
-  { seed: 43, status: 'passing', nodes: { 'api-2': { role: 'leader', term: 8 }, 'api-3': { role: 'follower', term: 8 } } },
-]
-const nodesPath: InspectorPath = [{ type: 'property', key: 'nodes' }]
-const peerPath: InspectorPath = [...nodesPath, { type: 'property', key: 'api-2' }]
-const defaultOpen = [[], nodesPath, peerPath].map(inspectorPathKey)
-
-function Demo() {
-  const [index, setIndex] = useState(0)
-  return (
-    <Box display="grid" gap={12} style={{ width: '100%' }}>
-      <Box>
-        <Button size="small" priority="secondary" label={`Show seed ${runs[1 - index].seed}`} onClick={() => setIndex(1 - index)} />
-      </Box>
-      <Inspector data={runs[index]} defaultOpen={defaultOpen} aria-label="Run" />
-    </Box>
-  )
-}
-```
-
-A range's key depends on the list's length and on `chunkSize`. To keep rows
-opened when either changes, save the rows' paths instead of their keys. When
-you restore them, use `inspectorExpandToPath` to find the new ranges, and
-`inspectorPathKey` to open each saved row.
-
 ## Inspecting errors
 
 An error's summary shows its name and message. To read its `cause` and
 `stack`, open the error, such as `failure` in the example below. An
-`AggregateError` also lists its `errors`. The `self` property refers back to
-the object that holds it, and selecting it moves focus to that row, which the
-[Circular references](#circular-references) section describes.
-
-To avoid running your code while users inspect a value, Inspector never calls
-getters. Getter properties on objects don't appear, and an array element
-defined by a getter appears as `<getter>`.
+`AggregateError` also lists its `errors`. An opened error also shows the
+error's other enumerable properties, such as a `code` field. The `self`
+property refers back to the object that holds it, and selecting it moves focus
+to that row, which the [Circular references](#circular-references) section
+describes.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -609,13 +610,19 @@ function Demo() {
 Inspector gives each JavaScript type its own summary, and shows the value's
 contents when users open its row.
 
+An object shows its enumerable data properties, including inherited ones,
+although **Copy JSON** copies only its own. To avoid running your code while
+users inspect a value, Inspector never calls getters. Getter properties don't
+appear, and an array element defined by a getter appears as `<getter>`.
+
 ### Primitives and long strings
 
 Numbers, bigints, booleans, `null`, and `undefined` each take one row. Strings
-appear in quotes, unless you set the `unquotedStrings` prop. A string that's
-multiline, or longer than 80 characters or your `previewBudget`, can open, so
-users can read its text without escape characters. In the example below,
-`log` and `long` open this way.
+appear in quotes, unless you pass the `unquotedStrings` prop. A string can
+open when it's multiline or longer than `previewBudget`, or longer than 80
+characters when you don't pass `previewBudget`. Users can then read its text
+without escape characters. In the example below, `log` and `long` open this
+way.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -694,8 +701,9 @@ function Demo() {
 
 Inspector shows a symbol by its description, its well-known name, such as
 `Symbol.iterator`, or its registered key. Properties with symbol keys appear
-after the string keys, with labels such as `[Symbol("trace")]`. Only an
-object's own, enumerable data properties appear this way.
+after the string keys, with labels such as `[Symbol("trace")]`. A
+symbol-keyed property appears only when it's the object's own, enumerable
+data property.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -743,7 +751,7 @@ function Demo() {
 ### Classes and instances
 
 A class opens to show its static members, and an instance opens to show its
-own fields. Both labels name the class. A class or instance can open only
+fields. Both labels name the class. A class or instance can open only
 when it has members to show, so in the example below, `Account` and `account`
 open, but `Marker` and `marker` don't.
 
@@ -769,7 +777,7 @@ function Demo() {
 
 A function's label shows its name and kind, such as `ƒ transfer()`,
 `async ƒ load()`, or `ƒ* steps()`, and an anonymous function appears as
-`ƒ ()`. A function opens to show its own properties, and **Copy function**
+`ƒ ()`. A function opens to show its properties, and **Copy function**
 copies its source.
 
 ```tsx
@@ -983,7 +991,7 @@ Alt+click stop opening rows once the branch shows at least 500 rows.
 On **More actions**, press Enter or Space to open the copy menu, and Left or
 Escape to return to the row. Down and Up move to the next or previous row.
 
-When you set the `searchable` prop, the search field's name is **Search**
+When you pass the `searchable` prop, the search field's name is **Search**
 followed by the tree's `aria-label`, such as **Search Region report**.
 
 | Key | Action |
