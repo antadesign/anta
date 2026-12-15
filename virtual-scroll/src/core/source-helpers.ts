@@ -34,6 +34,7 @@ function isArray<T>(source: VirtualScrollSource<T>): source is readonly T[] {
   return Array.isArray(source)
 }
 
+/** Input to `initialVirtualScrollRange`: the props that decide the element's first window of rows. */
 export interface InitialRangeOptions {
   count: number
   follow?: boolean
@@ -41,6 +42,7 @@ export interface InitialRangeOptions {
   maxHeight?: number
   itemMinHeight?: number
   maxNonVirtualItems?: number
+  /** The `initialPosition` prop: the first window starts at its anchor row. */
   initialPosition?: Pick<VirtualScrollRestorePosition, 'anchorIndex'>
 }
 
