@@ -246,9 +246,9 @@ a-tree.tree-actions-near a-tree-actions {
 
 ### Aligning row actions
 
-By default, actions sit right after the label. To line them up at the end of
-each row instead, set `actionsPlacement="end"`. Selecting the empty space
-next to the actions opens or closes the branch.
+Actions render right after the row label by default. To line them up at the
+end of each row instead, set `actionsPlacement="end"`. Selecting the empty
+space next to the actions opens or closes the branch.
 
 ```tsx
 const items = services.map(service => ({
