@@ -457,7 +457,15 @@ export const Inspector = ({
           onCopied={() => update(({ copyKeys }) => ({ copyKeys: remount(copyKeys, "json") }))}
         >
           {json && "warningDetails" in json && json.warningDetails
-            ? <Tooltip placement="right">{json.warningDetails.map((line, i) => <div key={i}>{line}</div>)}</Tooltip>
+            ? <Tooltip placement="right">{json.warningDetails.map(({ why, paths, more }, i) => (
+              // Each path is code, so it reads apart from the sentence before it.
+              <div key={i}>
+                {why}
+                {paths.length ? ": " : null}
+                {paths.flatMap((path, j) => j ? [", ", <code key={j}>{path}</code>] : [<code key={j}>{path}</code>])}
+                {more ? `, and ${more.toLocaleString("en-US")} more` : null}
+              </div>
+            ))}</Tooltip>
             : null}
         </MenuItemCopy>
         <MenuItemCopy

@@ -9,15 +9,16 @@ items that aren't JavaScript values, such as workflow steps, use
 ## Opening one level at a time
 
 By default, Inspector opens the root, so users see its immediate children. To
-open more levels in the initial render, set the `expandDepth` prop. To open
-specific rows instead, use the `defaultOpen` prop, which the
+open more levels in the initial render, pass the number of levels you want
+open to the `expandDepth` prop. To open specific rows instead, use the
+`defaultOpen` prop, which the
 [Controlling open rows](#controlling-open-rows) section describes.
 
 In the example below, open `balances` to see the recorded values, grouped
 into ranges, or `stack` to read the stack trace. Long and multiline strings,
 such as `stack`, open as plain text. An open string shows 5,000 characters at
-a time, and users can select **Show more** to read the rest. To change how
-many characters each page shows, set the `textPageSize` prop.
+a time, and users can select **Show more** to read the rest. Use the
+`textPageSize` prop to change how many characters each page shows.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -57,6 +58,7 @@ instead, so users can copy only that selection.
   Maps, errors, and circular references.
 - **Copy JSON** copies compact JSON. When the conversion changes or skips
   fields, the item shows a warning, and its tooltip lists the affected paths.
+  Each path starts with the copied row's key, such as `options.previous`.
 - **Copy path** copies a JavaScript expression that reaches the value, such as
   `results[0].details.error` or `byKey.get("api-1")`. It's disabled for rows
   that no such expression reaches, such as Set items.
@@ -666,8 +668,9 @@ Each Map entry has its own row, which opens to show its `key` and `value`
 separately. Inspector numbers Map entries and Set items by their position.
 Empty collections appear as `Map{}` and `Set{}`.
 
-**Copy path** works for Map entries with keys such as `'api-1'` or `7`. It's disabled for Set items, for Map `key` rows, and for entries with
-object or symbol keys.
+**Copy path** works for Map entries with keys such as `'api-1'` or `7`. It's
+disabled for Set items, for Map `key` rows, and for entries with object or
+symbol keys.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'

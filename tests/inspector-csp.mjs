@@ -721,10 +721,15 @@ for (const engine of engines) {
     // The paths are in the item's tooltip, a line per change, so they can't widen the menu.
     const details = await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().locator('a-tooltip > div').allTextContents()
     assert.deepEqual(details.filter(line => line !== ''), [
-      'JSON has no undefined, so JSON.stringify skips properties holding it: .note',
-      'JSON has no symbol keys, so JSON.stringify skips them: [Symbol("internal")]',
-      'JSON has no dates, so JSON.stringify writes them as ISO text: .at',
+      'JSON has no undefined, so JSON.stringify skips properties holding it: run.note',
+      'JSON has no symbol keys, so JSON.stringify skips them: run[Symbol("internal")]',
+      'JSON has no dates, so JSON.stringify writes them as ISO text: run.at',
     ])
+    // Each path is code, in the monospace font, apart from the sentence.
+    const paths = page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().locator('a-tooltip code')
+    assert.deepEqual(await paths.allTextContents(), ['run.note', 'run[Symbol("internal")]', 'run.at'])
+    const fonts = await paths.first().evaluate(code => [getComputedStyle(code).fontFamily, getComputedStyle(code.parentElement).fontFamily])
+    assert.notEqual(fonts[0], fonts[1], 'a path uses a different font from its sentence')
     if (engine === chromium) {
       await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
       await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === lossy.copy, 'Copy JSON did not copy with a warning')
