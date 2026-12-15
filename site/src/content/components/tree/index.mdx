@@ -50,10 +50,10 @@ Pass your top-level items to the `items` prop, and give each item a `label`.
 To make an item a branch, list the items nested inside it in its `children`
 array. An item without `children` is a leaf, with nothing nested inside it.
 
-Tree opens and closes branches itself. List the items that start opened in
-`defaultOpen`. Listing a nested item also opens every branch above it, so you
-can list only the item you want to show. To set the open items from your
-application, pass the `open` prop. You can read more about this in the
+To show items as opened in the initial render, put them in an array passed to
+the `defaultOpen` prop. Listing a nested item there also opens every branch
+above it. To set the open items from your application, use the `open` prop.
+You can read more about this in the
 [Controlling open branches](#controlling-open-branches) section.
 
 </Col>
@@ -93,14 +93,16 @@ out an item's `id`, Tree generates one by joining the labels from the top
 level down with `/`. In the example above, `Tests/Integration` is the
 Integration branch inside Tests.
 
-Set `id` yourself when a label can change or repeat, or when you want to use a
-key from your data. A generated ID changes whenever the item's label or parent
-changes. When that happens, a branch that was open can close, and the item
-passed to `current` is no longer found. Tree uses your ID exactly as given,
-and the generated IDs of the items below it start with your ID. When a
+A generated ID changes whenever the item's label or parent changes. When a
 generated ID is already taken, Tree adds `~2`, `~3`, and so on. For example, a
-second top-level `Lint` gets the ID `Lint~2`. Tree doesn't change the IDs you
-set, so make sure each one is unique.
+second top-level `Lint` gets the ID `Lint~2`.
+
+Set `id` yourself when a label can change or repeat, or when you want to use a
+key from your data. Tree uses your ID exactly as given. Items below it that
+don't have their own `id` get generated IDs that start with yours. For
+example, a `Lint` item inside an item with `id: 'run-42'` gets the ID
+`run-42/Lint`, so renaming its parent doesn't change it. Tree doesn't change
+the IDs you set, so make sure each one is unique.
 
 <span id="render-labels-from-your-data"></span>
 
@@ -112,8 +114,8 @@ set, so make sure each one is unique.
 Use the `renderLabel` function to stipulate what each row shows, such as a
 `name` field from your data. Tree calls it with the item and the item's
 state, which tells you whether a branch is opened and how deep the item sits
-in the tree. If a label contains a control, such as a button or a checkbox,
-clicking the control doesn't open or close the row.
+in the tree. If a label contains a control, such as a button, clicking the
+control doesn't open or close the row.
 
 When you use `renderLabel`, items don't need a `label` field. Tree still reads
 the fields defined by the `TreeItem` type, such as `id`, `indicator`,
@@ -207,7 +209,7 @@ The `indicator` prop accepts a `TreeIndicator` value, in one of three forms:
 a built-in shape name (`chevron`, `triangle`, or `plus`), a node such as
 `<Icon shape="file" />` to show the same icon in every state, or a
 `{ closed, open }` object with a node for each state. To use a custom icon,
-pass it as a node; a custom shape name on its own isn't accepted. Expander's
+pass it as a node; a custom shape name on its own shows as text. Expander's
 `indicator` prop accepts the same values.
 
 To choose each row's indicator based on the item or its state, use the
@@ -292,10 +294,10 @@ Actions stay hidden until someone hovers over or focuses the row. On touch
 screens, they're always visible. To reach the first action with the keyboard,
 press Right from an opened branch or a leaf.
 
-To add a menu that every row shares, place a `Menu` component with the `context`
-prop immediately after `Tree`. You can open the menu by
-right-clicking a row, by pressing Shift+F10 or the Menu key, or by clicking
-an action button that has `opensMenu`. Before the menu opens, Tree calls
+To add a menu that every row shares, place a `Menu` component with the
+`context` prop immediately after `Tree`. You can open the menu by
+right-clicking a row, by pressing Shift+F10 or the Menu key, or by clicking an
+action button that has `opensMenu`. Before the menu opens, Tree calls
 `onItemMenu` with the row's ID, so you can choose what the menu shows.
 
 </Col>
@@ -440,11 +442,12 @@ export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id
 
 ## Controlling open branches
 
-When your application needs to decide which branches are opened, such as for
-a **Close all** button, pass their IDs to the `open` prop. Tree will then call
+When your application needs to decide which branches are opened, such as for a
+**Close all** button, pass their IDs to the `open` prop. Tree will then call
 `onStateChange` with a request for each change instead of applying it. To
-update your list, pass it and the request to the `applyOpenRequest` function,
-which keeps both changes when two requests arrive before your next render.
+update your list, pass your current list and the request to the
+`applyOpenRequest` function. It returns the updated list and keeps both
+changes when two requests arrive before your next render.
 
 ```tsx
 import { Tree, applyOpenRequest } from '@antadesign/anta/bundle'
@@ -458,13 +461,15 @@ import { Tree, applyOpenRequest } from '@antadesign/anta/bundle'
 ```
 
 To stop a branch from opening or closing, call `event.preventDefault()` in
-`onStateChange`. With the `open` prop, leave the request out of your list
-instead.
+`onStateChange`. If you pass the `open` prop, Tree changes nothing on its own,
+so skip updating your list for that request instead.
 
-Alt+click and Alt+Enter open or close a branch and every branch inside it.
-Tree reports this as a `subtree` request in the `scope` field. Its `ids`
-include only the branches already in `items`, so if you control `open` and
-the whole subtree should stay opened, also add the branches you load later.
+```tsx
+onStateChange={(_event, detail) => {
+  if (detail.ids.includes('locked')) return // never apply this request
+  setOpen(current => applyOpenRequest(current, detail))
+}}
+```
 
 ### Loading children on demand
 
@@ -477,7 +482,12 @@ shows as a branch, and load its children when it opens. In this example,
 
 Keep track of the IDs you've requested, so reopening a branch reuses its load
 instead of starting a new one. If a load fails, remove its ID so the branch
-can try again. The **Close all** button sets `open` to an empty list.
+can try again. The **Close all** button in this example sets `open` to an
+empty list.
+
+Alt+click and Alt+Enter open a branch and every branch inside it, but only
+the branches already in `items`, not children that load later. To keep a
+whole subtree opened, also open the branches you load later.
 
 </Col>
 <Col width={2}>
@@ -560,7 +570,7 @@ written in JSX, pass a `getText` function.
 
 ```tsx folded
 import { useState, type ReactNode } from 'react'
-import { Box, Tree, TreeSearchBar, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta/bundle'
+import { Box, Tree, TreeSearchBar, applyOpenRequest, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta/bundle'
 
 type FileEntry = { path: string; name: string; entries?: FileEntry[] }
 
@@ -598,7 +608,7 @@ function FileSearch({ files }: { files: FileEntry[] }) {
         aria-label="Repository"
         items={toItems(files, name => treeHighlight(name, query))}
         open={open}
-        onStateChange={(_event, { next }) => setOpen(next)}
+        onStateChange={(_event, detail) => setOpen(current => applyOpenRequest(current, detail))}
         current={index === null ? undefined : matches[index]?.id}
       />
     </Box>
