@@ -403,9 +403,9 @@ and a quick selection can act on the wrong row. The menu in the
 [Actions and menus](#actions-and-menus) example avoids this by looking up the
 row only when someone selects a command.
 
-To make the menu wait, pass the `deferItemMenu` prop. Tree then calls
-`onItemMenu` with a `request` value. Render that row's commands and pass the
-same value to `data-menu-ready` on `Menu`, and the menu opens once the two
+To make the menu wait, pass the `deferItemMenu` prop. Tree will then call
+`onItemMenu` with a `request` value, render that row's commands, and pass the
+`request` value to `data-menu-ready` on `Menu`, which will open once the two
 values match. A newer request replaces a waiting one.
 
 ```tsx
@@ -433,28 +433,11 @@ export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id
 
 ## Controlling open branches
 
-When your application needs to decide which branches are opened, for example
-to add a **Close all** button, pass the IDs of the opened branches to the
-`open` prop. These are the same IDs that `defaultOpen` uses, which the
-[Item IDs](#item-ids) section describes.
-
-With `open` set, Tree shows exactly those branches as opened and never changes
-them on its own. Instead, each click or key press that would open or close a
-branch calls `onStateChange` with a request. The request has these fields:
-
-- `ids`: the items to open or close, starting with the item that was
-  requested.
-- `state`: `'open'` or `'closed'`.
-- `scope`: `'subtree'` when the request comes from Alt+click or Alt+Enter,
-  and `'item'` otherwise.
-- `next`: the opened IDs after this request, based on the last render.
-- `prev`: the opened IDs at the last render.
-
-To update your list, pass it and the request to the `applyOpenRequest`
-function. It adds or removes only the IDs in the request's `ids`. This is
-safer than setting `open` to the request's `next` value. Two requests can
-arrive before your next render, and both carry the same `prev`, so setting
-`open` to `next` would drop the first request.
+When your application needs to decide which branches are opened, such as for
+a **Close all** button, pass their IDs to the `open` prop. Tree will then call
+`onStateChange` with a request for each change instead of applying it. To
+update your list, pass it and the request to the `applyOpenRequest` function,
+which keeps both changes when two requests arrive before your next render.
 
 ```tsx
 import { Tree, applyOpenRequest } from '@antadesign/anta/bundle'
@@ -467,32 +450,27 @@ import { Tree, applyOpenRequest } from '@antadesign/anta/bundle'
 />
 ```
 
-You can also stop a branch from opening or closing. How you do this depends
-on who applies the request. Without the `open` prop, Tree applies each request
-itself, so call `event.preventDefault()` in `onStateChange`. With the `open`
-prop, leave the request out of your list.
+To stop a branch from opening or closing, call `event.preventDefault()` in
+`onStateChange`. With the `open` prop, leave the request out of your list
+instead.
 
-Alt+click and Alt+Enter open or close a branch together with every branch
-inside it. For this `subtree` request, `ids` lists the branch and every
-branch below it in `items`, skipping disabled branches and their descendants.
-A branch with `children: []` is included, but the branches inside it that
-haven't loaded yet aren't. Without the `open` prop, Tree applies these IDs
-for you. With the `open` prop, you apply them. If the whole subtree should
-stay opened, also add the branches you load later.
+Alt+click and Alt+Enter open or close a branch and every branch inside it.
+Tree reports this as a `subtree` request in the `scope` field. Its `ids`
+include only the branches already in `items`, so if you control `open` and
+the whole subtree should stay opened, also add the branches you load later.
 
-### Load children on demand
+### Loading children on demand
 
 <Columns reverse>
 <Col width={3}>
 
-When a branch's children come from a server, give the branch an empty
-`children: []` array until they arrive, so it shows as a branch. Load its
-children when it opens. In this example, `onStateChange` starts each load.
+When a branch's children come from a server, give it `children: []` so it
+shows as a branch, and load its children when it opens. In this example,
+`onStateChange` starts each load.
 
-Keep track of the IDs you've requested, so that reopening a branch reuses a
-load that's in progress or finished instead of starting a new one. If a load
-fails, remove its ID, so the branch tries again the next time it opens. The
-**Close all** button sets `open` to an empty list.
+Keep track of the IDs you've requested, so reopening a branch reuses its load
+instead of starting a new one. If a load fails, remove its ID so the branch
+can try again. The **Close all** button sets `open` to an empty list.
 
 </Col>
 <Col width={2}>
@@ -543,61 +521,28 @@ export function TestRuns({ roots, load }: TestRunsProps) {
 </Col>
 </Columns>
 
-## Mark the current item
-
-To highlight an item, such as a search match, pass its ID to the `current`
-prop. A row is visible only when all of its ancestors are opened, so add their
-IDs to `open` as well. When `current` changes, Tree scrolls the row into view
-without moving focus. Someone typing in a search field can keep typing.
-
-To find an item's ancestors, use the `treeSearch` function. Each match it
-returns includes an `ancestors` list, outermost first. To look up any item
-this way, search by ID:
-
-```tsx
-const [match] = treeSearch(items, id => id === target, { getText: item => item.id })
-setOpen(open => [...new Set([...open, ...(match?.ancestors ?? [])])])
-```
-
-If Tree generated every ID on the path, you can also read the ancestors from
-the ID itself: they're the parts before each `/`. For example, the ancestors
-of `src/ledger/transfer.ts` are `src` and `src/ledger`. This doesn't work for
-IDs you set yourself.
-
-To move keyboard focus to a visible item, pass `{ id, n }` to the
-`focusRequest` prop. To focus the same item again later, change `n`. Tree
-doesn't scroll or move focus on its first render. It responds only when
-`current` or `focusRequest` changes after that.
-
 ## Search
 
 <Columns reverse>
 <Col width={3}>
 
-To let people search a tree, put a `TreeSearchBar` component before it. This
-example uses a `Box` to space the two. Find the matches with the `treeSearch`
-function, which returns them in the order they appear in the tree, including
-matches inside closed branches. To reveal a match, add its `ancestors` to
-`open` and pass its `id` to `current`. To mark the matching text in each
-label, use the `treeHighlight` function.
+To let users search a tree, put a `TreeSearchBar` component before it, as
+this example does with a `Box` to space them. The `treeSearch` function finds
+the matches in tree order, including inside closed branches. To reveal a
+match, add its `ancestors` to `open` and pass its `id` to the `current` prop,
+which the [Marking the current item](#marking-the-current-item) section
+describes. To mark the matching text, use the `treeHighlight` function.
 
-In the search field, people can press Enter for the next match, Shift+Enter
-for the previous match, or Escape to clear the field. They can also select
-**Next match** or **Previous match**.
+In the search field, users can press Enter for the next match, Shift+Enter
+for the previous one, or Escape to clear the field, or select **Next match**
+or **Previous match**. If your own search stops early, such as at a result
+limit, set the `partial` prop on `TreeSearchBar` so the count reads like
+`120+ matches`.
 
-`treeSearch` always returns every match. If you use your own search that
-stops early, for example at a result limit, set the `partial` prop on
-`TreeSearchBar` so the count reads like `120+ matches`. Inspector shows a
-count like this too, as its [Search results](/inspector/#search-results)
-section describes.
-
-A string query matches literal text and ignores case. For other kinds of
-matching, pass a `RegExp` or a function. To skip searching, for example when
-someone has typed a pattern that isn't valid, pass `null`. `treeSearch`
-returns an empty array for `null` and for an empty string.
-
-By default, `treeSearch` searches string labels. To search a different field,
-or to give it the text of a label written in JSX, pass a `getText` function.
+A string query matches literal text and ignores case. For other matching,
+pass a `RegExp` or a function, or pass `null` to skip the search. By default,
+`treeSearch` searches string labels. To search another field, or a label
+written in JSX, pass a `getText` function.
 
 </Col>
 <Col width={2}>
@@ -660,9 +605,14 @@ function FileSearch({ files }: { files: FileEntry[] }) {
 <Columns reverse>
 <Col width={3}>
 
-Pass a matcher function when you want to decide what counts as a match. This
-example matches file extensions. Enter `ts` or `md` in its search field to
-find the files of that type.
+To decide what counts as a match, pass a matcher function to `treeSearch` in
+place of the string query. It receives each item's text and returns `true`
+for a match. This example matches file extensions, so entering `ts` or `md`
+finds the files of that type.
+
+`treeSearch` searches only the data in `items`, so it can't find children
+that haven't loaded. For data that loads on demand, search on the server, then
+load the branches that lead to the match before you reveal it.
 
 </Col>
 <Col width={2}>
@@ -681,21 +631,35 @@ const matches = treeSearch(items, matcher)
 </Col>
 </Columns>
 
-`treeSearch` covers only the data you've passed to `items`, so it can't find
-children that haven't loaded yet. To search data that loads on demand, search
-on the server. Then load the branches that lead to the match before you
-reveal it. To search Inspector data instead, see the Inspector page's
-[Search a value](/inspector/#search-a-value) section.
+## Marking the current item
+
+To highlight an item, such as a search match, pass its ID to the `current`
+prop, and add its ancestors' IDs to `open` so the row is visible. When
+`current` changes, Tree scrolls the row into view without moving focus, so
+people can keep typing in a search field.
+
+To find an item's ancestors, search for its ID with the `treeSearch`
+function. Each match includes an `ancestors` list, outermost first:
+
+```tsx
+const [match] = treeSearch(items, id => id === target, { getText: item => item.id })
+setOpen(open => [...new Set([...open, ...(match?.ancestors ?? [])])])
+```
+
+To move keyboard focus to a visible item, pass `{ id, n }` to the
+`focusRequest` prop, and change `n` to focus the same item again. Neither
+`current` nor `focusRequest` acts on the first render, only when it changes
+after that.
 
 <Disclosure title="Keyboard and accessibility" id="keyboard-accessibility">
 
-Give each tree an `aria-label`, so people using a screen reader can tell what
-the tree contains. Screen readers announce each item's label, its level, and
-whether it's opened or closed.
+Give each tree an `aria-label` so people using a screen reader can tell what
+it contains. Screen readers announce each item's label, level, and whether
+it's opened.
 
 Press Tab to move focus into the tree, then use the arrow keys to move between
-visible rows. When focus leaves the tree and comes back, it returns to the row
-that was last active.
+visible rows. When focus comes back to the tree, it returns to the last active
+row.
 
 | Key | Action |
 | --- | --- |
@@ -708,14 +672,12 @@ that was last active.
 | Alt+Enter or Alt+click | Open or close a branch and its descendants |
 | Shift+F10 / Menu key | Open the context menu for the row |
 
-When focus is on a row's actions, press Right and Left to move between them.
-To return to the row, press Escape, or press Left on the first action. Down
-and Up move to the next or previous row, and Enter or Space activates the
-focused action.
+On a row's actions, Right and Left move between them, and Escape, or Left on
+the first action, returns to the row. Down and Up move to the next or previous
+row, and Enter or Space activates the focused action.
 
-When someone activates a leaf by clicking it or pressing Enter or Space, Tree
-calls the item's `onClick` handler, if it has one. Disabled items can still
-receive focus, but they can't be activated, opened, or closed.
+Activating a leaf calls its `onClick` handler, if it has one. Disabled items
+can still receive focus, but they can't be activated, opened, or closed.
 
 </Disclosure>
 
@@ -806,12 +768,11 @@ One match that `treeSearch` returns.
 
 <Disclosure title="Web component">
 
-To build a tree in HTML without the JSX component, use the `a-tree` and
-`a-tree-item` elements, and put each branch's child items in an `a-tree-group`
-element. To let the element open and close a branch on its own, set the
-branch's `default-state` attribute to `open` or `closed`. If your application
-controls the branch, use the `state` attribute instead. Leave out both
-attributes for a leaf.
+To build a tree in HTML, use the `a-tree` and `a-tree-item` elements, with
+each branch's children in an `a-tree-group`. To let the element open and
+close a branch, set its `default-state` attribute to `open` or `closed`. If
+your application controls the branch, use `state` instead. A leaf has
+neither.
 
 ```html
 <a-tree role="tree" tabindex="0" aria-label="Project files">
@@ -829,18 +790,15 @@ attributes for a leaf.
 </a-tree>
 ```
 
-In this markup, `tabindex="0"` on `a-tree` makes the tree itself the Tab
-stop. The JSX component works differently: it moves `tabindex="0"` to the
-active item.
+Here, `tabindex="0"` makes `a-tree` the Tab stop. The JSX component puts it
+on the active item instead. To size the rows, set `size` on `a-tree` to
+`small`, `medium`, or `large`. For pill-shaped rows, add `round`.
 
-To size the rows, set the `size` attribute on `a-tree` to `small`, `medium`,
-or `large`. For pill-shaped rows, add the `round` attribute.
-
-Put a row's buttons inside an `a-tree-actions` element, as a child of
-`a-tree-row`. Give each button `tabindex="-1"`, so people reach it with the
-arrow keys instead of Tab. To give a native `button` the same styling and size
-as a JSX Tree action, add the `data-anta` attribute. To place the buttons at
-the end of the row, set `actions-placement="end"` on `a-tree`.
+Put a row's buttons in an `a-tree-actions` element inside `a-tree-row`, and
+give each `tabindex="-1"` so people reach it with the arrow keys. The
+`data-anta` attribute gives a native `button` the styling of a JSX Tree
+action. To place the buttons at the end of the row, set
+`actions-placement="end"` on `a-tree`.
 
 ```html
 <a-tree-actions>
@@ -850,9 +808,9 @@ the end of the row, set `actions-placement="end"` on `a-tree`.
 </a-tree-actions>
 ```
 
-To make an action open the `<a-menu context>` that follows the tree, add the
-`data-opens-menu` attribute to the button. Also set `aria-haspopup="menu"`, so
-screen readers announce that the button opens a menu.
+To make an action open the `<a-menu context>` that follows the tree, add
+`data-opens-menu`, and set `aria-haspopup="menu"` so screen readers announce
+the menu.
 
 ```html
 <button type="button" data-anta priority="tertiary" tabindex="-1"
@@ -861,22 +819,21 @@ screen readers announce that the button opens a menu.
 </button>
 ```
 
-To disable a row, set both the `disabled` and `aria-disabled="true"`
-attributes on its `a-tree-item`.
+To disable a row, set both `disabled` and `aria-disabled="true"` on its
+`a-tree-item`.
 
-The HTML and JSX versions treat closed branches differently. An HTML tree
-hides a closed branch's descendants with CSS, so they keep their state. The
-JSX component removes them from the page when the branch closes. If
-descendants need to keep state, store it in your application.
+An HTML tree hides a closed branch's descendants with CSS, so they keep their
+state. The JSX component removes them, so store any state they need in your
+application.
 
-Subtree requests skip every disabled item and its descendants. If an update
-hides or removes the active item, its nearest remaining ancestor becomes
-active instead. If focus was inside the tree, it moves to that ancestor too.
+Subtree requests skip disabled items and their descendants. If an update hides
+or removes the active item, its nearest remaining ancestor becomes active, and
+takes focus if focus was in the tree.
 
-If you register elements individually instead of loading them all, also
-register `a-button`, `a-icon`, and `a-tooltip` for JSX row actions.
+If you register elements individually, also register `a-button`, `a-icon`,
+and `a-tooltip` for JSX row actions.
 
-The elements send these events when people interact with the tree:
+The elements send these events:
 
 | Event | Fired on | Detail | Sent when |
 | --- | --- | --- | --- |
@@ -888,26 +845,24 @@ The elements send these events when people interact with the tree:
 | `itemmenu` | `a-tree` | `{ id, request }` | When the tree requests a context menu. Includes `request` when using `data-defer-menu`. |
 
 To handle an item's `itemstatechange` and `itemactivate` events on `a-tree`,
-give the item an `item-id` attribute.
+give the item an `item-id`.
 
-To focus an item, set `data-focus="<item-id>#<n>"` on `a-tree`. To scroll an
-item into view without moving focus, set `data-reveal="<item-id>#<n>"`. Both
-attributes take effect only when they change after the tree is added to the
-page.
+To focus an item, set `data-focus="<item-id>#<n>"` on `a-tree`. To scroll it
+into view without moving focus, set `data-reveal` the same way. Both act only
+when they change after the tree is added to the page.
 
-To make the context menu wait for its contents, as `deferItemMenu` does in
-JSX, set `data-defer-menu` on `a-tree`. Read the `request` from the
-`itemmenu` event. When the menu's contents are ready, set `data-menu-ready`
-on the `a-menu` that follows the tree to the same value. You can read why
-this is needed in the
-[Deferring opening the menu](#deferring-opening-the-menu) section.
+To make the context menu wait for its contents, set `data-defer-menu` on
+`a-tree`. When the contents for the `itemmenu` event's `request` are ready,
+set `data-menu-ready` on the following `a-menu` to that value. The
+[Deferring opening the menu](#deferring-opening-the-menu) section explains
+why.
 
 </Disclosure>
 
 <Disclosure title="Styling">
 
-Give Tree a `className` so your CSS applies only to that tree. You can then
-style the tree's parts by selecting these elements:
+Give Tree a `className` so your CSS applies only to that tree, then style its
+parts:
 
 - `a-tree-row`: set `padding-inline-start` to change the padding at the start
   of each row, which is the left side in a left-to-right layout.
@@ -918,20 +873,17 @@ style the tree's parts by selecting these elements:
   actions.
 
 To style the current row, select `[data-current] > a-tree-row`. To style
-branches by state, or the active item, use `:state(open)`, `:state(closed)`,
-or `:state(active)` on `a-tree-item`.
-
-Anta's styles sit in cascade layers, so any CSS you write outside a layer
-overrides them without `!important`. You can read more about this in the
+items by state, use `:state(open)`, `:state(closed)`, or `:state(active)` on
+`a-tree-item`. Anta's styles sit in cascade layers, so CSS outside a layer
+overrides them. You can read more in the
 [Cascade layers](/install/#cascade-layers) section of Install and configure.
 
 <Columns reverse>
 <Col width={3}>
 
-This example gives the tree `className="tree-compact"`. Its CSS uses that
-class to set a smaller font size, indent each level by `1em`, remove the
-rows' vertical padding, add padding at the start of each row, and color the
-labels of enabled items.
+This example's `tree-compact` class sets a smaller font size, a `1em` indent,
+no vertical row padding, extra padding at the start of each row, and a color
+for enabled labels.
 
 </Col>
 <Col width={2}>
