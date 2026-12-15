@@ -48,6 +48,7 @@ export interface TableColumn<T> {
   width?: number
   /** Minimum width for a column that shares the free width. Defaults to the width inferred from the first rows. */
   minWidth?: number
+  /** Maximum width for a column that shares the free width. */
   maxWidth?: number
   /** Header text, `null` for a blank header, or a title with a tooltip. Defaults to the key. */
   header?: string | null | TableColumnHeader
@@ -64,6 +65,7 @@ export interface TableColumn<T> {
   cellClassName?: string
   /** `false` turns sorting off, a function replaces the comparison. Primitive columns sort by default. */
   sorting?: boolean | TableCompare
+  /** Keeps the column at that edge while the rows scroll sideways. A pinned column keeps its width. */
   pin?: 'left' | 'right'
 }
 
@@ -74,34 +76,62 @@ export interface TableFilterOption {
   /** Facet label. Defaults to the key. */
   label?: string
   icon?: SelectFacetMultiple['icon']
+  /** The values to offer. A row passes when its value in `key` is one of the selected ones. */
   options: SelectFacetMultiple['options']
+  /** Renders an option's row in the menu. Return `null` for the default layout. */
   renderOption?: SelectFacetMultiple['renderOption']
 }
 
 /** A horizontal span to bring into view, in content pixels, clear of pinned columns on either side. */
 export interface TableRevealX {
+  /** Start of the span, from the left edge of the content. */
   left: number
   width: number
+  /** Width the left-pinned columns cover. */
   insetStart?: number
+  /** Width the right-pinned columns cover. */
   insetEnd?: number
 }
 
 /** Props a virtualizer receives. `VirtualScroll` from `@antadesign/virtual-scroll` accepts them. */
 export interface TableVirtualizerProps<R> extends BaseProps {
+  /** The displayed rows, filtered and in sort order. */
   items: TableRangeSource<R>
+  /** Renders one mounted row, by its display index. */
   renderItem: (item: R, index: number) => React.ReactNode
+  /** The header row: pinned above the rows, and scrolled sideways with them. */
   header?: React.ReactNode
   empty?: React.ReactNode
+  /** Height in pixels, header included. */
   height?: number
+  /** Minimum row height, border included; rows not measured yet are assumed to be this tall. */
   itemMinHeight?: number
+  /** Every row is exactly `itemMinHeight` tall, so rows are not measured. */
   itemHeightFixed?: boolean
+  /** Up to this many rows, every row is mounted and none are virtualized. */
+  maxNonVirtualItems?: number
+  /** Width every row shares: the columns' total. Wider than the list, the rows scroll sideways. */
   contentWidth?: number
+  /** Changes when measured row heights no longer apply: after a filter, sort, or column layout change. */
   contentKey?: string
+  /** Start at the last row and keep it in view as rows are appended. */
   follow?: boolean
+  /** Display indices to mark on the scrollbar track: the rows with search matches. */
   marks?: Iterable<number>
+  /** The active search match to bring into view: its row, its cell, and the cell's horizontal span. A new `key` reveals again. */
   reveal?: { index: number, key?: string, target?: string, x?: TableRevealX }
+  /** Key combinations whose browser default is prevented, such as `Mod+f` while search is on. */
   interceptKeys?: string
-  onContentSizeChange?: (event: CustomEvent<{ height: number | null, width: number }>, detail: { height: number | null, width: number }) => void
+  /** Reports the rows' measured height, `null` until every row is measured, and their width. */
+  onContentSizeChange?: (event: CustomEvent<TableContentSize>, detail: TableContentSize) => void
+}
+
+/** A virtualizer's content-size report. */
+export interface TableContentSize {
+  /** The row count the report describes; without it, the table assumes its current count. */
+  count?: number
+  height: number | null
+  width: number
 }
 
 /** A component that renders rows on demand, such as `VirtualScroll`. */
@@ -121,6 +151,7 @@ export interface TableProps<T> extends BaseProps {
    * mounted in a native scroll container.
    */
   virtualizer?: TableVirtualizer
+  /** More props for the virtualizer, such as `wheelActivation` for `VirtualScroll`. */
   virtualizerProps?: TableVirtualizerOptions
 
   /**
@@ -128,7 +159,9 @@ export interface TableProps<T> extends BaseProps {
    * row count are outside it. Fewer rows than fill `height` shrink the frame to them, so it never leaves a gap.
    */
   height?: number | 'auto'
+  /** Minimum frame height in pixels, even when the container is shorter. */
   minHeight?: number
+  /** Maximum frame height in pixels, also while expanded. */
   maxHeight?: number
   /** Rows the frame fits before its container asks for more.
    * @defaultValue 10 */
@@ -136,7 +169,8 @@ export interface TableProps<T> extends BaseProps {
   /** Frame width in pixels. Defaults to the width of the container. */
   width?: number
   maxWidth?: number
-  /** @defaultValue 34 */
+  /** Header height in pixels; values below the default are ignored.
+   * @defaultValue 34 */
   headerHeight?: number
   hideHeader?: boolean
   /** Hides the row count below the frame. `false` shows it.
@@ -149,11 +183,13 @@ export interface TableProps<T> extends BaseProps {
   rowMaxHeight?: number
   /** Every row is `rowMinHeight` tall; cell text does not wrap. */
   rowHeightFixed?: boolean
+  /** Class for a row, from the row and its index in `data`. */
   rowClassName?: (row: T, index: number) => string | undefined
   /** Row and column borders.
    * @defaultValue { row: true, column: true } */
   borders?: { row?: boolean, column?: boolean }
 
+  /** Fires on every row click, with the row and its index in `data`, with or without selection. */
   onRowClick?: (event: MouseEvent, row: T, index: number) => void
   /** Selected rows, by index in `data`. Pair with `onSelectChange`. */
   selected?: readonly number[]
@@ -213,7 +249,6 @@ export interface TableProps<T> extends BaseProps {
   follow?: boolean
   /** Fires with the size of the space the table occupies when it is measured or resized. */
   onContainerResize?: (size: { width: number, height: number }) => void
-  /** Shown when there are no rows. */
   empty?: React.ReactNode
 }
 
@@ -250,6 +285,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
 
   // Only the toolbar reads the width; CSS lays out the columns.
   const [surfaceWidth, setSurfaceWidth] = useState(0)
+  const [spaceHeight, setSpaceHeight] = useState(0)
   // The virtualizer's last complete measurement of every row, kept while the rows re-measure for the same count.
   const [virtualContent, setVirtualContent] = useState<{ count: number, height: number } | undefined>(undefined)
   const [maximized, setMaximized] = useState(false)
@@ -562,23 +598,35 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
           : [...readTableRange(data, start, end)],
       }),
     }
+    // Without a set height the frame stretches into its room, up to the rows' height, so the virtualizer gets the
+    // frame's height from the measured room rather than the room the table asked for.
+    const stretched = sizes.frame === undefined && spaceHeight > 0
+      ? Math.max(sizes.min, Math.min(spaceHeight, sizes.max ?? spaceHeight))
+      : undefined
+    const virtualHeight = (sizes.frame ?? stretched ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER
     body = (
       <Virtualizer
         items={items}
         renderItem={(row, displayIndex) => renderRow(row, displayIndex)}
         header={head}
         empty={emptyContent}
-        height={(sizes.frame ?? sizes.space ?? sizes.min) - TABLE_FRAME_BORDER}
+        height={virtualHeight}
         itemMinHeight={itemMinHeight}
         itemHeightFixed={props.rowHeightFixed}
+        // Virtualize anything past two and a half frames of rows, rather than the virtualizer's fixed default, so a
+        // few hundred rows with rich cells are not all mounted. It stays above the two-frame window the virtualizer
+        // keeps mounted anyway, which it would otherwise ignore the threshold for.
+        maxNonVirtualItems={Math.ceil(virtualHeight / itemMinHeight) * 2.5}
         contentWidth={layout.contentWidth}
         contentKey={contentKey}
         follow={follow}
         marks={searchResult.rows.map(row => row.index)}
         reveal={active && revealKey ? { index: active.rowIndex, key: revealKey, target: SEARCH_ACTIVE, x: revealX } : undefined}
         interceptKeys={searching ? 'Mod+f' : undefined}
-        onContentSizeChange={(_event, { height }) => {
-          if (height !== null) setVirtualContent(previous => previous?.count === count && previous.height === height ? previous : { count, height })
+        onContentSizeChange={(_event, { height, count: measured = count }) => {
+          // A report can arrive after `count` has changed, so it is kept under the count it measured; a report about
+          // the previous rows then never caps the new ones.
+          if (height !== null) setVirtualContent(previous => previous?.count === measured && previous.height === height ? previous : { count: measured, height })
         }}
         {...virtualizerProps}
       />
@@ -633,13 +681,14 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
       focus-target={SEARCH_INPUT}
       onKeyDown={onKeyDown}
     >
-      <Panel maximized={maximized} onStateChange={(_event, { next }) => setMaximized(next)}>
+      <Panel maximized={maximized} noBodyScroll onStateChange={(_event, { next }) => setMaximized(next)}>
         <a-table-surface>
           {showToolbar && <TableToolbar {...toolbarProps()} />}
           <a-table-space>
             {/* Measures the room for the frame inside the panel: maximized, it moves to the top layer and reports the room it got. */}
             <Box observe="size" onMeasureChange={(_event: CustomEvent<BoxMeasurementChange>, { current }: BoxMeasurementChange) => {
               setSurfaceWidth(current.width)
+              setSpaceHeight(current.height)
               props.onContainerResize?.({ width: current.width, height: current.height })
             }} />
             <a-table-frame role="table" aria-rowcount={count + 1}>{body}</a-table-frame>

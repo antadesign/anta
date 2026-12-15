@@ -26,10 +26,12 @@ export type TableDataType = 'number' | 'boolean' | 'string' | 'other'
 
 /** One sorted column. The first entry sorts first; later entries break ties. */
 export interface TableSort {
+  /** The column's key. */
   id: string
   desc: boolean
 }
 
+/** The sort order: sorted columns, most significant first. `[]` keeps the rows in source order. */
 export type TableSorting = TableSort[]
 
 /** How the text filter and search compare text. */
@@ -42,7 +44,9 @@ export interface TableMatchRules {
 
 /** One active filter: the text filter on a column, or a facet's selection. */
 export interface TableColumnFilter {
+  /** The column or facet key. */
   id: string
+  /** The filter text, or the facet's selection. */
   value: unknown
 }
 
@@ -52,6 +56,7 @@ export interface TableColumnFilter {
  */
 export interface TableFilterValue {
   text: string
+  /** Each facet's selection by facet key: an array of selected values for a facet built from `filterOptions`. */
   facets: Record<string, unknown>
 }
 
@@ -77,6 +82,7 @@ export interface TableSearchRequest {
 /** A match inside one string, from `start` up to but not including `end`. */
 export interface TableMatchRange {
   start: number
+  /** Index after the last matched character. */
   end: number
 }
 
@@ -99,6 +105,7 @@ export interface TableSearchResult {
   /** Matching rows in ascending display order, with their match counts. */
   rows: { index: number, matches: number }[]
   total: number
+  /** The scan stopped at `TABLE_SEARCH_MAX_ROWS` matching rows, so more may follow. */
   capped: boolean
   active?: TableSearchPointer
 }
