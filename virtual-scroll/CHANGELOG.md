@@ -4,6 +4,11 @@ Changes that ship in `@antadesign/virtual-scroll`.
 
 ## Unreleased
 
+### Changed
+
+- The `contentsizechange` detail carries `count`, the row count it describes, so
+  a listener that handles it after the rows changed can tell it is stale.
+
 ### Fixed
 
 - VirtualScroll receives the current row range, position, and content size after React hydration with `hydratingEvents: true`. Requires Anta 0.3.40 or later.

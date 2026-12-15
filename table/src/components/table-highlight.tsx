@@ -29,6 +29,7 @@ export interface TableCellSearch {
   request: TableSearchRequest
   /** Index of the table's active match within this cell, or `-1` when it is in another cell. */
   activeIndex: number
+  /** The table's active match is in this cell. */
   isActive: boolean
   /** The text this cell contributes to search. */
   readonly text: string

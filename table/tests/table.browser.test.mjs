@@ -251,17 +251,24 @@ for (const mode of ['virtual', 'plain']) {
 
   test(`${mode}: follow keeps the newest row in view until the reader scrolls up`, async t => {
     const page = await pageFor(t, { mode, count: 100, stream: true, props: { follow: true, height: 300, hideRowCount: false } })
-    const lastVisible = () => page.evaluate(() => {
-      const frame = document.querySelector('a-table-frame').getBoundingClientRect()
-      const visible = [...document.querySelectorAll('a-table-row')].filter(row => {
-        const box = row.getBoundingClientRect()
-        return box.bottom > frame.top + 36 && box.top < frame.bottom
-      })
-      return {
-        last: Number(visible.at(-1)?.querySelector('a-table-cell')?.textContent.slice(4)),
-        count: Number(document.querySelector('a-table-footer').textContent.replace(/\D/g, '')),
-      }
-    })
+    // Rows arrive in tasks between frames and the virtualizer places them in its next frame, so a read in between
+    // can see them a row off. A resize observer reads after that frame's placement, just before it paints.
+    const lastVisible = () => page.evaluate(() => new Promise(resolve => {
+      const probe = document.body.appendChild(document.createElement('div'))
+      new ResizeObserver((_entries, observer) => {
+        observer.disconnect()
+        probe.remove()
+        const frame = document.querySelector('a-table-frame').getBoundingClientRect()
+        const visible = [...document.querySelectorAll('a-table-row')].filter(row => {
+          const box = row.getBoundingClientRect()
+          return box.bottom > frame.top + 36 && box.top < frame.bottom
+        })
+        resolve({
+          last: Number(visible.at(-1)?.querySelector('a-table-cell')?.textContent.slice(4)),
+          count: Number(document.querySelector('a-table-footer').textContent.replace(/\D/g, '')),
+        })
+      }).observe(probe)
+    }))
     const following = await lastVisible()
     assert.ok(following.count - following.last <= 2, JSON.stringify(following))
     await page.mouse.move(500, 250)
