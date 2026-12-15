@@ -1,0 +1,69 @@
+---
+layout: ../../layouts/DocsLayout.astro
+title: TanStack Form
+---
+
+import { Code } from 'astro-expressive-code/components'
+import Preview from '../../components/Preview.astro'
+import FormTanStackFormPreview from '../../components/FormTanStackFormPreview'
+import source from '../../components/FormTanStackFormPreview.tsx?raw'
+
+# TanStack Form
+
+This page runs one form on [TanStack Form](https://tanstack.com/form/latest) 1.33.5. TanStack Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+
+## Test launcher
+
+<Preview>
+  <FormTanStackFormPreview client:only="preact" />
+</Preview>
+
+<Code code={source} lang="tsx" meta="folded" />
+
+Launch the run with **Config image** empty. TanStack Form's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+
+## Field connection
+
+Render each field inside `form.Field`, and build the `name`, `value`, `onChange`, and `onBlur` that `valueProps`, `stateProps`, and `radioProps` take from its `field`.
+
+```tsx
+const held = (field: AnyFieldApi) => ({ name: field.name, value: field.state.value, onChange: field.handleChange, onBlur: field.handleBlur })
+
+<form.Field name="image">
+  {field => <Input label="Config image" {...valueProps(held(field))} />}
+</form.Field>
+<form.Field name="hidden">
+  {field => <Checkbox label="Hide from findings history" {...stateProps(held(field))} />}
+</form.Field>
+```
+
+TanStack Form has no props to spread onto a native input, so this is its only connection.
+
+## Submit, errors, and reset
+
+- Set `noValidate` on the `Form`, so TanStack Form hears every submit.
+- To show a message, set `status="critical"` and pass the field's first error as the `hint`. The example waits until the field was visited.
+- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on the store's `submissionAttempts` and `isSubmitting`.
+- Call `form.reset()` from the form's `onReset`.
+
+```tsx
+const isSubmitting = useStore(form.store, state => state.isSubmitting)
+const attempts = useStore(form.store, state => state.submissionAttempts)
+
+useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [attempts, isSubmitting])
+```
+
+## What works
+
+- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setFieldValue` and `reset`.
+- `onSubmitAsync` receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
+- A field with `mode="array"` adds and removes rows with `pushValue` and `removeValue`. The remaining rows keep their text.
+- A rule can span two fields. With `onChangeListenTo`, the email is required only while the `Switch` is on, and it has to look like an address.
+- Text that `InputDate` can't read stops the launch, and a reset clears it.
+- The output shows the run the server accepted, even when a field changes while the server answers. The example sets it in `onSubmitAsync`: TanStack Form calls `onSubmit` only if every field is still valid afterward.
+- `onSubmitAsync` returns the server's message for a field. An edit to that field clears it, and so does moving focus out of the field.
+- `isSubmitting` from the form's store sets `loading` on the submit `Button`.
+
+## How this was checked
+
+Real keys and clicks ran 32 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0.

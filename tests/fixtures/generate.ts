@@ -2,7 +2,7 @@ import { Database, test, type TestCase } from '@hegeldev/hegel'
 import * as gs from '@hegeldev/hegel/generators'
 import type { FixtureDescription } from './AppFixture'
 
-export const fixtureTypes = ['button', 'checkbox', 'radio-group', 'switch', 'slider', 'tabs', 'input', 'calendar', 'select', 'dialog', 'expander', 'inspector', 'plot', 'tree'] as const
+export const fixtureTypes = ['button', 'checkbox', 'radio-group', 'switch', 'slider', 'tabs', 'input', 'calendar', 'select', 'dialog', 'expander', 'inspector', 'plot', 'tree', 'form'] as const
 
 export const minimumFixtures = 6
 export const maximumFixtures = fixtureTypes.length
@@ -50,11 +50,26 @@ function drawFixture(tc: TestCase, id: string, type: typeof fixtureTypes[number]
     case 'tree': return { id, type, props: {
       controlled: tc.draw(gs.booleans()), indicatorPlacement: pick(tc, ['start', 'start', 'end'] as const), folderIcons: tc.draw(gs.booleans()),
     } }
+    case 'form': return { id, type, props: {
+      fields: pick(tc, formChoices.fields), columns: pick(tc, formChoices.columns),
+      labelWidth: pick(tc, formChoices.labelWidth), width: pick(tc, formChoices.width),
+      disabled: occasionally(tc), loading: occasionally(tc),
+    } }
   }
 }
 
+const formChoices = {
+  fields: [1, 2, 3, 4], columns: [1, 2, 3], labelWidth: [72, 140, '100%'], width: [280, 351, 352, 560, 720],
+} as const
+
 function drawProps(tc: TestCase, fixture: FixtureDescription): FixtureDescription {
   switch (fixture.type) {
+    case 'form': {
+      const prop = pick(tc, ['fields', 'columns', 'labelWidth', 'width', 'disabled', 'loading'] as const)
+      if (prop === 'disabled' || prop === 'loading') return { ...fixture, props: { ...fixture.props, [prop]: !fixture.props[prop] } }
+      const choices: readonly (number | string)[] = formChoices[prop]
+      return { ...fixture, props: { ...fixture.props, [prop]: pick(tc, choices.filter(value => value !== fixture.props[prop])) } }
+    }
     case 'button': {
       const prop = pick(tc, ['disabled', 'loading'] as const)
       return { ...fixture, props: { ...fixture.props, [prop]: !fixture.props[prop] } }

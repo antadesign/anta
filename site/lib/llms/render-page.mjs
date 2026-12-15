@@ -16,7 +16,7 @@ async function readDemo(page, format) {
 /** Render the same catalog entry for the site endpoint and packaged Markdown. */
 export async function renderCatalogPage(page, { sources, changelog, format = 'llms', rewriteLinks = value => value }) {
   if (page.exportContent === 'overview') return overview
-  if (page.exportContent === 'changelog') return changelog.trim()
+  if (page.exportContent === 'changelog') return rewriteLinks(changelog.trim())
 
   const raw = page.body ?? await readFile(page.source, 'utf8')
   let body = rewriteLinks(renderDocumentation(raw, sources).replace(/^# .+$/m, `# ${page.label}`))

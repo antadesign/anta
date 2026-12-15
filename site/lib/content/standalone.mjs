@@ -10,4 +10,9 @@ export const STANDALONE_PAGES = [
   { id: 'credits', path: '/credits/', source: 'src/pages/credits.mdx', nav: false, exportOrder: 80 },
   { id: 'changelog', path: '/changelog/', source: 'src/pages/changelog.astro', title: 'Changelog', nav: false, exportOrder: 90, exportContent: 'changelog' },
   { id: 'changelog/dev', path: '/changelog/dev/', source: 'src/pages/changelog/dev.astro', title: 'Changelog — dev releases', breadcrumbLabel: 'Changelog', nav: false, export: false },
+  // The Form page links to these. They stay out of the sidebar and the package docs.
+  { id: 'form-integrations', path: '/form-integrations/', source: 'src/pages/form-integrations/index.mdx', nav: false, export: false },
+  { id: 'form-integrations/react-hook-form', path: '/form-integrations/react-hook-form/', source: 'src/pages/form-integrations/react-hook-form.mdx', nav: false, export: false },
+  { id: 'form-integrations/formik', path: '/form-integrations/formik/', source: 'src/pages/form-integrations/formik.mdx', nav: false, export: false },
+  { id: 'form-integrations/tanstack-form', path: '/form-integrations/tanstack-form/', source: 'src/pages/form-integrations/tanstack-form.mdx', nav: false, export: false },
 ]

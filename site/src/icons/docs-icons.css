@@ -193,6 +193,10 @@
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 16 16'%3E%0A  %3Cpath stroke='%234D4E5C' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.33' d='m8.47 12.24-.94.95A3.33 3.33 0 0 1 2.8 8.47l.95-.94m8.48.94.95-.94A3.33 3.33 0 0 0 8.47 2.8l-.94.95m-1.86 6.57 4.66-4.66'/%3E%0A%3C/svg%3E%0A");
   }
 
+  a-icon[shape="list-collapse"] {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M10 5h11m-11 7h11m-11 7h11M3 10l3-3l-3-3m0 16l3-3l-3-3'/%3E%3C/svg%3E"); /* Iconify: lucide:list-collapse */
+  }
+
   a-icon[shape="loader-docs"] {
     --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%0A  %3Cpath d='M12 2v4' /%3E%0A  %3Cpath d='m16.2 7.8 2.9-2.9' /%3E%0A  %3Cpath d='M18 12h4' /%3E%0A  %3Cpath d='m16.2 16.2 2.9 2.9' /%3E%0A  %3Cpath d='M12 18v4' /%3E%0A  %3Cpath d='m4.9 19.1 2.9-2.9' /%3E%0A  %3Cpath d='M2 12h4' /%3E%0A  %3Cpath d='m4.9 4.9 2.9 2.9' /%3E%0A%3C/svg%3E%0A");
   }

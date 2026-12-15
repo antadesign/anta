@@ -21,6 +21,7 @@ export const componentSuites = {
   inspector: { tests: ['tests/inspector-csp.mjs'] },
   tree: { tests: ['tests/tree-csp.mjs', 'tests/tree-types.mjs'] },
   card: { tests: ['tests/card-csp.mjs'] },
+  form: { tests: ['tests/form-layout.mjs', 'tests/form-events.mjs', 'tests/form-restore.mjs'] },
   progress: { tests: ['tests/progress-csp.mjs'] },
   tooltip: { tests: ['tests/tooltip-csp.mjs'], slow: ['tests/tooltip-package.mjs'] },
   text: { tests: ['tests/text-csp.mjs'] },

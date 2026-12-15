@@ -13,6 +13,7 @@ import { dialogDismissal } from './dialog/actions.ts'
 import { expanderKeyboard } from './expander/actions.ts'
 import { inspectorKeyboard } from './inspector/actions.ts'
 import { plotActions, plotKeyboard } from './plot/actions.ts'
+import { formKeyboard } from './form/actions.ts'
 import { treeKeyboard } from './tree/actions.ts'
 
 export * from '@antithesishq/bombadil/browser/defaults/properties'
@@ -30,6 +31,7 @@ export * from './dialog/properties.ts'
 export * from './expander/properties.ts'
 export * from './inspector/properties.ts'
 export * from './plot/properties.ts'
+export * from './form/properties.ts'
 export * from './tree/properties.ts'
 
 const revision = extract(state => state.document.querySelector('[data-app-fixture]')?.getAttribute('data-app-revision') ?? null)
@@ -59,6 +61,7 @@ const choices = weighted([
   [3, treeKeyboard],
   [3, plotActions],
   [3, plotKeyboard],
+  [3, formKeyboard],
   [3, appUpdates],
 ])
 
