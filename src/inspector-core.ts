@@ -1892,8 +1892,10 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
  * `JSON.stringify` drops or changes a value, so does this.
  * `warning` names what changed, short enough for a menu item's hint, such as
  * `Skips 1 undefined, 1 symbol key; writes 1 Date as ISO text`, and
- * `warningDetails` has a line for each kind that says why and names its paths,
- * such as `JSON has no symbol keys, so JSON.stringify skips them: [Symbol("internal")]`. What changes: symbol keys and properties holding `undefined`,
+ * `warningDetails` has an entry for each kind that says why and lists its
+ * paths, such as `JSON has no undefined, so JSON.stringify skips properties
+ * holding it` with `options.previous`. A path starts with the copied row's
+ * key, which the root row doesn't have. What changes: symbol keys and properties holding `undefined`,
  * a function, or a symbol are skipped, as are an array's named properties;
  * those values in an array, an array's empty slots, `NaN`, `Infinity`, and
  * invalid Dates become `null`; a Date becomes its ISO text. Where
@@ -1903,7 +1905,7 @@ export function copyText(node: InspectNode, options: Options = {}, limit = COPY_
  * such as a getter, and JSON longer than `limit`. Reads only through the node,
  * so getters and Proxy traps stay contained as they do in the Inspector.
  */
-export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string; warning?: string; warningDetails?: string[] } | { reason: string } {
+export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: string; warning?: string; warningDetails?: JsonWarningDetail[] } | { reason: string } {
   let reason: string | undefined
   // JSON writes every copy of a repeated reference, so n nested `[x, x]` pairs
   // are 2^n long. `length` counts the output exactly as it's written, and
@@ -1918,11 +1920,23 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
     return undefined
   }
   const fail = (what: string, path: string) => {
-    reason = path ? `Not JSON: contains ${what} at ${path}` : `Not JSON: ${what}`
+    reason = path ? `Not JSON: contains ${what} at ${shown(path)}` : `Not JSON: ${what}`
     return undefined
   }
   const key_path = (base: string, key: string) =>
     /^[A-Za-z_$][\w$]*$/.test(key) ? `${base}.${key}` : `${base}[${JSON.stringify(key)}]`
+  // Paths start at the copied value. Reported ones start with its row's key,
+  // so `.previous` on the `options` row reads `options.previous`. The root has
+  // no key, so its paths drop the leading dot.
+  const own = node.segments.at(-1)
+  const base = own === undefined ? ''
+    : own.type === 'property'
+      ? typeof own.key === 'symbol' ? `[${tokens_text(symbol_tokens(own.key))}]` : key_path('', own.key).replace(/^\./, '')
+      : own.type === 'detail' ? own.name
+        : own.type === 'map-key' ? 'key'
+          : own.type === 'map-value' ? 'value'
+            : `[${own.index}]`
+  const shown = (path: string) => base ? base + path : path.replace(/^\./, '')
   const each = (group: InspectGroup, visit: (child: InspectChild, i: number) => boolean) => {
     for (let i = 0, child = group.childAt(0); child; child = group.childAt(++i)) if (!visit(child, i)) return false
     return true
@@ -2039,15 +2053,13 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
     const summary = how === 'skip' ? `skips ${named}` : how === 'null' ? `writes ${named} as null` : `writes ${named} as ISO text`
     const details = [...kinds].map(([kind, paths]) => {
       const why = JSON_CHANGE_WHY[(how === 'null' ? `${kind} null` : kind) as JsonChangeLine]
-      const listed = paths.filter(path => path !== '')
-      if (!listed.length) return why
-      const rest = listed.length - JSON_WARNING_PATHS
-      return `${why}: ${listed.slice(0, JSON_WARNING_PATHS).join(', ')}${rest > 0 ? `, and ${count(rest)} more` : ''}`
+      const listed = paths.filter(path => path !== '').map(shown)
+      return { why, paths: listed.slice(0, JSON_WARNING_PATHS), more: Math.max(0, listed.length - JSON_WARNING_PATHS) }
     })
     return { summary, details }
   }
   const changes = [change(skipped, 'skip'), change(nulled, 'null'), change(dates, 'date')]
-    .filter((part): part is { summary: string; details: string[] } => part !== undefined)
+    .filter((part): part is { summary: string; details: JsonWarningDetail[] } => part !== undefined)
   if (!changes.length) return { text }
   return {
     text,
@@ -2055,6 +2067,10 @@ export function jsonText(node: InspectNode, limit = JSON_CHAR_LIMIT): { text: st
     warningDetails: changes.flatMap(part => part.details),
   }
 }
+
+/** One kind of change in Copy JSON's warning: why `JSON.stringify` makes it,
+ *  the first paths it affects, and how many more there are. */
+export type JsonWarningDetail = { why: string; paths: string[]; more: number }
 
 /** What Copy JSON changes, for its warning. */
 type JsonChangeKind = 'symbol key' | 'undefined' | 'function' | 'symbol' | 'named array property' | 'empty slot' | 'NaN' | 'Infinity' | 'invalid Date' | 'Date'

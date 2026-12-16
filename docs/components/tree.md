@@ -1,13 +1,20 @@
 # Tree
 
-Use Tree to show nested items in branches you can open and close, such as
-grouped checks or workflow steps. For JavaScript objects and parsed JSON, use
-[Inspector](./inspector.md).
+Use Tree to show nested items, such as grouped checks or workflow steps, in
+branches that users can open and close. To display JavaScript objects or
+parsed JSON, use [Inspector](./inspector.md) instead.
 
-## Show nested items
+## Showing nested items
 
-Give each item a `label` and pass the top-level items to `items`. To make a
-branch, list its nested items in `children`. Leave out `children` for a leaf.
+Pass your top-level items to the `items` prop, and give each item a `label`.
+To make an item a branch, list the items nested inside it in its `children`
+array. An item without `children` is a leaf, with nothing nested inside it.
+
+To show items as opened in the initial render, put them in an array passed to
+the `defaultOpen` prop. Listing a nested item there also opens every branch
+above it. To set the open items from your application, use the `open` prop.
+You can read more about this in the
+[Controlling open branches](#controlling-open-branches) section.
 
 ```tsx
 import { Tree, type TreeItem } from '@antadesign/anta/bundle'
@@ -28,12 +35,41 @@ export function BuildChecks() {
 }
 ```
 
+### Item IDs
+
+Tree identifies each item by an ID. The `defaultOpen`, `open`, and `current`
+props all refer to items by their IDs, and so do the callbacks. If you leave
+out an item's `id`, Tree generates one by joining the labels from the top
+level down with `/`. In the example above, `Tests/Integration` is the
+Integration branch inside Tests.
+
+A generated ID changes whenever the item's label or parent changes. When a
+generated ID is already taken, Tree adds `~2`, `~3`, and so on. For example, a
+second top-level `Lint` gets the ID `Lint~2`.
+
+Set `id` yourself when a label can change or repeat, or when you want to use a
+key from your data. Tree uses your ID exactly as given. Items below it that
+don't have their own `id` get generated IDs that start with yours. For
+example, a `Lint` item inside an item with `id: 'run-42'` gets the ID
+`run-42/Lint`, so renaming its parent doesn't change it. Tree doesn't change
+the IDs you set, so make sure each one is unique.
+
 <a id="render-labels-from-your-data"></a>
 
-### Render labels
+### Rendering labels
 
-If your data already has `children` arrays, pass it directly to `items`. Use
-`renderLabel` to display a field such as `name` or to build a custom label.
+Use the `renderLabel` function to stipulate what each row shows, such as a
+`name` field from your data. Tree calls it with the item and the item's
+state, which tells you whether a branch is opened and how deep the item sits
+in the tree. If a label contains a control, such as a button, clicking the
+control doesn't open or close the row.
+
+When you use `renderLabel`, items don't need a `label` field. Tree still reads
+the fields defined by the `TreeItem` type, such as `id`, `indicator`,
+`actions`, and `disabled`, so give your own fields different names. Because
+these items have no string `label`, Tree gives them IDs based on their
+positions, so `defaultOpen={['Build']}` wouldn't open anything. To open or
+mark items by name, set an `id` on each one.
 
 ```tsx
 import { Tree } from '@antadesign/anta/bundle'
@@ -52,10 +88,17 @@ export function ReleaseSteps() {
 
 ## Item indicators
 
-Use `indicator` to show whether a branch is open. Pass `{ closed, open }` to
-use a different icon for each state. Set `indicator` on an item to give that
-row its own icon. Load a custom icon stylesheet for the shapes in this
-example. [Add custom icons](./icon.md#adding-and-replacing-icons)
+The indicator is the icon beside each label that shows whether a branch is
+opened or closed. To change it for every row, set the `indicator` prop on
+Tree. To use a different icon for each state, pass an object with a `closed`
+icon and an `open` icon. To give a specific row its own icon, such as a file
+icon for a leaf, set `indicator` on that item.
+
+The folder and file shapes in this example are custom icons, each wrapped in
+an `Icon`, such as `<Icon shape="folder-close" />`. A row action takes a
+custom shape name directly, such as `icon: 'folder-close'`. See the
+[Adding and replacing icons](./icon.md#adding-and-replacing-icons) section of
+the Icon docs for more information on custom icons.
 
 ```tsx
 import { Icon, Tree, type TreeItem } from '@antadesign/anta/bundle'
@@ -76,9 +119,24 @@ export function ProjectFiles() {
 }
 ```
 
-Tree uses a chevron by default. Try `triangle` or `plus`, or set
-`indicatorPlacement="end"` to put the indicator after the label. Leaves
-reserve the same space so labels line up at each level.
+By default, the indicator is a chevron, as in the first tree of this example.
+Tree has two other built-in shapes, `triangle` and `plus`, shown in the second
+and third trees. To put the indicator after the label instead of before it,
+set `indicatorPlacement="end"`, as the third tree does. Leaves keep space for
+an indicator even when they don't show one, so labels at the same level line
+up.
+
+The `indicator` prop accepts a `TreeIndicator` value, in one of three forms:
+a built-in shape name (`chevron`, `triangle`, or `plus`), a node such as
+`<Icon shape="file" />` to show the same icon in every state, or a
+`{ closed, open }` object with a node for each state. To use a custom icon,
+pass it as a node; a custom shape name on its own shows as text. Expander's
+`indicator` prop accepts the same values.
+
+To choose each row's indicator based on the item or its state, use the
+`renderIndicator` function. It behaves similarly to the `renderLabel`
+function, which the [Rendering labels](#rendering-labels) section describes,
+and receives the same two arguments.
 
 ```tsx
 <>
@@ -94,17 +152,20 @@ reserve the same space so labels line up at each level.
 </>
 ```
 
-Use `renderIndicator` to choose an indicator based on the item or its open state.
+## Setting row size and shape
 
-## Set row size and shape
+The `size` prop sets the text size and line height of every row. Set it to
+`small`, `medium`, or `large` to use Anta's matching text sizes. Without
+`size`, rows inherit the typography of the text around the tree. Rows don't
+wrap, so a label too long for the tree's width ends with an ellipsis.
 
-Set `size` to `small`, `medium`, or `large` to use Anta's text size and line
-height for every row. Leave out `size` to inherit the surrounding typography.
+Row corners follow your theme's default radius. Without a theme, rows have a
+4 px radius, the same as Button. See our [Theming](../theming.md) docs to read more
+about themes in Anta.
 
-Antithesis uses pill-shaped rows by default. Antune and the base styles use
-the same 4 px radius as Button. Use `round` for pill-shaped rows in any theme.
-Pass a number in pixels or a CSS length for a custom radius, or `0` for
-square corners.
+To change the corners in any theme, set the `round` prop. On its own, `round`
+gives rows a pill shape. You can also pass a number of pixels or a CSS length
+for a custom radius, or `0` for square corners.
 
 ```tsx
 <>
@@ -116,23 +177,27 @@ square corners.
 
 <a id="add-actions-and-a-context-menu"></a>
 
-## Actions and a menu
+## Actions and menus
 
-Add `actions` for commands a reader can use on a row. Give each button an
-`icon` and a `label` for screen readers. Add a `tooltip` for text on hover and
-focus.
+Actions are buttons for commands that apply to one row, such as copying a
+file's path. To add them, set the `actions` field on an item. Give each action
+an `icon` and a `label`. The button shows only the icon, and screen readers
+announce the label. To show text when someone hovers over or focuses the
+button, such as the action's label, set it as the `tooltip`.
 
-Actions appear when you hover or focus a row. On touch screens, they stay
-visible. Press Right from an open branch or a leaf to reach the first action.
+Actions stay hidden until someone hovers over or focuses the row. On touch
+screens, they're always visible. To reach the first action with the keyboard,
+press Right from an opened branch or a leaf.
 
-To share a context menu across rows, place `<Menu context>` immediately after
-`<Tree>`. Open it with a right-click, Shift+F10, the Menu key, or an action
-with `opensMenu`. Use the ID from `onItemMenu` to build the menu or run a
-command for that row.
+To add a menu that every row shares, place a `Menu` component with the
+`context` prop immediately after `Tree`. You can open the menu by
+right-clicking a row, by pressing Shift+F10 or the Menu key, or by clicking an
+action button that has `opensMenu`. Before the menu opens, Tree calls
+`onItemMenu` with the row's ID, so you can choose what the menu shows.
 
 ```tsx
 import { useState } from 'react'
-import { Icon, Menu, MenuItem, Text, Tree, type TreeItem } from '@antadesign/anta'
+import { Icon, Menu, MenuItem, Text, Tree, type TreeItem } from '@antadesign/anta/bundle'
 
 type Entry = { path: string; name: string; entries?: Entry[] }
 
@@ -179,45 +244,11 @@ a-tree.tree-actions-near a-tree-actions {
 }
 ```
 
-### Defer opening the menu
+### Aligning row actions
 
-When menu commands depend on the row, set `deferItemMenu` to wait for them.
-`onItemMenu` gives you a `request`. When you render the commands, pass the
-same value to `data-menu-ready` on `<Menu context>`.
-
-A new request closes the open menu and replaces the pending request. Press
-Escape or select outside the tree and menu to cancel it. Removing the row
-also cancels the request.
-
-```tsx
-import { useState } from 'react'
-import { Menu, MenuItem, Tree, type TreeItem } from '@antadesign/anta'
-
-export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id: string) => void }) {
-  const [menu, setMenu] = useState<{ id: string; request?: string }>()
-
-  return (
-    <>
-      <Tree
-        aria-label="Project files"
-        items={items}
-        deferItemMenu
-        onItemMenu={(_event, { id, request }) => setMenu({ id, request })}
-      />
-      <Menu context data-menu-ready={menu?.request}>
-        {menu && <MenuItem label={`Rename ${menu.id}`} onSelect={() => rename(menu.id)} />}
-      </Menu>
-    </>
-  )
-}
-```
-
-### Align row actions
-
-Actions sit after the label by default. Set `actionsPlacement="end"` to put
-them at the end of the row. The square buttons match the row's line height
-and are at least 24 px on touch screens. Select the space next to them to
-open or close a branch.
+Actions render right after the row label by default. To line them up at the
+end of each row instead, set `actionsPlacement="end"`. Selecting the empty
+space next to the actions opens or closes the branch.
 
 ```tsx
 const items = services.map(service => ({
@@ -238,15 +269,57 @@ export function ServiceActions() {
 }
 ```
 
-## Control the open items
+### Deferring opening the menu
 
-Pass the IDs of open branches to `open` when your application needs to
-control them. Handle `onStateChange` with `applyOpenRequest` to apply each
-request to the latest list. This keeps both changes when two requests
-arrive before the next render, as can happen in a worker.
+By default, a context menu opens as soon as `onItemMenu` is called, so it
+shows your last render's items. If those items depend on the row, such as a
+value to copy, the menu can open with the previous row's content still in it,
+and a quick selection can act on the wrong row. The menu in the
+[Actions and menus](#actions-and-menus) example avoids this by looking up the
+row only when someone selects a command.
+
+To make the menu wait, pass the `deferItemMenu` prop. Tree will then call
+`onItemMenu` with the row's ID and a `request` value, but won't open the menu
+yet. In your handler, save both in state, as the example below does. Use the
+ID to choose the menu's commands, and pass the `request` value to
+`data-menu-ready` on `Menu`. Once your application re-renders with that row's
+commands, the two values will match, and Tree will open the menu. A newer
+request replaces a waiting one.
 
 ```tsx
-import { Tree, applyOpenRequest } from '@antadesign/anta'
+import { useState } from 'react'
+import { Menu, MenuItem, Tree, type TreeItem } from '@antadesign/anta/bundle'
+
+export function DeferredMenu({ items, rename }: { items: TreeItem[]; rename: (id: string) => void }) {
+  const [menu, setMenu] = useState<{ id: string; request?: string }>()
+
+  return (
+    <>
+      <Tree
+        aria-label="Project files"
+        items={items}
+        deferItemMenu
+        onItemMenu={(_event, { id, request }) => setMenu({ id, request })}
+      />
+      <Menu context data-menu-ready={menu?.request}>
+        {menu && <MenuItem label={`Rename ${menu.id}`} onSelect={() => rename(menu.id)} />}
+      </Menu>
+    </>
+  )
+}
+```
+
+## Controlling open branches
+
+When your application needs to decide which branches are opened, such as for a
+**Close all** button, pass their IDs to the `open` prop. Tree will then call
+`onStateChange` with a request for each change instead of applying it. To
+update your list, pass your current list and the request to the
+`applyOpenRequest` function. It returns the updated list and keeps both
+changes when two requests arrive before your next render.
+
+```tsx
+import { Tree, applyOpenRequest } from '@antadesign/anta/bundle'
 
 <Tree
   aria-label="Test runs"
@@ -256,19 +329,35 @@ import { Tree, applyOpenRequest } from '@antadesign/anta'
 />
 ```
 
-Use Alt+click or Alt+Enter to open or close a branch and its descendants.
-Tree reports this as a `subtree` request in `detail.scope`. When you control
-`open`, you can decide how to handle descendants that still need to load.
+To stop a branch from opening or closing, call `event.preventDefault()` in
+`onStateChange`. If you pass the `open` prop, Tree changes nothing on its own,
+so skip updating your list for that request instead.
 
-### Load children on demand
+```tsx
+onStateChange={(_event, detail) => {
+  if (detail.ids.includes('locked')) return // never apply this request
+  setOpen(current => applyOpenRequest(current, detail))
+}}
+```
 
-Give a branch `children: []` while it waits for data. Load its children when
-it opens. Track each request by ID so reopening the branch reuses a pending
-or completed load. If a load fails, clear its ID so the next open can retry.
+### Loading children on demand
+
+When a branch's children come from a server, give it `children: []` so it
+shows as a branch, and load its children when it opens. In this example,
+`onStateChange` starts each load.
+
+Keep track of the IDs you've requested, so reopening a branch reuses its load
+instead of starting a new one. If a load fails, remove its ID so the branch
+can try again. The **Close all** button in this example sets `open` to an
+empty list.
+
+Alt+click and Alt+Enter open a branch and every branch inside it, but only
+the branches already in `items`, not children that load later. To keep a
+whole subtree opened, also open the branches you load later.
 
 ```tsx
 import { useRef, useState } from 'react'
-import { Button, Tree, applyOpenRequest, type TreeItem } from '@antadesign/anta'
+import { Button, Tree, applyOpenRequest, type TreeItem } from '@antadesign/anta/bundle'
 
 type TestRunsProps = {
   roots: { id: string; name: string }[]
@@ -305,35 +394,29 @@ export function TestRuns({ roots, load }: TestRunsProps) {
 }
 ```
 
-## Mark the current item
-
-Pass an item's ID to `current` to highlight it. Open its ancestors to make it
-visible. When `current` changes, Tree scrolls to the row and keeps focus where
-it is, so you can keep typing in a search field.
-
-To move focus to a visible item, pass `{ id, n }` to `focusRequest`. Change
-`n` to focus the same item again. Scrolling and focus respond to changes
-after the first render.
-
 ## Search
 
-To add search, put `TreeSearchBar` before Tree. Use a `Box` to space them.
-`treeSearch` finds matches in tree order, including inside collapsed branches.
-To show a match, add its `ancestors` to `open` and pass its `id` to `current`.
-Use `treeHighlight` to mark the matching text in each label.
+To let users search a tree, put a `TreeSearchBar` component before it, as
+this example does with a `Box` to space them. The `treeSearch` function finds
+the matches in tree order, including inside closed branches. To reveal a
+match, add its `ancestors` to `open` and pass its `id` to the `current` prop,
+which the [Marking the current item](#marking-the-current-item) section
+describes. To mark the matching text, use the `treeHighlight` function.
 
-Press Enter for the next match, Shift+Enter for the previous match, or Escape
-to clear the field. You can also select **Next match** or **Previous match**.
-If the search stops early, pass `partial` to show a count like `120+ matches`.
+In the search field, users can press Enter for the next match, Shift+Enter
+for the previous one, or Escape to clear the field, or select **Next match**
+or **Previous match**. If your own search stops early, such as at a result
+limit, set the `partial` prop on `TreeSearchBar` so the count reads like
+`120+ matches`.
 
-String queries look for literal text and ignore case. Pass a `RegExp` or a
-function for custom matching. Use `null` to skip the search. By default,
-`treeSearch` reads string labels. Pass `getText` to search another field or
-provide the text of a JSX label.
+A string query matches literal text and ignores case. For other matching,
+pass a `RegExp` or a function, or pass `null` to skip the search. By default,
+`treeSearch` searches string labels. To search another field, or a label
+written in JSX, pass a `getText` function.
 
 ```tsx
-import { useState } from 'react'
-import { Box, Tree, TreeSearchBar, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta'
+import { useState, type ReactNode } from 'react'
+import { Box, Tree, TreeSearchBar, applyOpenRequest, treeHighlight, treeSearch, type TreeItem } from '@antadesign/anta/bundle'
 
 type FileEntry = { path: string; name: string; entries?: FileEntry[] }
 
@@ -342,7 +425,7 @@ function FileSearch({ files }: { files: FileEntry[] }) {
   const [index, setIndex] = useState<number | null>(null)
   const [open, setOpen] = useState<string[]>(['src'])
 
-  const toItems = (entries: FileEntry[], label: (name: string) => React.ReactNode): TreeItem[] => entries.map(entry => ({
+  const toItems = (entries: FileEntry[], label: (name: string) => ReactNode): TreeItem[] => entries.map(entry => ({
     id: entry.path,
     label: label(entry.name),
     children: entry.entries && toItems(entry.entries, label),
@@ -371,7 +454,7 @@ function FileSearch({ files }: { files: FileEntry[] }) {
         aria-label="Repository"
         items={toItems(files, name => treeHighlight(name, query))}
         open={open}
-        onStateChange={(_event, { next }) => setOpen(next)}
+        onStateChange={(_event, detail) => setOpen(current => applyOpenRequest(current, detail))}
         current={index === null ? undefined : matches[index]?.id}
       />
     </Box>
@@ -379,8 +462,16 @@ function FileSearch({ files }: { files: FileEntry[] }) {
 }
 ```
 
-Use a matcher function when you want to decide what counts as a match. Try
-entering `ts` or `md` to search by file extension.
+To decide what counts as a match, pass a matcher function to `treeSearch` in
+place of the string query. It receives each item's text and returns `true`
+for a match. This example matches file extensions, so entering `ts` or `md`
+finds the files of that type. If you pass the same function to
+`treeHighlight`, it highlights the whole label of each match, because the
+function doesn't say which characters matched.
+
+`treeSearch` searches only the data in `items`, so it can't find children
+that haven't loaded. For data that loads on demand, search on the server, then
+load the branches that lead to the match before you reveal it.
 
 ```tsx
 const extension = query.trim().replace(/^\./, '')
@@ -389,19 +480,38 @@ const matches = treeSearch(items, matcher)
 // Use treeHighlight(name, matcher) to mark the matching labels.
 ```
 
-Search covers the data you pass to `items`. To find a match in data that
-loads on demand, search on the server and load the branches leading to the
-match before revealing it. [Search Inspector data](./inspector.md#search-a-value)
+## Marking the current item
+
+To highlight an item, such as a search match, pass its ID to the `current`
+prop, and add its ancestors' IDs to `open` so the row is visible. When
+`current` changes, Tree scrolls the row into view without moving focus, so
+users can keep typing in a search field.
+
+To find an item's ancestors, search for its ID with the `treeSearch`
+function. Each match includes an `ancestors` list, outermost first:
+
+```tsx
+const [match] = treeSearch(items, id => id === target, { getText: item => item.id })
+setOpen(open => [...new Set([...open, ...(match?.ancestors ?? [])])])
+```
+
+To move keyboard focus to a visible item, pass `{ id, n }` to the
+`focusRequest` prop, and change `n` to focus the same item again. On the
+first render, Tree highlights the `current` row but doesn't scroll to it or
+move focus. It scrolls or moves focus only when `current` or `focusRequest`
+changes after that.
 
 <a id="keyboard-accessibility"></a>
 
 ## Keyboard and accessibility
 
-Give each tree an `aria-label` so screen reader users can identify it. Screen
-readers announce each item's label, level, and open state.
+Give each tree an `aria-label` so screen reader users can tell what it
+contains. Screen readers announce each item's label, level, and whether it's
+opened.
 
-Press Tab to enter the tree and use the arrow keys to move between visible
-rows. When you Tab back, focus returns to the last active row.
+Press Tab to move focus into the tree, then use the arrow keys to move between
+visible rows. When focus comes back to the tree, it returns to the last active
+row.
 
 | Key | Action |
 | --- | --- |
@@ -414,13 +524,12 @@ rows. When you Tab back, focus returns to the last active row.
 | Alt+Enter or Alt+click | Open or close a branch and its descendants |
 | Shift+F10 / Menu key | Open the context menu for the row |
 
-Use Right and Left to move between actions. Press Escape or press Left from
-the first action to return to the row. Down and Up move to the next or
-previous row. Enter and Space activate the focused action.
+On a row's actions, Right and Left move between them, and Escape, or Left on
+the first action, returns to the row. Down and Up move to the next or previous
+row, and Enter or Space activates the focused action.
 
-When someone activates a leaf by clicking it or pressing Enter or Space,
-Tree calls its `onClick` handler if supplied. Disabled items stay focusable
-and block activation and expansion.
+Activating a leaf calls its `onClick` handler, if it has one. Disabled items
+can still receive focus, but they can't be activated, opened, or closed.
 
 ## Component props
 
@@ -433,29 +542,72 @@ and block activation and expansion.
 | `defaultOpen?` | string[] | — | IDs of items to reveal on first render. Tree opens their ancestors and any listed items that can open. |
 | `deferItemMenu?` | boolean | — | The context menu waits for its content, for a menu whose items depend on the item, such as Inspector's. A right-click, Shift+F10, the Menu key or an `opensMenu` action closes the open menu and fires `onItemMenu` with a `request`; the menu opens once your `<Menu context>` renders `data-menu-ready={request}` in the same update as that item's menu items. Only the latest request opens; Escape, a press outside the tree and its menu, or removing the item cancels it. Leave it off for a menu whose items don't change, which opens at once. |
 | `focusRequest?` | — | — | Moves focus to an item and scrolls it into view. A new `n` repeats the request, so the same item can be focused again. The first render never focuses; only a change does. The item must be shown: every ancestor open. |
-| `indicator?` | TreeIndicator | 'chevron' | The open/closed mark for every item that can open. |
-| `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the mark before the label or after it. |
+| `indicator?` | TreeIndicator | 'chevron' | The open/closed indicator for every item that can open. |
+| `indicatorPlacement?` | 'start' \| 'end' | 'start' | Put the indicator before the label or after it. |
 | `onItemMenu?` | (event, detail) => void | — | Fired when a context menu opens on an item: a right-click, Shift+F10, the Menu key, or an action with `opensMenu`. `detail.id` is that item. Put your own `<Menu context>` right after the Tree: it opens by itself, since a root Menu's trigger region is the element before it. From a worker, the menu can open before this reaches you, so render its items for "no item yet" until it does, or set `deferItemMenu`. With `deferItemMenu`, `detail.request` names the request your menu acknowledges. |
 | `onStateChange?` | (event, detail) => void | — | Fired before items open or close. `detail.ids` are the items the request changes, the requested item first, and `detail.state` is what it asks them to become. `detail.next` is the requested list of open ids and `detail.prev` the current one, both as of the last render. `scope` is `'subtree'` for Alt+click and Alt+Enter, which open or close the item and everything under it, and `'item'` otherwise. An uncontrolled Tree applies a subtree request to the `items` it has; a controlled caller with children it hasn't loaded yet works out the rest. `event.preventDefault()` vetoes an uncontrolled change. In controlled mode, apply `ids` and `state` to your latest `open` to accept, as `applyOpenRequest` does: two requests can arrive before a render lands, as when the tree renders from a worker, and both carry the same `prev`, so setting `open` to `next` would drop the first. |
 | `open?` | string[] | — | Controlled open items, by id. When set, you own open and close: the tree shows exactly this, and a click or key only requests a change through `onStateChange`. `[]` is controlled with nothing open. Leave it undefined (and use `defaultOpen`) for uncontrolled. |
-| `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's mark. |
+| `renderIndicator?` | (item, state) => ReactNode | — | Replaces each row's indicator. |
 | `renderLabel?` | (item, state) => ReactNode | — | Renders each row's label from the item and its state. |
 | `round?` | boolean \| number \| string | — | Rounds each row into a pill. Pass a number in pixels or a CSS length for a custom radius. |
 | `size?` | 'small' \| 'medium' \| 'large' | — | Sets the text size and line height for all rows. Omit to inherit them. |
+
+### TreeItemState
+
+The item state that `renderLabel` and `renderIndicator` receive as their
+second argument.
+
+| Field | Type | Default | Description |
+|------|------|---------|-------------|
+| `depth` | number | — | 0 for top-level items. |
+| `open` | boolean | — | The item is open. Always false for a leaf. |
+
+### TreeIndicator
+
+The values that the `indicator` prop accepts, both on Tree and on each item:
+
+- `chevron`, `triangle`, or `plus`: a built-in shape.
+- Any node, such as `<Icon shape="file" />`, shown in every state.
+- `{ closed, open }`: a node for each state.
+
+On a leaf, only a node renders, such as a file icon.
+
+### TreeStateChangeDetail
+
+The request that `onStateChange` receives. You can read how to use it in the
+[Controlling open branches](#controlling-open-branches) section.
+
+| Field | Type | Default | Description |
+|------|------|---------|-------------|
+| `ids` | string[] | — | The ids this request opens or closes, the requested item first. |
+| `next` | string[] | — | The requested open ids, from the open ids of the last render. |
+| `prev` | string[] | — | The open ids of the last render. |
+| `scope` | 'item' \| 'subtree' | — | `'subtree'` for Alt+click and Alt+Enter, else `'item'`. |
+| `state` | 'open' \| 'closed' | — | What the request asks `ids` to become. |
+
+### TreeItemMenuDetail
+
+The details that `onItemMenu` receives. You can read when Tree calls it in
+the [Actions and menus](#actions-and-menus) section.
+
+| Field | Type | Default | Description |
+|------|------|---------|-------------|
+| `id` | string | — | The item the context menu is for. |
+| `request?` | string | — | With `deferItemMenu`: render it as your `<Menu context>`'s `data-menu-ready` once that item's menu items are rendered. |
 
 ## Item props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `label` | ReactNode | — | The row's content. A string gets the default styling; a node is rendered as given. The Tree's `renderLabel` overrides both. |
-| `actions?` | TreeAction[] | — | Buttons at the end of the row, in their own container. They show on hover and on the focused row. Right from the row reaches the first one; they're never Tab stops. |
+| `actions?` | TreeAction[] | — | Buttons after the label, or at the end of the row with the Tree's `actionsPlacement="end"`, in their own container. They show on hover and on the focused row. Right from the row reaches the first one; they're never Tab stops. |
 | `children?` | TreeItem[] | — | Child items. Use `[]` for a branch whose children haven't loaded. |
-| `className?` | string | — | CSS class on the option's rendered row. |
+| `className?` | string | — | CSS class on the item's `a-tree-item`, which holds its row and its nested items. |
 | `disabled?` | boolean | — | Can't open or be selected; still focusable, as a disabled tab is. |
 | `id?` | string | — | The item's ID, unique across the tree. Supply one to keep it stable when the label or parent changes. Supplied IDs take precedence. When omitted, Tree joins the parent's ID and the label with `/`, as in `src/ledger`. It escapes `/`, `%`, and `~` in generated IDs and displays labels as written. A missing, empty, or non-string label uses its sibling position, such as `~1` for the first item. If a generated ID is taken, Tree appends `~2`, `~3`, and so on. |
-| `indicator?` | TreeIndicator | — | This item's mark, overriding the Tree's `indicator`. On a leaf, only a node renders (a file icon, say); a leaf without one keeps the mark's space, so labels line up. |
+| `indicator?` | TreeIndicator | — | This item's indicator, overriding the Tree's `indicator`. On a leaf, only a node renders (a file icon, say); a leaf without one keeps the indicator's space, so labels line up. |
 | `onClick?` | (event) => void | — | Selecting a leaf, by click, Enter, or Space. An item that can open opens instead. |
-| `style?` | CSSProperties | — | Inline styles on the option's rendered row. |
+| `style?` | CSSProperties | — | Inline styles on the item's `a-tree-item`, which holds its row and its nested items. |
 
 ## Action props
 
@@ -468,12 +620,47 @@ and block activation and expansion.
 | `opensMenu?` | boolean | — | Opens the `<Menu context>` that follows the Tree, at this button, for this item: `onItemMenu` fires, then the menu opens. |
 | `tooltip?` | ReactNode | — | Tooltip shown on hover and focus. Leave it out for none. |
 
+## TreeSearchBar props
+
+A search field with a match count and **Previous match** and **Next match**
+buttons. You can read how to connect it to Tree in the [Search](#search)
+section.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `count` | number | — | How many matches the query has. |
+| `index` | number \| null | — | The current match, from 0, or null before the first step. |
+| `onQueryChange` | (query) => void | — | Fired as the text changes, and with `''` when it's cleared. |
+| `onStep` | (direction) => void | — | Fired by Enter and the next button (`1`), and by Shift+Enter and the previous button (`-1`). |
+| `query` | string | — | The text typed. |
+| `aria-label?` | string | 'Search' | Accessible name for the field. |
+| `partial?` | boolean | — | The search stopped early, so more matches may exist past `count`. The count shows as `10+ matches` and `2 of 10+`. |
+| `placeholder?` | string | — |  |
+
+## Helper functions
+
+| Function | Returns | Use |
+| --- | --- | --- |
+| `applyOpenRequest(open, request)` | `string[]` | Applies a request's `ids` and `state` to a list of opened IDs. It also works with Inspector's path keys. For an example, see [Controlling open branches](#controlling-open-branches). |
+| `treeSearch(items, query, options?)` | `TreeSearchMatch[]` | Finds the items whose text matches `query`, in the order Tree shows them with every branch opened. `query` is a string, a `RegExp`, a function that receives each item's text, or `null`. Pass `options.getText` to choose each item's text. For an example, see [Search](#search). |
+| `treeHighlight(text, query)` | Node | Wraps each match of `query` in `text` in `<mark>`. Returns `text` unchanged when nothing matches. |
+
+### TreeSearchMatch
+
+One match that `treeSearch` returns.
+
+| Field | Type | Default | Description |
+|------|------|---------|-------------|
+| `ancestors` | string[] | — | The ids of the items above it, outermost first. Open them to show the match. |
+| `id` | string | — | The item's id. |
+
 ## Web component
 
-Build an HTML tree with `a-tree` and `a-tree-item`. Put child items in an
-`a-tree-group`. Set `default-state` to `open` or `closed` to let the element
-manage a branch. Use `state` if your application controls it. Leave both
-attributes out for a leaf.
+To build a tree in HTML, use the `a-tree` and `a-tree-item` elements, with
+each branch's children in an `a-tree-group`. To let the element open and
+close a branch, set its `default-state` attribute to `open` or `closed`. If
+your application controls the branch, use `state` instead. A leaf has
+neither.
 
 ```html
 <a-tree role="tree" tabindex="0" aria-label="Project files">
@@ -491,16 +678,15 @@ attributes out for a leaf.
 </a-tree>
 ```
 
-Set `tabindex="0"` on `a-tree` to make the tree itself the Tab stop. The JSX
-component moves `tabindex="0"` to the active item.
+Here, `tabindex="0"` makes `a-tree` the Tab stop. The JSX component puts it
+on the active item instead. To size the rows, set `size` on `a-tree` to
+`small`, `medium`, or `large`. For pill-shaped rows, add `round`.
 
-Set `size="small"`, `size="medium"`, or `size="large"` on `a-tree` to size
-the rows. Add `round` for pill-shaped rows.
-
-Put row buttons inside `a-tree-actions`, a child of `a-tree-row`. Give them
-`tabindex="-1"` so users reach them with the arrow keys. Add `data-anta` to a
-native button for the same styling and sizing as a JSX Tree action. Set
-`actions-placement="end"` on `a-tree` to place the buttons at the end of the row.
+Put a row's buttons in an `a-tree-actions` element inside `a-tree-row`, and
+give each `tabindex="-1"` so users reach it with the arrow keys. The
+`data-anta` attribute gives a native `button` the styling of a JSX Tree
+action. To place the buttons at the end of the row, set
+`actions-placement="end"` on `a-tree`.
 
 ```html
 <a-tree-actions>
@@ -510,9 +696,9 @@ native button for the same styling and sizing as a JSX Tree action. Set
 </a-tree-actions>
 ```
 
-To open the following `<a-menu context>` from an action, add `data-opens-menu`
-and set `aria-haspopup="menu"` so screen readers announce it. To disable a row,
-set `disabled` and `aria-disabled="true"`.
+To make an action open the `<a-menu context>` that follows the tree, add
+`data-opens-menu`, and set `aria-haspopup="menu"` so screen readers announce
+the menu.
 
 ```html
 <button type="button" data-anta priority="tertiary" tabindex="-1"
@@ -521,19 +707,21 @@ set `disabled` and `aria-disabled="true"`.
 </button>
 ```
 
+To disable a row, set both `disabled` and `aria-disabled="true"` on its
+`a-tree-item`.
+
 An HTML tree hides a closed branch's descendants with CSS, so they keep their
-state. In JSX, closing a branch unmounts its descendants. Store any state you
-want to keep in your application.
+state. The JSX component removes them, so store any state they need in your
+application.
 
-Subtree requests skip each disabled item and its descendants. When an update
-hides or removes the active item, the cursor moves to its nearest remaining
-ancestor. Focus follows if it was inside the tree.
+Subtree requests skip disabled items and their descendants. If an update hides
+or removes the active item, its nearest remaining ancestor becomes active, and
+takes focus if focus was in the tree.
 
-When registering elements individually for JSX row actions, register
-`a-button`, `a-icon`, and `a-tooltip`.
+If you register elements individually, also register `a-button`, `a-icon`,
+and `a-tooltip` for JSX row actions.
 
-Listen for these events to respond to interactions, including when you
-render from a worker.
+The elements send these events:
 
 | Event | Fired on | Detail | Sent when |
 | --- | --- | --- | --- |
@@ -544,32 +732,41 @@ render from a worker.
 | `navigate` | `a-tree` | `{ id }` | When navigation moves to another item. Bubbles. |
 | `itemmenu` | `a-tree` | `{ id, request }` | When the tree requests a context menu. Includes `request` when using `data-defer-menu`. |
 
-Give each item an `item-id` to handle its `itemstatechange` and `itemactivate`
-from `a-tree`.
+To handle an item's `itemstatechange` and `itemactivate` events on `a-tree`,
+give the item an `item-id`.
 
-Set `data-focus="<item-id>#<n>"` on `a-tree` to focus an item. Set
-`data-reveal="<item-id>#<n>"` to scroll the item into view while keeping focus
-where it is. Both attributes act when they change after the tree connects.
+To focus an item, set `data-focus="<item-id>#<n>"` on `a-tree`. To scroll it
+into view without moving focus, set `data-reveal` the same way. Both act only
+when they change after the tree is added to the page.
 
-Set `data-defer-menu` on `a-tree` to wait for the context menu's contents.
-Read the `request` from `itemmenu` and set the following menu's
-`data-menu-ready` to that value when its contents are ready.
+To make the context menu wait for its contents, set `data-defer-menu` on
+`a-tree`. When the contents for the `itemmenu` event's `request` are ready,
+set `data-menu-ready` on the following `a-menu` to that value. The
+[Deferring opening the menu](#deferring-opening-the-menu) section explains
+why.
 
 ## Styling
 
-Give Tree a `className` to scope your CSS. Set `padding-inline-start` on
-`a-tree-row` to adjust the left padding in a left-to-right layout. Set
-`color` on `a-tree-value` to change the label color independently of its
-indicator and actions. Use `a-tree-group` to adjust the indent at each level.
+Give Tree a `className` so your CSS applies only to that tree, then style its
+parts:
 
-Use `a-tree-indicator` and `a-tree-actions` to style those parts of the row.
-Target `[data-current] > a-tree-row` to style the current row. Use
-`:state(open)`, `:state(closed)`, or `:state(active)` on `a-tree-item` to
-style branches and the active item. Unlayered CSS takes precedence over
-Anta's default styles.
+- `a-tree-row`: set `padding-inline-start` to change the padding at the start
+  of each row, which is the left side in a left-to-right layout.
+- `a-tree-value`: set `color` to change the label color without changing the
+  indicator or the actions.
+- `a-tree-group`: change the indent at each level.
+- `a-tree-indicator` and `a-tree-actions`: style the indicator and the row's
+  actions.
 
-This example uses `className="tree-compact"` to add leading space, tighten
-the vertical spacing, and color enabled labels.
+To style the current row, select `[data-current] > a-tree-row`. To style
+items by state, use `:state(open)`, `:state(closed)`, or `:state(active)` on
+`a-tree-item`. Anta's styles sit in cascade layers, so CSS outside a layer
+overrides them. You can read more in the
+[Cascade layers](../install-config.md#cascade-layers) section of Install and configure.
+
+This example's `tree-compact` class sets a smaller font size, a `1em` indent,
+no vertical row padding, extra padding at the start of each row, and a color
+for enabled labels.
 
 ```css
 a-tree.tree-compact {
