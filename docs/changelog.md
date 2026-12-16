@@ -14,6 +14,7 @@ changes are not listed.
 ### Fixed
 
 - An opened [inline Inspector](/inspector/#showing-a-value-inline) keeps the width of its closed summary, so a table column sized to its content no longer moves when users open every value in it.
+- [Inspector search](/inspector/#search) and `inspectorSearch` no longer keep the whole value described in memory, so searching a large value no longer crashes the browser tab. Searching a 100 MB value used more than 4.5 GB before and about 2.9 GB now. Search reads the value again each time the query changes, so later queries on a 14 MB value take about 0.1 seconds instead of 0.02.
 
 ## 0.3.41 — December 6, 2026
 

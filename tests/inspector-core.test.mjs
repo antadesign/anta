@@ -1289,6 +1289,82 @@ test('search stops after a limit of rows inside repeated references, so they can
   assert.deepEqual(core.inspectorSearch({ a: 'needle' }, /needle/), { matches: [{ path: [{ type: 'property', key: 'a' }], field: 'value' }], complete: true })
 })
 
+// Search as it worked before streaming: every child read through the cache.
+function cachedSearch(root, matcher, limit = core.REPEAT_SEARCH_LIMIT) {
+  const test = core.matcherTest(matcher)
+  const matches = []
+  const seen = new Set()
+  let budget = limit
+  let stopped = false
+  let partial = false
+  const visit = (node, key, repeat) => {
+    if (stopped) return
+    if (repeat && --budget < 0) { stopped = true; return }
+    if (key !== undefined && test(key)) matches.push({ path: node.segments, field: 'key' })
+    else {
+      const text = core.valueText(node)
+      if (text !== undefined && test(text)) matches.push({ path: node.segments, field: 'value' })
+    }
+    let inner = repeat
+    const identity = node.identity
+    if (typeof identity === 'object' || typeof identity === 'function') {
+      if (seen.has(identity)) inner = true
+      else seen.add(identity)
+    }
+    for (const part of node.parts) {
+      if (part.type === 'value') visit(part.node, undefined, inner)
+      else if (part.type === 'group' && part.group.paged) {
+        const { items, more } = part.group.children(0, core.paged_page_size(100))
+        for (const child of items) visit(child.value, core.keyText(child), inner)
+        if (more) partial = true
+      } else if (part.type === 'group') {
+        for (let i = 0, child = part.group.childAt(0); child; child = part.group.childAt(++i)) visit(child.value, core.keyText(child), inner)
+      }
+    }
+  }
+  visit(root, undefined, false)
+  return { matches, complete: !stopped && !partial }
+}
+
+test('search finds what a cached walk finds, in the same order', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    for (const matcher of [/a/, /^\d+$/, /Array|Map|Set/, () => true]) {
+      const streamed = core.searchNodes(core.describe(value, opts), matcher)
+      const cached = cachedSearch(core.describe(value, opts), matcher)
+      assert.deepEqual(streamed, cached)
+    }
+  }, settings)
+})
+
+test('search leaves the rows cache as it found it', () => {
+  const root = core.describe({ a: { b: [1, 2, { c: 'needle' }] }, d: new Map([['k', 'needle']]) })
+  assert.equal(core.searchNodes(root, /needle/).matches.length, 2)
+  const group = root.groups[0]
+  assert.equal(group.read(), 0)
+  // Rows read after a search read the value fresh, and match it.
+  assert.equal(group.count(), 2)
+  assert.equal(core.searchNodes(root, /needle/).matches.length, 2)
+})
+
+test('search runs a custom type\'s to_repr once, and never runs a getter', () => {
+  let reprs = 0
+  let gets = 0
+  class Point { [core.to_repr](v) { reprs++; v.class_object_like('Point', { x: 'needle' }) } }
+  const value = { outer: { point: new Point(), list: [new Point()] } }
+  Object.defineProperty(value.outer, 'lazy', { enumerable: true, get() { gets++; return 'needle' } })
+  const root = core.describe(value, { symbol_keys: true })
+  assert.equal(core.searchNodes(root, /needle/).matches.length, 2)
+  assert.equal(reprs, 2)
+  core.searchNodes(root, /needle/)
+  core.searchNodes(root, /x/)
+  // Rows opened after the searches reuse the nodes search kept.
+  core.visibleRows(root, { style: 'tree', expandDepth: 5 })
+  assert.equal(reprs, 2)
+  assert.equal(gets, 0)
+})
+
 test('a row matches once, and its key wins over its value', () => {
   assert.deepEqual(searchKeys({ x: 'x', y: 'x' }, /x/), ['r/.x key', 'r/.y value'])
 })

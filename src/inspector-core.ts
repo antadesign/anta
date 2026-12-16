@@ -484,6 +484,9 @@ export class InspectGroup {
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
+  // Children `stream` read that hold a custom type, by index. Rows and later
+  // searches reuse them, so a custom type's `to_repr` runs once.
+  #kept = new Map<number, InspectChild>()
 
   constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
     this.open = open
@@ -505,12 +508,36 @@ export class InspectGroup {
         this.#iterator ??= this.#source()
         const result = this.#iterator.next()
         if (result.done) this.#done = true
-        else this.#cache.push(result.value)
+        else this.#cache.push(this.#kept.get(this.#cache.length) ?? result.value)
       } catch {
         this.#done = true
       }
     }
     return this.#cache[index]
+  }
+
+  /**
+   * Every child in order, without caching them, so a search of a large value
+   * doesn't keep it all described. Children already read come from the cache,
+   * and a child that holds a custom type is kept. @internal
+   */
+  *stream(): Generator<InspectChild> {
+    if (this.#done) { yield* this.#cache; return }
+    let iterator: Iterator<InspectChild>
+    try { iterator = this.#source() } catch { return }
+    for (let i = 0; ; i++) {
+      let result: IteratorResult<InspectChild>
+      try { result = iterator.next() } catch { return }
+      if (result.done) return
+      const child = this.#cache[i] ?? this.#kept.get(i) ?? result.value
+      yield child
+      if (i >= this.#cache.length && !this.#kept.has(i) && holds_custom(child)) this.#kept.set(i, child)
+    }
+  }
+
+  /** Whether `stream` kept a child, so a node rebuilt above it must be kept too. @internal */
+  keeps(): boolean {
+    return this.#kept.size > 0
   }
 
   /** How many children the group has. Reads them all, once; they're cached.
@@ -532,6 +559,9 @@ export class InspectGroup {
     return { items, more: this.childAt(offset + items.length) !== undefined }
   }
 }
+
+const holds_custom = (child: InspectChild) =>
+  Node.retains(child.value) || (child.key !== undefined && !Array.isArray(child.key) && Node.retains(child.key as InspectNode))
 
 const empty_slots_text = (count: number) => `<${count} empty slot${count === 1 ? '' : 's'}>`
 
@@ -557,6 +587,15 @@ class Node implements InspectNode {
   /** The raw value of a primitive node, for `jsonText`. @internal */
   static primitive(node: InspectNode): unknown {
     return node instanceof Node ? node.#value : undefined
+  }
+
+  /** Whether a node already read is a custom type, or holds one that a group
+   *  kept. Resolves nothing, so no user code runs. @internal */
+  static retains(node: InspectNode): boolean {
+    const resolved = node instanceof Node ? node.#resolved : undefined
+    if (!resolved) return false
+    if (resolved.kind === 'custom') return true
+    return resolved.parts.some(part => part.type === 'group' ? part.group.keeps() : part.type === 'value' && Node.retains(part.node))
   }
 
   // JSON walks own enumerable properties. Symbol keys and string getters
@@ -1780,9 +1819,17 @@ export type InspectorSearchResult = {
 export const REPEAT_SEARCH_LIMIT = 1_000
 
 /**
- * Searches a described value from `root`, as `inspectorSearch` does. Children
- * are cached in their groups, so the Inspector shares them with its rows.
- * `complete` is false when the search stopped at `limit`. @internal
+ * Searches a described value from `root`, as `inspectorSearch` does.
+ * `complete` is false when the search stopped at `limit`.
+ *
+ * The walk reads groups through `stream`, so it doesn't keep the value
+ * described: a 100 MB value would otherwise hold gigabytes of nodes. Each
+ * search reads the value again, which is safe because the Inspector treats
+ * its value as unchanging (see "Replacing the value" in its docs). Getters
+ * never run. A custom type's node is kept, so its `to_repr` runs once, and a
+ * paged list is read only as far as the rows have read it. A Proxy can't be
+ * told from the object it wraps, so its traps run across the value on every
+ * search. @internal
  */
 export function searchNodes(
   root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
@@ -1828,10 +1875,9 @@ export function searchNodes(
         for (const child of items) visit(child.value, keyText(child), inner)
         if (more) partial = true
       } else if (part.type === 'group') {
-        for (let i = 0; ; i++) {
-          const child = part.group.childAt(i)
-          if (!child) break
+        for (const child of part.group.stream()) {
           visit(child.value, keyText(child), inner)
+          if (stopped) break
         }
       }
     })

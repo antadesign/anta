@@ -176,7 +176,9 @@ still exist. In the example below, select **Show seed 43** to switch runs. The
 
 Inspector caches what it reads from `data`, so it doesn't show changes made
 to the same object in place. To show those changes, pass a new value to the
-`data` prop.
+`data` prop. Search reads the value again each time the query changes, so if
+the value contains a Proxy, its traps run on every change to the query.
+Getters never run.
 
 <Preview direction="column" align="stretch">
   <ReplaceDemo client:load />
@@ -283,6 +285,11 @@ When users select **Next match** or **Previous match**, Inspector opens the
 match's ancestors and scrolls to its highlighted row. In the search field,
 users can press Enter for the next match, Shift+Enter for the previous one, or
 Escape to clear the field. Focus stays in the search field.
+
+Search reads the whole value each time the query changes. On a recent laptop,
+that takes about 0.1 seconds for a 14 MB value and about 10 seconds for a
+100 MB one. For values larger than about 20 MB, leave out the `searchable`
+prop.
 
 <Preview direction="column" align="stretch">
   <SearchDemo client:load />
