@@ -17,8 +17,7 @@ changes are not listed.
 
 ### Fixed
 
-- [Inspector](/inspector/) under the Antithesis theme no longer shows a vertical scroll bar. Its text sits 1 px lower, as before, without moving its row's box.
-- [Inspector](/inspector/#fit-a-narrow-container) in a narrow container scrolls sideways only as far as the text that shows. Hidden row actions no longer widen a row.
+- [Inspector](/inspector/) no longer shows a vertical scroll bar under the Antithesis theme, and hidden row actions no longer widen a narrow tree.
 
 ## 0.3.41 — December 6, 2026
 

@@ -92,8 +92,11 @@
     text-overflow: ellipsis;
   }
 
+  /* The tree scrolls sideways only. A theme that nudges text down can't
+     add a vertical scroll bar. */
   a-inspector:is(:not([layout="inline"]), [open]) > a-tree {
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   /* Block rows end at most --inspector-row-width from the Inspector's start,
@@ -134,34 +137,23 @@
   }
 
 
-  /* 12px after the value, counting the row's gap between parts. */
+  /* ⋯ sits 12px after the value. The margin goes on the button, not the
+     actions, so hidden actions can shrink to nothing. */
   a-inspector a-tree-actions {
-    padding-inline-start: calc(12px - var(--tree-gap));
-  }
-
-  /* A value doesn't shrink past its minimum width, so hidden actions take
-     only the space left after it and clip, gap included. They never widen a
-     narrow row and add a scroll bar. Once they show, they take their size. */
-  a-inspector a-tree-actions:where(:not(
-    a-tree-row:hover > *,
-    :focus-within,
-    a-tree-item:focus-visible > a-tree-row > *,
-    a-tree:focus-visible a-tree-item:state(active) > a-tree-row > *
-  )) {
-    flex-basis: 0;
-    min-width: 0;
     margin-inline-start: calc(-1 * var(--tree-gap));
-    padding-inline-start: 0;
-    overflow: clip;
   }
 
-  @media (hover: none) and (pointer: coarse) {
-    a-inspector a-tree-actions:where(*) {
-      flex-basis: auto;
-      min-width: auto;
-      margin-inline-start: 0;
-      padding-inline-start: calc(12px - var(--tree-gap));
-      overflow: visible;
+  a-inspector a-tree-actions > :first-child {
+    margin-inline-start: 12px;
+  }
+
+  /* Hidden actions take no width, so they never widen a narrow row. Tree
+     restores their size when they show. Touch screens always show them. */
+  @media not ((hover: none) and (pointer: coarse)) {
+    a-inspector a-tree-actions {
+      flex-basis: 0;
+      min-width: 0;
+      overflow: clip;
     }
   }
 
