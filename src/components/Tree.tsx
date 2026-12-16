@@ -40,12 +40,13 @@ interface TreeItemFields extends OptionPresentationProps {
   /** The row's content. A string gets the default styling; a node is rendered
    *  as given. The Tree's `renderLabel` overrides both. */
   label?: React.ReactNode
-  /** This item's mark, overriding the Tree's `indicator`. On a leaf, only a
-   *  node renders (a file icon, say); a leaf without one keeps the mark's
-   *  space, so labels line up. */
+  /** This item's indicator, overriding the Tree's `indicator`. On a leaf, only
+   *  a node renders (a file icon, say); a leaf without one keeps the
+   *  indicator's space, so labels line up. */
   indicator?: TreeIndicator
-  /** Buttons at the end of the row, in their own container. They show on hover
-   *  and on the focused row. Right from the row reaches the first one; they're
+  /** Buttons after the label, or at the end of the row with the Tree's
+   *  `actionsPlacement="end"`, in their own container. They show on hover and
+   *  on the focused row. Right from the row reaches the first one; they're
    *  never Tab stops. */
   actions?: TreeAction[]
   /** Selecting a leaf, by click, Enter, or Space. An item that can open opens
@@ -53,6 +54,12 @@ interface TreeItemFields extends OptionPresentationProps {
   onClick?: (event: Event) => void
   /** Can't open or be selected; still focusable, as a disabled tab is. */
   disabled?: boolean
+  /** CSS class on the item's `a-tree-item`, which holds its row and its
+   *  nested items. */
+  className?: string
+  /** Inline styles on the item's `a-tree-item`, which holds its row and its
+   *  nested items. */
+  style?: React.CSSProperties
 }
 
 /** A Tree item with its supplied or generated ID. */
@@ -82,8 +89,8 @@ export interface TreeAction {
   disabled?: boolean
 }
 
-/** An item's open/closed mark: a built-in shape, any node, or a node for each
- *  state. The same values as Expander's `indicator`. */
+/** An item's open/closed indicator: a built-in shape, any node, or a node for
+ *  each state. The same values as Expander's `indicator`. */
 export type TreeIndicator =
   | "chevron" | "triangle" | "plus"
   | React.ReactNode
@@ -125,10 +132,10 @@ export interface TreeCommonProps extends Omit<BaseProps, "children"> {
    *  lands, as when the tree renders from a worker, and both carry the same
    *  `prev`, so setting `open` to `next` would drop the first. */
   onStateChange?: (event: CustomEvent, detail: TreeStateChangeDetail) => void
-  /** The open/closed mark for every item that can open.
+  /** The open/closed indicator for every item that can open.
    *  @defaultValue 'chevron' */
   indicator?: TreeIndicator
-  /** Put the mark before the label or after it.
+  /** Put the indicator before the label or after it.
    *  @defaultValue 'start' */
   indicatorPlacement?: "start" | "end"
   /** Place row actions after the label or at the end of the row.
@@ -169,7 +176,7 @@ interface TreeLabelProps {
   items: readonly TreeItem[]
   /** Renders each row's label from the item and its state. */
   renderLabel?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
-  /** Replaces each row's mark. */
+  /** Replaces each row's indicator. */
   renderIndicator?: (item: TreeItemWithId, state: TreeItemState) => React.ReactNode
 }
 

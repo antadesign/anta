@@ -102,6 +102,18 @@ const app = `
       : inspectorKinds[name].values()
     render(React.createElement(Inspector, { data: value, expandDepth: 0, chunkSize: 100, 'aria-label': name }), mount())
   }
+  // The docs' inline table: each row's last value in an auto-sized column.
+  // The table fills the page, so the columns share its spare width by content.
+  window.renderInlineTable = () => {
+    const h = React.createElement
+    const cell = (property, data) => h('tr', null, h('td', null, property),
+      h('td', null, h(Inspector, { layout: 'inline', data, 'aria-label': property })))
+    render(h('table', { style: { width: '100%' } },
+      h('thead', null, h('tr', null, h('th', null, 'Property'), h('th', null, 'Last value'))),
+      h('tbody', null,
+        cell('No account goes negative', { account: 'acct_2', balance: 12.5 }),
+        cell('Leader elected after a partition', { term: 7, leader: 'api-1' }))), mount())
+  }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
@@ -580,6 +592,25 @@ for (const engine of engines) {
     await until(page, async () => await display() === 'block', 'the inline Inspector did not become a block')
   })
 
+  test.fast(`${name}: an opened inline Inspector keeps its closed width in an auto-sized table`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderInlineTable())
+    const edges = () => page.$$eval('td:has(> a-inspector)', cells => cells.map(cell => Math.round(cell.getBoundingClientRect().left)))
+    const closed = await edges()
+    for (const label of ['No account goes negative', 'Leader elected after a partition']) {
+      await page.locator(`a-inspector:has(> a-tree[aria-label="${label}"]) ${rowText('r')}`).click()
+    }
+    await until(page, async () => (await page.$$('a-inspector[open]')).length === 2, 'both inline Inspectors did not open')
+    assert.deepEqual(await edges(), closed, 'opening both values moved their column')
+    // The width comes from a hidden copy of the summary, which adds no height
+    // and isn't read by assistive technology.
+    const sizer = await page.locator('a-inspector-sizer').first().evaluate(el => {
+      const { visibility, height } = getComputedStyle(el)
+      return [visibility, height, el.getAttribute('aria-hidden')]
+    })
+    assert.deepEqual(sizer, ['hidden', '0px', 'true'])
+  })
+
   test.fast(`${name}: Inspector sizes its rows and uses the Tree radius`, async t => {
     const page = await pageFor(t, engine)
     const appearance = () => page.locator(row('r')).evaluate(el => {
@@ -781,10 +812,15 @@ for (const engine of engines) {
     // The paths are in the item's tooltip, a line per change, so they can't widen the menu.
     const details = await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().locator('a-tooltip > div').allTextContents()
     assert.deepEqual(details.filter(line => line !== ''), [
-      'JSON has no undefined, so JSON.stringify skips properties holding it: .note',
-      'JSON has no symbol keys, so JSON.stringify skips them: [Symbol("internal")]',
-      'JSON has no dates, so JSON.stringify writes them as ISO text: .at',
+      'JSON has no undefined, so JSON.stringify skips properties holding it: run.note',
+      'JSON has no symbol keys, so JSON.stringify skips them: run[Symbol("internal")]',
+      'JSON has no dates, so JSON.stringify writes them as ISO text: run.at',
     ])
+    // Each path is code, in the monospace font, apart from the sentence.
+    const paths = page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().locator('a-tooltip code')
+    assert.deepEqual(await paths.allTextContents(), ['run.note', 'run[Symbol("internal")]', 'run.at'])
+    const fonts = await paths.first().evaluate(code => [getComputedStyle(code).fontFamily, getComputedStyle(code.parentElement).fontFamily])
+    assert.notEqual(fonts[0], fonts[1], 'a path uses a different font from its sentence')
     if (engine === chromium) {
       await page.locator('a-menu-item', { hasText: 'Copy JSON' }).first().click()
       await until(page, async () => await page.evaluate(() => navigator.clipboard.readText()) === lossy.copy, 'Copy JSON did not copy with a warning')
