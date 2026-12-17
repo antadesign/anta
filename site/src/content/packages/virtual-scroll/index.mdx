@@ -715,6 +715,11 @@ the scrollbar size. Custom states such as `:state(scrolling)`, the scrollbar and
 mark color properties, and the parts are documented on `AVirtualScrollElement`,
 so your editor shows them on hover.
 
+All of the list's own styles, the scrollbars included, live in the package's
+stylesheet, which the element entries load; the element adds no `<style>` of its
+own, so it works under a strict Content Security Policy. A list inside your own
+shadow root needs that stylesheet loaded in the root.
+
 ```css folded
 a-virtual-scroll.log {
   --virtual-scroll-mark-bg: var(--text-1-warning);

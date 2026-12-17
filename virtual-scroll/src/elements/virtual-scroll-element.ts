@@ -60,230 +60,6 @@ function moved(prev: VirtualScrollState, next: VirtualScrollState): boolean {
   return prev.anchorIndex !== next.anchorIndex || prev.deltaPixels !== next.deltaPixels || prev.scrollX !== next.scrollX
 }
 
-// `overflow: clip` (after a `hidden` fallback) keeps focus() or find-in-page inside
-// a row from scrolling the clip boxes, which would shift rows behind the transform.
-// a-tooltip's tokens live on `a-tooltip` in its document stylesheet, which does
-// not reach into this shadow root; the scrollbar hints repeat them here. The same
-// goes for a-capture's stylesheet; the viewport and scrollbars set their own
-// layout, `touch-action`, and `user-select`.
-const SHADOW_STYLE = `
-  :host {
-    display: block;
-    position: relative;
-    /* Keeps the scrollbars' and focus ring's z-index inside the list, below page headers and popovers. */
-    isolation: isolate;
-    overflow: hidden;
-    box-sizing: border-box;
-  }
-  .sizer {
-    height: var(--_size, 0px);
-  }
-  .viewport {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: var(--_vbar, 0px);
-    bottom: var(--_hbar, 0px);
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    overflow: clip;
-  }
-  slot[name="header"] {
-    display: block;
-    flex: none;
-    transform: translateX(calc(-1 * var(--virtual-scroll-x, 0px)));
-  }
-  .rows {
-    position: relative;
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
-    overflow: clip;
-  }
-  /* Rows share one width, fixed by configuration rather than by the rows mounted: the list's, or
-     content-width (--_cw) when that is wider. Content wraps; what cannot wrap is clipped. */
-  .rows > slot:not([name]) {
-    display: block;
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: max(100%, var(--_cw, 0px));
-    overflow-wrap: anywhere;
-  }
-  slot[name="empty"] {
-    display: none;
-  }
-  :host(:state(empty)) slot[name="empty"] {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: var(--_min, 22px);
-    color: var(--virtual-scroll-empty-color);
-  }
-  .gap {
-    position: absolute;
-    left: 0;
-    right: 0;
-    display: none;
-    background: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(var(--_min, 22px) - 1px),
-      var(--virtual-scroll-placeholder-line) calc(var(--_min, 22px) - 1px),
-      var(--virtual-scroll-placeholder-line) var(--_min, 22px)
-    );
-  }
-  .gap.shown {
-    display: block;
-  }
-  .bar {
-    position: absolute;
-    z-index: 10;
-    display: flex;
-    overflow: hidden;
-    background: var(--virtual-scroll-bar-bg);
-    -webkit-user-drag: none;
-    touch-action: none;
-    user-select: none;
-  }
-  /* The vertical bar starts below the header slot; the corner above it belongs to the header. */
-  .bar.v {
-    top: calc(var(--_hh, 0px) + var(--virtual-scroll-bar-inset, 1px));
-    right: var(--virtual-scroll-bar-inset, 1px);
-    bottom: var(--virtual-scroll-bar-inset, 1px);
-    width: var(--_sb, 16px);
-    flex-direction: column;
-    border-top-right-radius: var(--virtual-scroll-radius);
-    border-bottom-right-radius: var(--virtual-scroll-radius);
-  }
-  /* Both bars sit inside the edges, where the host's outline is drawn. */
-  .bar.h {
-    left: var(--virtual-scroll-bar-inset, 1px);
-    right: calc(var(--_vbar, 0px) + var(--virtual-scroll-bar-inset, 1px));
-    bottom: var(--virtual-scroll-bar-inset, 1px);
-    height: var(--_sb, 16px);
-    flex-direction: row;
-  }
-  .corner {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: var(--_vbar, 0px);
-    height: var(--_hh, 0px);
-    box-sizing: border-box;
-  }
-  .bar[hidden] {
-    display: none;
-  }
-  .track-start {
-    flex-shrink: 0;
-  }
-  .track-end {
-    flex-grow: 1;
-  }
-  .track-start,
-  .track-end {
-    box-shadow: var(--virtual-scroll-track-shadow);
-  }
-  .bar:hover .track-start,
-  .bar:hover .track-end {
-    background: var(--virtual-scroll-track-hover-bg);
-    box-shadow: var(--virtual-scroll-track-hover-shadow);
-  }
-  /* The padding counts toward the thumb's length, so the shortest thumb, one bar width, has a round fill. */
-  .thumb {
-    box-sizing: border-box;
-    position: absolute;
-    display: flex;
-    align-items: stretch;
-    padding: 2px;
-    -webkit-user-drag: none;
-  }
-  .bar.v .thumb {
-    left: 0;
-    right: 0;
-  }
-  .bar.h .thumb {
-    top: 0;
-    bottom: 0;
-  }
-  .thumb-fill {
-    flex-grow: 1;
-    background: var(--virtual-scroll-thumb);
-    box-shadow: var(--virtual-scroll-thumb-shadow);
-    border-radius: 999px;
-    transition: background-color 0.2s ease-out;
-  }
-  .thumb:hover > .thumb-fill {
-    transition: none;
-    background: var(--virtual-scroll-thumb-hover);
-  }
-  .thumb.dragging > .thumb-fill {
-    background: var(--virtual-scroll-thumb-active);
-  }
-  .marks,
-  .mark-layers {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    user-select: none;
-  }
-  .mark {
-    position: absolute;
-    left: 0;
-    right: 0;
-    min-height: 2px;
-    border-radius: 1px;
-    background: var(--virtual-scroll-mark-bg);
-    box-shadow: var(--virtual-scroll-mark-shadow);
-  }
-  .layer .mark {
-    background: var(--_layer-mark-bg, var(--virtual-scroll-layer-mark-bg));
-    box-shadow: none;
-  }
-  .ring {
-    display: none;
-    position: absolute;
-    inset: 0;
-    z-index: 11;
-    border: 1px solid var(--virtual-scroll-focus-border);
-    border-radius: var(--virtual-scroll-radius);
-    pointer-events: none;
-  }
-  :host(:focus) .ring {
-    display: block;
-  }
-  a-tooltip {
-    --tooltip-bg: light-dark(
-      color-mix(in oklch, var(--bg-1) 80%, transparent),
-      color-mix(in oklch, var(--bg-1) 70%, transparent)
-    );
-    --tooltip-shadow:
-      0 1px 8px color-mix(in oklch, var(--text-1) 15%, transparent),
-      0 0 1px color-mix(in oklch, var(--text-1) 50%, transparent);
-    --tooltip-radius: 3px;
-    --tooltip-max-width: min(calc(100vw - 20px), 80ch);
-    --tooltip-border: none;
-    --tooltip-backdrop-filter: blur(8px);
-  }
-  .hint {
-    padding: 4px;
-  }
-  .hint-x {
-    display: none;
-  }
-  :host(:state(scrollable-x)) .hint-x {
-    display: inline;
-  }
-  .hint kbd {
-    margin: 1px 2px;
-    font: inherit;
-    font-variation-settings: inherit;
-    font-family: var(--monospace, monospace);
-  }
-`
-
 const OBSERVED = [
   'data-anta-scroll-ready',
   'count', 'item-min-height', 'max-non-virtual', 'scrollbar-width', 'content-width', 'height', 'max-height',
@@ -345,13 +121,14 @@ function numberList(value: string | null): number[] {
 
 function hintContent(doc: Document, vertical: boolean): HTMLElement {
   const box = doc.createElement('div')
-  box.className = 'hint'
+  box.setAttribute('part', 'hint-content')
   const line = (...parts: (string | [string])[]) => {
     box.append(doc.createElement('br'))
     for (const part of parts) {
       if (typeof part === 'string') box.append(part)
       else {
         const kbd = doc.createElement('kbd')
+        kbd.setAttribute('part', 'hint-key')
         kbd.textContent = part[0]
         box.append(kbd)
       }
@@ -361,9 +138,10 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
   title.textContent = 'Keyboard shortcuts'
   box.append(title)
   const horizontalLine = doc.createElement('span')
-  horizontalLine.className = 'hint-x'
+  horizontalLine.setAttribute('part', 'hint-x')
   horizontalLine.append(doc.createElement('br'), doc.createElement('br'), 'Hold')
   const shift = doc.createElement('kbd')
+  shift.setAttribute('part', 'hint-key')
   shift.textContent = 'Shift'
   horizontalLine.append(shift, ' to scroll horizontally')
   box.append(horizontalLine)
@@ -413,7 +191,11 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
  *
  * Parts: `viewport`, `header`, `rows`, `empty`, `scrollbar` (vertical), `scrollbar-x` (horizontal), and
  * `header-corner`, the empty corner beside the header and above the vertical scrollbar, which starts below the header.
- * Each `mark-layers` layer is the part `marks-<key>`.
+ * Each `mark-layers` layer is the part `marks-<key>`. Every other shadow node also has a part, so
+ * a-virtual-scroll.css styles it from outside: `sizer`, `body`, `gap`, `track-start`, `track-end`, `thumb`,
+ * `thumb-x`, `thumb-fill`, `marks`, `mark`, `mark-layers`, `mark-layer`, `layer-mark`, `ring`, and the scrollbar
+ * hints' `hint`, `hint-container`, `hint-bubble`, `hint-content`, `hint-x`, and `hint-key`. A dragged thumb adds
+ * `dragging`. These are internal; their names may change.
  */
 export class AVirtualScrollElement extends HTMLElementBase {
   static observedAttributes = OBSERVED
@@ -482,28 +264,25 @@ export class AVirtualScrollElement extends HTMLElementBase {
     super()
     const shadow = this.attachShadow({ mode: 'open' })
     const doc = this.doc
-    const style = doc.createElement('style')
-    style.textContent = SHADOW_STYLE
-    const div = (className: string, part?: string) => {
+    // Every shadow node is styled through its part, from a-virtual-scroll.css.
+    const div = (part: string) => {
       const el = doc.createElement('div')
-      el.className = className
-      if (part) el.setAttribute('part', part)
+      el.setAttribute('part', part)
       return el
     }
     this.#sizer = div('sizer')
     // Wheel, pan, and pointer input arrive through Anta's capture surfaces, which cancel
     // accepted native input and re-emit it as `wheelinput`, `paninput`, and `pointerinput`.
-    const capture = (className: string, part: string) => {
+    const capture = (part: string) => {
       const el = doc.createElement('a-capture')
-      el.className = className
       el.setAttribute('part', part)
       return el
     }
-    this.#viewport = capture('viewport', 'viewport')
+    this.#viewport = capture('viewport')
     this.#headerSlot = doc.createElement('slot')
     this.#headerSlot.name = 'header'
     this.#headerSlot.setAttribute('part', 'header')
-    this.#rowsBox = div('rows')
+    this.#rowsBox = div('body')
     this.#rowsSlot = doc.createElement('slot')
     this.#rowsSlot.setAttribute('part', 'rows')
     const emptySlot = doc.createElement('slot')
@@ -511,10 +290,12 @@ export class AVirtualScrollElement extends HTMLElementBase {
     emptySlot.setAttribute('part', 'empty')
     this.#gapStart = div('gap')
     this.#gapEnd = div('gap')
+    this.#gapStart.style.display = 'none'
+    this.#gapEnd.style.display = 'none'
     this.#rowsBox.append(this.#gapStart, this.#gapEnd, this.#rowsSlot, emptySlot)
     this.#viewport.append(this.#headerSlot, this.#rowsBox)
 
-    this.#vbar = capture('bar v', 'scrollbar')
+    this.#vbar = capture('scrollbar')
     this.#vTrackStart = div('track-start')
     const vTrackEnd = div('track-end')
     this.#marks = div('marks')
@@ -523,14 +304,14 @@ export class AVirtualScrollElement extends HTMLElementBase {
     this.#vThumb.append(div('thumb-fill'))
     this.#vbar.append(this.#vTrackStart, vTrackEnd, this.#markLayers, this.#marks, this.#vThumb)
 
-    this.#hbar = capture('bar h', 'scrollbar-x')
+    this.#hbar = capture('scrollbar-x')
     this.#hbar.hidden = true
     this.#hTrackStart = div('track-start')
     const hTrackEnd = div('track-end')
-    this.#hThumb = div('thumb')
+    this.#hThumb = div('thumb-x')
     this.#hThumb.append(div('thumb-fill'))
     this.#hbar.append(this.#hTrackStart, hTrackEnd, this.#hThumb)
-    this.#corner = capture('corner', 'header-corner')
+    this.#corner = capture('header-corner')
 
     // Hints sit on each track and thumb, as in the original scrollbar: tracks wait longer than the thumb.
     for (const [parent, vertical, delay] of [
@@ -538,13 +319,16 @@ export class AVirtualScrollElement extends HTMLElementBase {
       [this.#hTrackStart, false, 400], [hTrackEnd, false, 400], [this.#hThumb, false, 50],
     ] as const) {
       const tooltip = doc.createElement('a-tooltip')
+      // a-tooltip.css cannot reach a tooltip in this shadow root, so its parts are exported for a-virtual-scroll.css.
+      tooltip.setAttribute('part', 'hint')
+      tooltip.setAttribute('exportparts', 'container: hint-container, bubble: hint-bubble')
       tooltip.setAttribute('follow', '')
       tooltip.setAttribute('delay', String(delay))
       tooltip.append(hintContent(doc, vertical))
       this.#hints.push([parent, tooltip])
     }
 
-    shadow.append(style, this.#sizer, this.#viewport, this.#corner, this.#vbar, this.#hbar, div('ring'))
+    shadow.append(this.#sizer, this.#viewport, this.#corner, this.#vbar, this.#hbar, div('ring'))
 
     this.#rowsSlot.addEventListener('slotchange', () => this.#onSlotChange())
     // The scrollbars take the same wheel input as the rows, so the page never scrolls under them.
@@ -942,7 +726,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
     const doc = this.doc
     layer.replaceChildren(...positions.map(([top, height]) => {
       const mark = doc.createElement('div')
-      mark.className = 'mark'
+      mark.setAttribute('part', layer === this.#marks ? 'mark' : 'layer-mark')
       mark.style.top = `${top + THUMB_PADDING}px`
       mark.style.height = `${height}px`
       return mark
@@ -959,8 +743,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
       const kept = previous.get(key)
       const layer = kept?.layer ?? this.doc.createElement('div')
       if (!kept) {
-        layer.className = 'marks layer'
-        layer.setAttribute('part', `marks-${key}`)
+        layer.setAttribute('part', `mark-layer marks-${key}`)
       }
       if (color === undefined) layer.style.removeProperty('--_layer-mark-bg')
       else layer.style.setProperty('--_layer-mark-bg', color)
@@ -976,7 +759,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
 
   #setGap(gap: HTMLDivElement, from: number, to: number) {
     const shown = to - from > 0.5
-    gap.classList.toggle('shown', shown)
+    gap.style.display = shown ? 'block' : 'none'
     if (shown) {
       gap.style.top = `${from}px`
       gap.style.height = `${to - from}px`
@@ -1415,7 +1198,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
       const thumb = verticalThumb(state, config, this.#rowHeights(config), track)
       const shift = detail.start.pointerEvent.shiftKey
       if (y >= thumb.top && y <= thumb.top + thumb.height) {
-        this.#vThumb.classList.add('dragging')
+        this.#vThumb.part.add('dragging')
         this.#drag = { axis: 'y', startCenter: this.#verticalThumbCenter() }
         return
       }
@@ -1445,7 +1228,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
       }
       // A press on the track keeps dragging from wherever the thumb lands.
       this.#renderNow()
-      this.#vThumb.classList.add('dragging')
+      this.#vThumb.part.add('dragging')
       this.#drag = { axis: 'y', startCenter: this.#verticalThumbCenter() - detail.movementY }
       return
     }
@@ -1491,7 +1274,7 @@ export class AVirtualScrollElement extends HTMLElementBase {
         this.#update(scrollXTo(state, config, horizontalTrackPressTarget(config, x, track)), false)
         this.#renderNow()
       }
-      this.#hThumb.classList.add('dragging')
+      this.#hThumb.part.add('dragging')
       this.#drag = { axis: 'x', startCenter: horizontalThumb(this.#state!, config, track).center - detail.movementX }
       return
     }
@@ -1503,8 +1286,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #stopDrag() {
     if (this.#drag?.axis === 'page') clearInterval(this.#drag.timer)
     this.#drag = undefined
-    this.#vThumb.classList.remove('dragging')
-    this.#hThumb.classList.remove('dragging')
+    this.#vThumb.part.remove('dragging')
+    this.#hThumb.part.remove('dragging')
   }
 }
 

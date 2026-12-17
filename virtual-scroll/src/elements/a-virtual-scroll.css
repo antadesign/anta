@@ -46,4 +46,354 @@
   a-virtual-scroll:not(:defined) > :not([slot]) {
     display: none;
   }
+
+  /* The rest styles the element's shadow nodes through their parts. Runtime values (row and thumb positions, mark
+     positions, the private --_ sizes) are set on those nodes from script; a part rule here would outrank them, so
+     these rules leave those properties alone. */
+  a-virtual-scroll {
+    display: block;
+    position: relative;
+    /* Keeps the scrollbars' and focus ring's z-index inside the list, below page headers and popovers. */
+    isolation: isolate;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  a-virtual-scroll::part(sizer) {
+    height: var(--_size, 0px);
+  }
+
+  /* `overflow: clip` (after a `hidden` fallback) keeps focus() or find-in-page inside a row from scrolling the clip
+     boxes, which would shift rows behind the transform. */
+  a-virtual-scroll::part(viewport) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: var(--_vbar, 0px);
+    bottom: var(--_hbar, 0px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  a-virtual-scroll::part(header) {
+    display: block;
+    flex: none;
+    transform: translateX(calc(-1 * var(--virtual-scroll-x, 0px)));
+  }
+
+  a-virtual-scroll::part(body) {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  /* Rows share one width, fixed by configuration rather than by the rows mounted: the list's, or content-width (--_cw)
+     when that is wider. Content wraps; what cannot wrap is clipped. */
+  a-virtual-scroll::part(rows) {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max(100%, var(--_cw, 0px));
+    overflow-wrap: anywhere;
+  }
+
+  a-virtual-scroll::part(empty) {
+    display: none;
+  }
+
+  a-virtual-scroll:state(empty)::part(empty) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--_min, 22px);
+    color: var(--virtual-scroll-empty-color);
+  }
+
+  /* Placeholder lines for rows not mounted yet. Script sets the gap's position, size, and display. */
+  a-virtual-scroll::part(gap) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--_min, 22px) - 1px),
+      var(--virtual-scroll-placeholder-line) calc(var(--_min, 22px) - 1px),
+      var(--virtual-scroll-placeholder-line) var(--_min, 22px)
+    );
+  }
+
+  a-virtual-scroll::part(scrollbar),
+  a-virtual-scroll::part(scrollbar-x) {
+    position: absolute;
+    z-index: 10;
+    display: none;
+    overflow: hidden;
+    background: var(--virtual-scroll-bar-bg);
+    -webkit-user-drag: none;
+    touch-action: none;
+    user-select: none;
+  }
+
+  /* The vertical bar starts below the header slot; the corner above it belongs to the header. */
+  a-virtual-scroll::part(scrollbar) {
+    top: calc(var(--_hh, 0px) + var(--virtual-scroll-bar-inset, 1px));
+    right: var(--virtual-scroll-bar-inset, 1px);
+    bottom: var(--virtual-scroll-bar-inset, 1px);
+    width: var(--_sb, 16px);
+    flex-direction: column;
+    border-top-right-radius: var(--virtual-scroll-radius);
+    border-bottom-right-radius: var(--virtual-scroll-radius);
+  }
+
+  /* Both bars sit inside the edges, where the host's outline is drawn. */
+  a-virtual-scroll::part(scrollbar-x) {
+    left: var(--virtual-scroll-bar-inset, 1px);
+    right: calc(var(--_vbar, 0px) + var(--virtual-scroll-bar-inset, 1px));
+    bottom: var(--virtual-scroll-bar-inset, 1px);
+    height: var(--_sb, 16px);
+    flex-direction: row;
+  }
+
+  a-virtual-scroll:state(scrollable-y):not(:state(empty))::part(scrollbar),
+  a-virtual-scroll:state(scrollable-x):not(:state(empty))::part(scrollbar-x) {
+    display: flex;
+  }
+
+  a-virtual-scroll::part(header-corner) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--_vbar, 0px);
+    height: var(--_hh, 0px);
+    box-sizing: border-box;
+  }
+
+  /* A hovered bar lights its tracks through these inherited properties; ::part() cannot select a hovered part's
+     children. */
+  a-virtual-scroll::part(scrollbar):hover,
+  a-virtual-scroll::part(scrollbar-x):hover {
+    --_track-bg: var(--virtual-scroll-track-hover-bg);
+    --_track-shadow: var(--virtual-scroll-track-hover-shadow);
+  }
+
+  a-virtual-scroll::part(track-start) {
+    flex-shrink: 0;
+  }
+
+  a-virtual-scroll::part(track-end) {
+    flex-grow: 1;
+  }
+
+  a-virtual-scroll::part(track-start),
+  a-virtual-scroll::part(track-end) {
+    background-color: var(--_track-bg, transparent);
+    box-shadow: var(--_track-shadow, var(--virtual-scroll-track-shadow));
+  }
+
+  /* The padding counts toward the thumb's length, so the shortest thumb, one bar width, has a round fill. */
+  a-virtual-scroll::part(thumb),
+  a-virtual-scroll::part(thumb-x) {
+    box-sizing: border-box;
+    position: absolute;
+    display: flex;
+    align-items: stretch;
+    padding: 2px;
+    -webkit-user-drag: none;
+  }
+
+  a-virtual-scroll::part(thumb) {
+    left: 0;
+    right: 0;
+  }
+
+  a-virtual-scroll::part(thumb-x) {
+    top: 0;
+    bottom: 0;
+  }
+
+  /* As with the tracks, the thumb hands its hover and drag colors to its fill through inherited properties. */
+  a-virtual-scroll::part(thumb):hover,
+  a-virtual-scroll::part(thumb-x):hover {
+    --_thumb-fill: var(--virtual-scroll-thumb-hover);
+    --_thumb-transition: none;
+  }
+
+  a-virtual-scroll::part(thumb dragging),
+  a-virtual-scroll::part(thumb dragging):hover,
+  a-virtual-scroll::part(thumb-x dragging),
+  a-virtual-scroll::part(thumb-x dragging):hover {
+    --_thumb-fill: var(--virtual-scroll-thumb-active);
+  }
+
+  a-virtual-scroll::part(thumb-fill) {
+    flex-grow: 1;
+    background: var(--_thumb-fill, var(--virtual-scroll-thumb));
+    box-shadow: var(--virtual-scroll-thumb-shadow);
+    border-radius: 999px;
+    transition: var(--_thumb-transition, background-color 0.2s ease-out);
+  }
+
+  a-virtual-scroll::part(marks),
+  a-virtual-scroll::part(mark-layers),
+  a-virtual-scroll::part(mark-layer) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Script sets each mark's top and height. */
+  a-virtual-scroll::part(mark),
+  a-virtual-scroll::part(layer-mark) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    min-height: 2px;
+    border-radius: 1px;
+  }
+
+  a-virtual-scroll::part(mark) {
+    background: var(--virtual-scroll-mark-bg);
+    box-shadow: var(--virtual-scroll-mark-shadow);
+  }
+
+  /* A layer with a color sets --_layer-mark-bg on its own node. */
+  a-virtual-scroll::part(layer-mark) {
+    background: var(--_layer-mark-bg, var(--virtual-scroll-layer-mark-bg));
+  }
+
+  a-virtual-scroll::part(ring) {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 11;
+    border: 1px solid var(--virtual-scroll-focus-border);
+    border-radius: var(--virtual-scroll-radius);
+    pointer-events: none;
+  }
+
+  a-virtual-scroll:focus::part(ring) {
+    display: block;
+  }
+
+  /* The scrollbar hints are Tooltips inside the shadow root, where a-tooltip.css does not reach. The element exports
+     their parts as hint-container and hint-bubble, and these rules repeat a-tooltip.css for them. */
+  a-virtual-scroll::part(hint) {
+    --tooltip-bg: light-dark(
+      color-mix(in oklch, var(--bg-1) 80%, transparent),
+      color-mix(in oklch, var(--bg-1) 70%, transparent)
+    );
+    --tooltip-shadow:
+      0 1px 8px color-mix(in oklch, var(--text-1) 15%, transparent),
+      0 0 1px color-mix(in oklch, var(--text-1) 50%, transparent);
+
+    display: contents;
+  }
+
+  a-virtual-scroll::part(hint-container) {
+    position: fixed;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    overflow: visible;
+    box-sizing: border-box;
+    width: fit-content;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity 150ms ease,
+      overlay 150ms ease allow-discrete,
+      display 150ms ease allow-discrete;
+  }
+
+  a-virtual-scroll::part(hint-container):popover-open {
+    opacity: 1;
+  }
+
+  @starting-style {
+    a-virtual-scroll::part(hint-container):popover-open {
+      opacity: 0;
+    }
+  }
+
+  a-virtual-scroll::part(hint-bubble) {
+    display: block;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: min(calc(100vw - 20px), 80ch);
+    max-height: calc(100vh - 20px);
+    overflow: clip;
+    text-align: left;
+    background: var(--tooltip-bg, Canvas);
+    color: var(--text-2, CanvasText);
+    box-shadow: var(--tooltip-shadow);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    padding: 4px 8px;
+    border: none;
+    border-radius: 3px;
+    outline: none;
+    font-family: var(--sans-serif, system-ui, sans-serif);
+    font-size: var(--font-size-hint-medium, 14px);
+    font-weight: 400;
+    font-style: normal;
+    font-stretch: normal;
+    line-height: var(--line-height-hint-medium, calc(20 / 14));
+    letter-spacing: 0.025ch;
+    word-spacing: normal;
+    text-transform: none;
+    white-space: break-spaces;
+    word-break: break-word;
+    overflow-wrap: break-word;
+    /* The tooltip sets the bubble's proximity opacity from script. */
+    transition: opacity 60ms linear;
+  }
+
+  .dark a-virtual-scroll::part(hint) {
+    --tooltip-shadow:
+      0 2px 16px color-mix(in oklch, black 70%, transparent),
+      inset 0 0 0 1px color-mix(in oklch, white 15%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    a-virtual-scroll::part(hint-container),
+    a-virtual-scroll::part(hint-bubble) {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    a-virtual-scroll::part(hint-bubble) {
+      border: 1px dotted CanvasText;
+    }
+  }
+
+  a-virtual-scroll::part(hint-content) {
+    padding: 4px;
+  }
+
+  a-virtual-scroll::part(hint-x) {
+    display: none;
+  }
+
+  a-virtual-scroll:state(scrollable-x)::part(hint-x) {
+    display: inline;
+  }
+
+  a-virtual-scroll::part(hint-key) {
+    margin: 1px 2px;
+    font: inherit;
+    font-variation-settings: inherit;
+    font-family: var(--monospace, monospace);
+  }
 }

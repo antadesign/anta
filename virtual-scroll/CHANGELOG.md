@@ -11,6 +11,10 @@ Changes that ship in `@antadesign/virtual-scroll`.
 
 ### Fixed
 
+- The element styles its shadow nodes from `a-virtual-scroll.css` through parts
+  instead of a `<style>` it added to its shadow root, so it renders under a
+  strict Content Security Policy. The scrollbar hints now get Tooltip's bubble
+  styling, which did not reach them inside the shadow root.
 - VirtualScroll receives the current row range, position, and content size after React hydration with `hydratingEvents: true`. Requires Anta 0.3.40 or later.
 
 ### Added
