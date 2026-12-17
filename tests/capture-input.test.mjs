@@ -889,6 +889,24 @@ test('touch pan handles trusted touch on desktop without enabling raw pointer in
   assert.ok(!result.some(e => e.detail.phase === 'inertia'))
 })
 
+test('a touch pan that starts on a child continues after the child loses its implicit capture', async t => {
+  const page = await pageFor(t, { hasTouch: true })
+  await mount(page, { pan: 'y' })
+  await page.evaluate(() => {
+    const child = document.createElement('div')
+    child.style.cssText = 'width: 200px; height: 200px'
+    document.querySelector('#surface').append(child)
+  })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 80, y: 150, id: 0 }] })
+  for (const y of [120, 90, 60]) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 80, y, id: 0 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  const result = await page.evaluate(() => log.map(e => [e.detail.phase, e.detail.reason ?? null]))
+  assert.equal(result[0][0], 'start')
+  assert.deepEqual(result.at(-1), ['end', null], JSON.stringify(result))
+  assert.ok(result.filter(([phase]) => phase === 'move').length >= 2, JSON.stringify(result))
+})
+
 test('pan does not activate on movement solely in the browser-owned axis', async t => {
   const page = await pageFor(t)
   await mount(page, { pan: 'y', 'pan-pointer-types': 'mouse' })
