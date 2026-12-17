@@ -20,7 +20,9 @@ Changes that ship in `@antadesign/virtual-scroll`.
   row measurement, and its scrollbars on the browser thread.
 - Rows passed as `items` type `renderItem`; `@antadesign/virtual-scroll/source`
   gives renderers outside JSX, such as a worker, the same typing.
-- `marks` and `secondary-marks` draw two layers of row marks on the scrollbar.
+- `marks` draws row marks on the scrollbar; `mark-layers` (`markLayers`) draws
+  more layers of them underneath, each in a color of its own or a muted one.
+  `virtualScrollMarkLayersAttribute` builds the attribute.
 - `item-height-fixed` skips row measurement for rows pinned to one height.
 - `intercept-keys` lets the application own shortcuts such as `Mod+f`; every
   key the list does not use keeps its browser default.

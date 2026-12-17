@@ -168,15 +168,31 @@ that has not been rendered yet never opens a gap under the last one.
 
 ## Scrollbar marks
 
-`marks` draws row indices on the vertical track, and `secondaryMarks` draws a
-second set in a muted color under them, for rows the application flags for
-another reason, such as bookmarks. A row in both sets shows the `marks` color.
-`reveal` brings a row to the middle of the viewport.
+`marks` draws row indices on the vertical track. `markLayers` draws more sets
+under them, for rows the application flags for other reasons, such as
+bookmarks. Each layer is `{ key, marks, color? }`: `color` is any CSS color and
+defaults to a muted one, and `key` names the layer's part, `marks-<key>`. Later
+layers draw over earlier ones and `marks` over all of them, so a row in both
+shows the `marks` color; marks in different layers never merge. `reveal` brings
+a row to the middle of the viewport.
+
+```tsx title="Mark the current row in its own color"
+<VirtualScroll
+  count={rows.length}
+  markLayers={[
+    { key: 'bookmarks', marks: bookmarks },
+    { key: 'current', marks: [currentRow], color: 'var(--text-2-brand)' },
+  ]}
+  marks={searchMatches}
+  renderItem={renderRow}
+/>
+```
 
 The list does not search, bookmark, or style row content. In this demo the
-application finds matching rows and passes them to `marks`, keeps its own
-bookmarks and passes them to `secondaryMarks`, and draws the highlighted words
-and bookmarked rows with its own elements and CSS. Click a row to bookmark it.
+application finds matching rows and passes them to `marks`, and passes two
+mark layers: its own bookmarks in the muted default color, and its error rows
+in red. It draws the highlighted words, bookmarked rows, and error rows with its
+own elements and CSS. Click a row to bookmark it.
 
 <VirtualScrollDemo example="marks" minHeight={360} />
 
@@ -190,8 +206,8 @@ function highlight(text: string, query: string, active: boolean) {
   return <>{text.slice(0, at)}<mark data-active={active ? '' : undefined}>{query}</mark>{text.slice(at + query.length)}</>
 }
 
-export function SearchableLog({ rows, query, active, bookmarks }: {
-  rows: string[], query: string, active?: number, bookmarks: Set<number>,
+export function SearchableLog({ rows, query, active, bookmarks, errors }: {
+  rows: string[], query: string, active?: number, bookmarks: Set<number>, errors: number[],
 }) {
   // The application's search: which rows match.
   const matches = rows.flatMap((row, index) => row.includes(query) ? [index] : [])
@@ -200,7 +216,10 @@ export function SearchableLog({ rows, query, active, bookmarks }: {
       count={rows.length}
       height={300}
       marks={matches}
-      secondaryMarks={bookmarks}
+      markLayers={[
+        { key: 'bookmarks', marks: bookmarks },
+        { key: 'errors', marks: errors, color: 'var(--text-2-critical)' },
+      ]}
       reveal={active === undefined ? undefined : { index: active, key: `match:${active}`, target: 'mark[data-active]' }}
       renderItem={index => highlight(rows[index], query, index === active)}
     />
@@ -580,6 +599,7 @@ renderer and touch no DOM:
 | `virtualScrollPositionAttribute(position)` | An `initial-position` value. |
 | `virtualScrollRevealXAttribute(target)` | A `reveal-x` value. |
 | `virtualScrollMarksAttribute(indices)` | A `marks` value, or `undefined` when there are none. |
+| `virtualScrollMarkLayersAttribute(layers)` | A `mark-layers` value, or `undefined` when no layer has marks. |
 
 ```ts
 import {
@@ -623,7 +643,7 @@ pass through to the element.
 | [`follow`](#growing-list) | boolean | | Start at the end and keep following new rows until the reader scrolls up. Scrolling back to the bottom follows again. |
 | [`contentKey`](#growing-list) | string | | Change when sorting, filtering, or new content moves rows to different indices. It clears the measured heights of rows that are not mounted; mounted rows report their new height on their own. Without `follow`, it also stops treating the list as scrolled to its end. Appending rows needs no change. |
 | [`marks`](#scrollbar-marks) | `Iterable<number>` | | Row indices to mark on the vertical track. Marks that touch merge into one. |
-| [`secondaryMarks`](#scrollbar-marks) | `Iterable<number>` | | Row indices to mark in a muted color under `marks`. A row in both sets shows the `marks` color. |
+| [`markLayers`](#scrollbar-marks) | `Iterable<{ key, marks, color? }>` | | Row indices to mark under `marks`, each layer in a color of its own or a muted one, later layers on top. |
 | [`reveal`](#scrollbar-marks) | `{ index, key?, target?, x? }` | | Brings row `index` to the middle of the viewport, once per `key`, which defaults to the index; change `key` to reveal the same row again. `target` is a selector for an element inside the row to center instead of the row's top. `x` is `{ left, width, insetStart, insetEnd }`, a horizontal span in content pixels to bring into view clear of insets such as pinned columns. |
 | [`initialPosition`](#restoring-a-position) | `{ anchorIndex, deltaPixels, scrollX, stickToBottom }` | | Position to open at, read once on mount: the anchor row, the pixels from the top edge to that row (negative once its top has scrolled past), the horizontal offset, and whether to keep following. Usually the last `onPositionChange` detail. |
 | [`onPositionChange`](#restoring-a-position) | `(event, detail) => void` | | Fires 150ms after scrolling settles. The detail has the `initialPosition` fields, `maxScrollX`, `atEnd` (the end of the last row is in view), and `firstVisibleIndex` (the fractional index of the row at the top edge). `stickToBottom` is `true` while the list follows. |
@@ -661,7 +681,7 @@ except `max-non-virtual` (`maxNonVirtualItems`) and the `reveal-*` attributes
 | `reveal-target` | selector | | Element inside the revealed row to center. |
 | `reveal-x` | `left width insetStart insetEnd` | | Horizontal span to bring into view, in content pixels, clear of insets on either side. |
 | `marks` | indices | | Space-separated row indices to mark on the vertical track. |
-| `secondary-marks` | indices | | Row indices to mark in a muted color under `marks`. |
+| `mark-layers` | JSON | | `[{ key, marks, color? }]`, layers of row indices under `marks`, each in a color of its own or a muted one. Build it with `virtualScrollMarkLayersAttribute`. |
 | `item-height-fixed` | boolean | | Every row is exactly `item-min-height` tall, so rows are not measured. Pin the row height with CSS. |
 | `intercept-keys` | key combinations | | Space-separated combinations, such as `Mod+f Alt+r`, whose browser default the element prevents for the application. |
 | `wheel-activation` | `hover`, `settled`, `focus`, `settled-or-focus` | `hover` | When an unmodified wheel starts scrolling the list. |

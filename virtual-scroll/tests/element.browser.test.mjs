@@ -604,26 +604,59 @@ test('with content-width, the horizontal scrollbar keeps its size and position w
   }
 })
 
-test('secondary marks draw in their own muted layer under the primary marks', async t => {
+test('mark layers draw in their own colors under the primary marks, in order', async t => {
   const page = await pageFor(t, { count: 400, delay: 0 })
-  await page.evaluate(() => {
-    window.list.setAttribute('marks', '10')
-    window.list.setAttribute('secondary-marks', '10 200 390')
-  })
-  await settle(page)
-  const layers = await page.evaluate(() => {
+  const read = () => page.evaluate(() => {
     const bar = window.list.shadowRoot.querySelector('.bar.v')
-    const [secondary, primary] = [...bar.querySelectorAll('.marks')]
     const color = layer => getComputedStyle(layer.querySelector('.mark')).backgroundColor
+    const container = bar.querySelector('.mark-layers')
+    const layers = [...container.children]
     return {
-      order: [secondary.classList.contains('secondary'), primary.classList.contains('secondary')],
-      counts: [secondary.children.length, primary.children.length],
-      colors: [color(secondary), color(primary)],
+      // The stack of layers in the bar, bottom to top.
+      stack: [...bar.children].filter(el => el.matches('.marks, .mark-layers')).map(el => el.classList.contains('mark-layers') ? 'layers' : 'primary'),
+      parts: layers.map(layer => layer.getAttribute('part')),
+      counts: layers.map(layer => layer.children.length),
+      colors: layers.map(color),
+      primary: color(bar.querySelector(':scope > .marks')),
+      // The muted default, resolved to a color the way a mark resolves it.
+      muted: (() => {
+        const probe = document.createElement('div')
+        probe.style.background = 'var(--virtual-scroll-layer-mark-bg)'
+        window.list.shadowRoot.append(probe)
+        const resolved = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return resolved
+      })(),
     }
   })
-  assert.deepEqual(layers.order, [true, false], 'secondary layer comes first, so primary marks paint over it')
-  assert.deepEqual(layers.counts, [3, 1])
-  assert.notEqual(layers.colors[0], layers.colors[1])
+  await page.evaluate(() => {
+    window.list.setAttribute('marks', '10')
+    window.list.setAttribute('mark-layers', JSON.stringify([
+      { key: 'flagged', marks: [100, 300] },
+      { key: 'highlighted', marks: [150], color: 'rgb(0, 128, 255)' },
+      { key: 'bad key!', marks: [50] },
+    ]))
+  })
+  await settle(page)
+  const first = await read()
+  assert.deepEqual(first.stack, ['layers', 'primary'], 'layers come first, so primary marks paint over them')
+  assert.deepEqual(first.parts, ['marks-flagged', 'marks-highlighted'], 'a key that is not a part name is dropped')
+  assert.deepEqual(first.counts, [2, 1])
+  assert.equal(first.colors[0], first.muted, 'a layer without a color takes the muted color')
+  assert.notEqual(first.colors[0], first.primary)
+  assert.equal(first.colors[1], 'rgb(0, 128, 255)')
+
+  await page.evaluate(() => window.list.setAttribute('mark-layers', JSON.stringify([
+    { key: 'highlighted', marks: [150, 250], color: 'rgb(0, 128, 255)' },
+  ])))
+  await settle(page)
+  const second = await read()
+  assert.deepEqual(second.parts, ['marks-highlighted'])
+  assert.deepEqual(second.counts, [2])
+
+  await page.evaluate(() => window.list.removeAttribute('mark-layers'))
+  await settle(page)
+  assert.deepEqual((await read()).parts, [])
 })
 
 test('fixed-height rows report their full height at once and are not observed', async t => {

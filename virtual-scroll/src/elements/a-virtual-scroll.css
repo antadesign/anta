@@ -16,7 +16,7 @@
     --virtual-scroll-thumb-shadow: none;
     --virtual-scroll-mark-bg: hsl(55deg 100% 75%);
     --virtual-scroll-mark-shadow: 0 0 3px 0 white, 0 0 0 1px color-mix(in oklch, hsl(60deg 100% 15%) 25%, transparent);
-    --virtual-scroll-secondary-mark-bg: color-mix(in oklch, hsl(0deg 0% 45%) 15%, transparent);
+    --virtual-scroll-layer-mark-bg: color-mix(in oklch, hsl(0deg 0% 45%) 15%, transparent);
     --virtual-scroll-placeholder-line: color-mix(in oklch, currentColor 8%, transparent);
     --virtual-scroll-empty-color: var(--text-3);
 
@@ -35,7 +35,7 @@
     --virtual-scroll-bar-bg: black;
     --virtual-scroll-track-hover-shadow: inset 0 0 6px 0 color-mix(in oklch, black 40%, transparent);
     --virtual-scroll-mark-shadow: none;
-    --virtual-scroll-secondary-mark-bg: color-mix(in oklch, hsl(0deg 0% 75%) 45%, transparent);
+    --virtual-scroll-layer-mark-bg: color-mix(in oklch, hsl(0deg 0% 75%) 45%, transparent);
   }
 
   /* Rows are hit targets only while the list is at rest, so a wheel gesture does not flicker hover styles. */

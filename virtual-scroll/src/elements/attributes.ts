@@ -36,8 +36,9 @@ export interface AVirtualScrollAttributes extends BaseAttributes {
   'reveal-x'?: VirtualScrollRevealXAttribute
   /** Space-separated row indices. Build it with `virtualScrollMarksAttribute`. */
   marks?: string
-  /** Space-separated row indices drawn in a muted color under `marks`, such as rows the application flagged. */
-  'secondary-marks'?: string
+  /** Row indices marked in colors of their own under `marks`, such as rows the application flagged, later layers on
+   * top. Build it with `virtualScrollMarkLayersAttribute`. */
+  'mark-layers'?: string
   /** Every row is exactly `item-min-height` tall; rows are not measured. */
   'item-height-fixed'?: boolean | ''
   /** Space-separated key combinations such as `Mod+f Alt+r`; `Mod` is Cmd on macOS and Ctrl elsewhere. */

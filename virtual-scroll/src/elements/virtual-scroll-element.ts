@@ -222,7 +222,8 @@ const SHADOW_STYLE = `
   .thumb.dragging > .thumb-fill {
     background: var(--virtual-scroll-thumb-active);
   }
-  .marks {
+  .marks,
+  .mark-layers {
     position: absolute;
     inset: 0;
     pointer-events: none;
@@ -237,8 +238,8 @@ const SHADOW_STYLE = `
     background: var(--virtual-scroll-mark-bg);
     box-shadow: var(--virtual-scroll-mark-shadow);
   }
-  .secondary .mark {
-    background: var(--virtual-scroll-secondary-mark-bg);
+  .layer .mark {
+    background: var(--_layer-mark-bg, var(--virtual-scroll-layer-mark-bg));
     box-shadow: none;
   }
   .ring {
@@ -287,7 +288,7 @@ const OBSERVED = [
   'data-anta-scroll-ready',
   'count', 'item-min-height', 'max-non-virtual', 'scrollbar-width', 'content-width', 'height', 'max-height',
   'follow', 'content-key', 'reveal-index', 'reveal-key', 'reveal-target', 'reveal-x', 'marks',
-  'wheel-activation', 'scrollbar-hint', 'intercept-keys', 'item-height-fixed', 'secondary-marks',
+  'wheel-activation', 'scrollbar-hint', 'intercept-keys', 'item-height-fixed', 'mark-layers',
 ]
 
 type Reveal = {
@@ -304,6 +305,38 @@ type Drag =
   | { axis: 'y', startCenter: number }
   | { axis: 'x', startCenter: number }
   | { axis: 'page', direction: 1 | -1, y: number, startCenter: number, timer: ReturnType<typeof setInterval> }
+
+type MarkLayer = { key: string, marks: number[], color?: string }
+
+const MARK_LAYER_KEY = /^[\w-]+$/
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+// Reads `mark-layers`, dropping entries that are not well formed; a malformed attribute draws no layers.
+function markLayers(value: string | null): MarkLayer[] {
+  if (!value) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(value)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+  const layers: MarkLayer[] = []
+  for (const entry of parsed) {
+    if (!isRecord(entry)) continue
+    const { key, marks, color } = entry
+    if (typeof key !== 'string' || !MARK_LAYER_KEY.test(key) || !Array.isArray(marks)) continue
+    layers.push({
+      key,
+      marks: marks.filter((index): index is number => typeof index === 'number' && Number.isFinite(index)),
+      color: typeof color === 'string' ? color : undefined,
+    })
+  }
+  return layers
+}
 
 function numberList(value: string | null): number[] {
   if (!value) return []
@@ -370,7 +403,8 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
  * - `--virtual-scroll-bar-bg`: scrollbar background.
  * - `--virtual-scroll-bar-inset`: the scrollbars' distance from the host's edges, `1px` by default to clear its
  *   outline; `0px` when a container draws the border instead.
- * - `--virtual-scroll-mark-bg`, `--virtual-scroll-secondary-mark-bg`: mark colors.
+ * - `--virtual-scroll-mark-bg`: the `marks` color; `--virtual-scroll-layer-mark-bg`: the color of a `mark-layers` layer
+ *   without one.
  * - `--virtual-scroll-placeholder-line`: placeholder lines for rows not mounted yet; `transparent` hides them.
  * - `--virtual-scroll-x` (read only): the horizontal offset, inherited by rows and the `header` slot.
  * - `--virtual-scroll-max-x` (read only): the largest horizontal offset, for cells pinned to the right edge.
@@ -379,6 +413,7 @@ function hintContent(doc: Document, vertical: boolean): HTMLElement {
  *
  * Parts: `viewport`, `header`, `rows`, `empty`, `scrollbar` (vertical), `scrollbar-x` (horizontal), and
  * `header-corner`, the empty corner beside the header and above the vertical scrollbar, which starts below the header.
+ * Each `mark-layers` layer is the part `marks-<key>`.
  */
 export class AVirtualScrollElement extends HTMLElementBase {
   static observedAttributes = OBSERVED
@@ -395,7 +430,9 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #vTrackStart: HTMLDivElement
   #vThumb: HTMLDivElement
   #marks: HTMLDivElement
-  #secondaryMarks: HTMLDivElement
+  // Holds one layer per `mark-layers` entry, in order, under `marks`.
+  #markLayers: HTMLDivElement
+  #layers = new Map<string, { layer: HTMLDivElement, drawn: string }>()
   #hbar: HTMLElement
   #hTrackStart: HTMLDivElement
   #hThumb: HTMLDivElement
@@ -433,7 +470,6 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #lastPosition = ''
   #lastContentSize = ''
   #lastMarks = ''
-  #lastSecondaryMarks = ''
   #lastPage = 0
   #reveal: Reveal | undefined
   #drag: Drag | undefined
@@ -482,10 +518,10 @@ export class AVirtualScrollElement extends HTMLElementBase {
     this.#vTrackStart = div('track-start')
     const vTrackEnd = div('track-end')
     this.#marks = div('marks')
-    this.#secondaryMarks = div('marks secondary')
+    this.#markLayers = div('mark-layers')
     this.#vThumb = div('thumb')
     this.#vThumb.append(div('thumb-fill'))
-    this.#vbar.append(this.#vTrackStart, vTrackEnd, this.#secondaryMarks, this.#marks, this.#vThumb)
+    this.#vbar.append(this.#vTrackStart, vTrackEnd, this.#markLayers, this.#marks, this.#vThumb)
 
     this.#hbar = capture('bar h', 'scrollbar-x')
     this.#hbar.hidden = true
@@ -899,8 +935,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
   }
 
   /** Redraws one mark layer when its positions change; returns the positions' key. */
-  #drawMarks(layer: HTMLDivElement, attribute: string, lastKey: string, state: VirtualScrollState, config: VirtualScrollConfig): string {
-    const positions = markPositions(config, state, this.#rowHeights(config), numberList(this.getAttribute(attribute)), this.#verticalTrack(config) - 2 * THUMB_PADDING)
+  #drawMarks(layer: HTMLDivElement, indices: number[], lastKey: string, state: VirtualScrollState, config: VirtualScrollConfig): string {
+    const positions = markPositions(config, state, this.#rowHeights(config), indices, this.#verticalTrack(config) - 2 * THUMB_PADDING)
     const key = positions.join(';')
     if (key === lastKey) return key
     const doc = this.doc
@@ -912,6 +948,30 @@ export class AVirtualScrollElement extends HTMLElementBase {
       return mark
     }))
     return key
+  }
+
+  /** Keeps one layer per `mark-layers` entry, in the attribute's order, and redraws the ones whose marks moved. */
+  #drawMarkLayers(state: VirtualScrollState, config: VirtualScrollConfig) {
+    const previous = this.#layers
+    const next = new Map<string, { layer: HTMLDivElement, drawn: string }>()
+    for (const { key, marks, color } of markLayers(this.getAttribute('mark-layers'))) {
+      if (next.has(key)) continue
+      const kept = previous.get(key)
+      const layer = kept?.layer ?? this.doc.createElement('div')
+      if (!kept) {
+        layer.className = 'marks layer'
+        layer.setAttribute('part', `marks-${key}`)
+      }
+      if (color === undefined) layer.style.removeProperty('--_layer-mark-bg')
+      else layer.style.setProperty('--_layer-mark-bg', color)
+      next.set(key, { layer, drawn: this.#drawMarks(layer, marks, kept?.drawn ?? '', state, config) })
+    }
+    this.#layers = next
+    const ordered = Array.from(next.values(), ({ layer }) => layer)
+    const current = this.#markLayers.children
+    if (current.length !== ordered.length || ordered.some((layer, index) => current[index] !== layer)) {
+      this.#markLayers.replaceChildren(...ordered)
+    }
   }
 
   #setGap(gap: HTMLDivElement, from: number, to: number) {
@@ -932,8 +992,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
       this.#vThumb.style.top = `${thumb.top}px`
       this.#vThumb.style.height = `${thumb.height}px`
       this.#vThumb.style.minHeight = `${config.scrollbarWidth}px`
-      this.#lastSecondaryMarks = this.#drawMarks(this.#secondaryMarks, 'secondary-marks', this.#lastSecondaryMarks, state, config)
-      this.#lastMarks = this.#drawMarks(this.#marks, 'marks', this.#lastMarks, state, config)
+      this.#drawMarkLayers(state, config)
+      this.#lastMarks = this.#drawMarks(this.#marks, numberList(this.getAttribute('marks')), this.#lastMarks, state, config)
     }
     const showH = showHorizontalScrollbar(config) && config.count > 0
     this.#hbar.hidden = !showH

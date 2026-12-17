@@ -71,5 +71,18 @@ export type VirtualScrollItem<S> = S extends readonly (infer T)[]
 /** `initial-position`: anchor row, pixels from the top edge, horizontal offset, and `1` to keep following. */
 export type VirtualScrollPositionAttribute = `${number} ${number} ${number} ${0 | 1}`
 
+/** Row indices marked on the scrollbar track in a color of their own. */
+export interface VirtualScrollMarkLayer {
+  /** Names the layer: its marks container is the part `marks-<key>`. Letters, digits, `-` and `_`. */
+  key: string
+  /** Row indices to mark. */
+  marks: Iterable<number>
+  /** Any CSS color, such as `var(--text-2-brand)`. Defaults to a muted color, `--virtual-scroll-layer-mark-bg`. */
+  color?: string
+}
+
+/** `mark-layers`: JSON of `{ key, marks, color? }[]`. Build it with `virtualScrollMarkLayersAttribute`. */
+export type VirtualScrollMarkLayersAttribute = string
+
 /** `reveal-x`: left, width, start inset, and end inset, in content pixels. */
 export type VirtualScrollRevealXAttribute = `${number} ${number} ${number} ${number}`
