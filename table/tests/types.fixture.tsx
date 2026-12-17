@@ -29,6 +29,7 @@ const typedColumns = (
     }}
     rowClassName={row => row.passed ? undefined : 'failed'}
     onRowClick={(_event, row, index) => `${index}: ${row.id}`}
+    onRowContextMenu={(_event, row, index) => `${index}: ${row.id}`}
     download={{ serializeRow: row => ({ id: row.id }) }}
   />
 )
