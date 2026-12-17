@@ -6,6 +6,8 @@ Changes that ship in `@antadesign/virtual-scroll`.
 
 ### Changed
 
+- A touch drag scrolls one axis at a time, chosen by its direction once it has moved 8px: vertically when it
+  is at least 30 degrees from horizontal, horizontally otherwise. It never scrolls diagonally.
 - The `contentsizechange` detail carries `count`, the row count it describes, so
   a listener that handles it after the rows changed can tell it is stale.
 

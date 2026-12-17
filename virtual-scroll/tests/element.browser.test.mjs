@@ -34,9 +34,9 @@ after(async () => {
   if (server) await new Promise(resolve => server.close(resolve))
 })
 
-async function pageFor(t, options = {}) {
+async function pageFor(t, options = {}, pageOptions = {}) {
   const owner = perTest ? await launch() : browser
-  const page = await owner.newPage({ viewport: { width: 1000, height: 800 } })
+  const page = await owner.newPage({ viewport: { width: 1000, height: 800 }, ...pageOptions })
   t.after(() => perTest ? owner.close() : page.close())
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
@@ -120,6 +120,34 @@ test('a mouse wheel notch glides to the full distance instead of jumping', async
   await settle(page, 300)
   const total = before - await rowTop(page, 0)
   assert.ok(Math.abs(total - 100) < 1, `glided ${total}px, the wheel asked for 100`)
+})
+
+test('a touch pan scrolls one axis: vertically from 30 degrees off horizontal, horizontally below', async t => {
+  const page = await pageFor(t, { wide: true }, { hasTouch: true })
+  const scrollX = () => shadow(page, '[part~="viewport"]', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  const box = await page.evaluate(() => { const r = window.list.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })
+  const cdp = await page.context().newCDPSession(page)
+  const drag = async degrees => {
+    const dx = -Math.cos(degrees * Math.PI / 180), dy = -Math.sin(degrees * Math.PI / 180)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y, id: 0 }] })
+    for (let step = 1; step <= 10; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + dx * step * 10, y: box.y + dy * step * 10, id: 0 }] })
+    }
+    // Held still before lifting, so the pan ends without inertia.
+    await page.waitForTimeout(150)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await settle(page)
+    return { x: await scrollX(), y: await page.evaluate(() => window.positions.at(-1)) }
+  }
+  const diagonal = await drag(45)
+  assert.equal(diagonal.x, 0, 'a 45 degree drag does not scroll across')
+  assert.ok(diagonal.y.anchorIndex > 0 || diagonal.y.deltaPixels < 0, JSON.stringify(diagonal.y))
+  const shallow = await drag(20)
+  assert.ok(shallow.x > 50, `a 20 degree drag scrolls across, got ${shallow.x}px`)
+  assert.deepEqual(
+    [shallow.y.anchorIndex, shallow.y.deltaPixels], [diagonal.y.anchorIndex, diagonal.y.deltaPixels],
+    'a 20 degree drag does not scroll down',
+  )
 })
 
 test('a horizontal wheel notch and Shift + a wheel notch glide across too', async t => {

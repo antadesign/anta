@@ -28,6 +28,10 @@ const KEY_STEP = 60
 const WHEEL_GLIDE_MS = 32
 // Pixel-mode wheel deltas at least this large are mouse notches; trackpads send smaller, steadier deltas.
 const WHEEL_NOTCH_PX = 50
+// A touch pan scrolls one axis, chosen once it has moved this far: vertically when its direction is at least
+// PAN_VERTICAL_DEGREES from horizontal, otherwise horizontally.
+const PAN_AXIS_DISTANCE = 8
+const PAN_VERTICAL_DEGREES = 30
 // During a scrollbar seek the rows show the newest position whose rows have arrived, so rows mounted asynchronously
 // (e.g. by a worker) trail the thumb instead of leaving placeholders. Placeholders show only once no rows have come
 // for this long after the last seek input.
@@ -244,6 +248,8 @@ export class AVirtualScrollElement extends HTMLElementBase {
   #wheelFrame: number | undefined
   #wheelTime = 0
   #wheelGliding = false
+  #panAxis: 'x' | 'y' | undefined
+  #panPending = { x: 0, y: 0 }
   #holdUntil = 0
   #holdTimer: ReturnType<typeof setTimeout> | undefined
   #heldStates: VirtualScrollState[] = []
@@ -1076,11 +1082,28 @@ export class AVirtualScrollElement extends HTMLElementBase {
 
   #onPan(detail: CapturePanInput) {
     if (!this.#state) return
+    if (detail.phase === 'start') {
+      this.#panAxis = undefined
+      this.#panPending = { x: 0, y: 0 }
+      return
+    }
     if (detail.phase !== 'move' && detail.phase !== 'inertia') return
+    let { deltaX, deltaY } = detail
+    if (!this.#panAxis) {
+      const pending = this.#panPending
+      pending.x += deltaX
+      pending.y += deltaY
+      if (Math.hypot(pending.x, pending.y) < PAN_AXIS_DISTANCE) return
+      this.#panAxis = Math.abs(pending.y) >= Math.abs(pending.x) * Math.tan(PAN_VERTICAL_DEGREES * Math.PI / 180) ? 'y' : 'x'
+      deltaX = pending.x
+      deltaY = pending.y
+    }
+    if (this.#panAxis === 'y') deltaX = 0
+    else deltaY = 0
     const config = this.#config()
     this.#markScrolling()
-    if (detail.deltaY) this.#update(scrollByPixels(this.#state, detail.deltaY))
-    if (detail.deltaX) this.#update(scrollXBy(this.#state, config, detail.deltaX), false)
+    if (deltaY) this.#update(scrollByPixels(this.#state, deltaY))
+    if (deltaX) this.#update(scrollXBy(this.#state, config, deltaX), false)
   }
 
   // The list takes only these keys, unmodified (Ctrl only with the vertical arrows),
