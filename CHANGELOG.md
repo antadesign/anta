@@ -22,6 +22,10 @@ changes are not listed.
 
 - An opened [inline Inspector](/inspector/#showing-a-value-inline) keeps the width of its closed summary, so a table column sized to its content no longer moves when users open every value in it.
 
+### Fixed
+
+- [Inspector](/inspector/) no longer shows a vertical scroll bar under the Antithesis theme, and hidden row actions no longer widen a narrow tree.
+
 ## 0.3.41 — December 6, 2026
 
 ### Added
