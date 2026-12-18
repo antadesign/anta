@@ -55,6 +55,8 @@ export const ICON_SHAPES = [
   'minus',
   'moon',
   'octagon-pause',
+  'panel-left-dashed',
+  'panel-left',
   'plus',
   'pointer',
   'refresh-ccw-dot',
@@ -182,6 +184,8 @@ declare module '@antadesign/anta' {
     'minus': true
     'moon': true
     'octagon-pause': true
+    'panel-left-dashed': true
+    'panel-left': true
     'plus': true
     'pointer': true
     'refresh-ccw-dot': true
