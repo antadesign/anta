@@ -5,6 +5,10 @@ changes are not listed.
 
 ## Unreleased
 
+### Fixed
+
+- A touch pan on [Capture](/capture/) that starts on a child element keeps going after the first move. The child's loss of the browser's implicit touch capture ended the pan, so a touch drag in a virtual scroll moved a few pixels and stopped.
+
 ### Changed
 
 - [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
