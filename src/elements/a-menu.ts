@@ -61,9 +61,16 @@ function isElement(node: EventTarget | null): node is HTMLElement {
   return !!node && (node as Node).nodeType === 1
 }
 
+// A maximized <a-panel> puts its own content in the top layer; that content is not a separate surface.
+function isMaximizedPanelContent(node: HTMLElement): boolean {
+  const root = node.getRootNode()
+  return root instanceof ShadowRoot && root.host.localName === 'a-panel' && node.getAttribute('part') === 'content'
+}
+
 function pathCrossesTopLayerBeforeAnchor(e: Event, anchor: HTMLElement): boolean {
   for (const node of e.composedPath()) {
     if (node === anchor) return false
+    if (isElement(node) && isMaximizedPanelContent(node)) continue
     if (
       (isElement(node) && node.localName === 'dialog' && node.matches(':modal')) ||
       (isElement(node) && node.matches(':popover-open'))
@@ -410,6 +417,8 @@ export class AMenuElement extends HTMLElementBase {
   #observedAnchor?: HTMLElement
   #unwatchTrigger?: () => void
   #stateFrame?: number
+  /** Where a controlled menu's last open request asked to open, for the consumer's `state="open"` to use. */
+  #requestedCoord?: [number, number]
   #positionFrame?: number
   get #coordination(): MenuCoordination { return coordination(this.#connectedDocument ?? this.doc) }
 
@@ -527,7 +536,11 @@ export class AMenuElement extends HTMLElementBase {
   private syncState() {
     if (!this.isConnected) return // initial state is applied from connectedCallback
     const v = this.getAttribute('state')
-    if (v === 'open' && !this._shown) this.show()
+    if (v === 'open' && !this._shown) {
+      const coord = this.#requestedCoord
+      this.#requestedCoord = undefined
+      this.show(coord)
+    }
     else if (v === 'closed' && this._shown) this.hide()
   }
 
@@ -977,7 +990,12 @@ export class AMenuElement extends HTMLElementBase {
       return
     }
     const ok = this.emitChange('open', opts)
-    if (this.isControlled) return
+    if (this.isControlled) {
+      // A context menu's consumer may open it after a round trip, such as a renderer in a worker; it still opens at
+      // the pointer.
+      this.#requestedCoord = opts?.coord
+      return
+    }
     if (ok) this.show(opts?.coord, opts?.viaKeyboard, opts?.originEvent)
   }
 
@@ -1288,6 +1306,7 @@ export class AMenuElement extends HTMLElementBase {
       let top = MARGIN
 
       if (coord) {
+        surface.style.removeProperty('--_anchor-width') // a menu at the pointer sizes to content, whatever opened it before
         surface.style.setProperty('--_menu-max-height', `${Math.max(MIN_HEIGHT, vh - 2 * MARGIN)}px`)
         const box = surface.getBoundingClientRect()
         left = coord[0]

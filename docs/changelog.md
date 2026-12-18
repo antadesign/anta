@@ -7,6 +7,9 @@ changes are not listed.
 
 ### Fixed
 
+- A controlled [Menu](/menu/#controlled-and-uncontrolled-menus) with `context` opens at the pointer of its last open request when `open` turns true later, instead of at its trigger.
+- A [Menu](/menu/) with `context` opens at the pointer for a right-click inside a maximized [Panel](/panel/) within its trigger, and stops the browser's context menu there.
+- A Menu opened at the pointer sizes to its content, even after an earlier open at its trigger took the trigger's width.
 - A touch pan on [Capture](/capture/) that starts on a child element keeps going after the first move. The child's loss of the browser's implicit touch capture ended the pan, so a touch drag in a virtual scroll moved a few pixels and stopped.
 
 ### Changed

@@ -718,6 +718,10 @@ Pass `open` when your application owns the state. Apply `next` in
 If you replace the trigger as the layout changes, keep the Menu immediately
 after the replacement to preserve its open state.
 
+A controlled `context` menu opens at the pointer of its last open request, even
+when you set `open` later, for example after asking a worker what the menu
+should show. Ignore the request to keep it closed.
+
 | State interface | JSX | Web component |
 |---|---|---|
 | Uncontrolled | Omit `open`. | Omit `state`. |
