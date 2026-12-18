@@ -85,7 +85,7 @@ test('mounts the window it asks for and fills the viewport', async t => {
   const ranges = await page.evaluate(() => window.ranges)
   assert.deepEqual(ranges[0], { start: 0, end: 93 })
   assert.deepEqual(await page.evaluate(() => window.rendered().length), 93)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null)
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
   assert.equal((await topRow(page)).index, 0)
 })
 
@@ -101,11 +101,11 @@ test('wheel scrolling moves content in the same frame, before slow rows arrive',
   // Far beyond the mounted window, the gap shows placeholders until rows arrive.
   for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 3000)
   await page.evaluate(() => window.frames(2))
-  assert.notEqual(await shadow(page, '.gap.shown', 'el'), null)
+  assert.notEqual(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
   await page.evaluate(() => window.setDelay(0))
   await page.mouse.wheel(0, 30)
   await settle(page, 1700)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null)
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
 })
 
 test('a mouse wheel notch glides to the full distance instead of jumping', async t => {
@@ -124,7 +124,7 @@ test('a mouse wheel notch glides to the full distance instead of jumping', async
 
 test('a horizontal wheel notch and Shift + a wheel notch glide across too', async t => {
   const page = await pageFor(t, { wide: true })
-  const scrollX = () => shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  const scrollX = () => shadow(page, '[part~="viewport"]', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
   await page.mouse.move(300, 300)
   await page.mouse.wheel(300, 0)
   await page.evaluate(() => window.frames(1))
@@ -144,7 +144,7 @@ test('a horizontal wheel notch and Shift + a wheel notch glide across too', asyn
 
 test('an arrow key takes over from a horizontal glide, and a vertical scroll leaves it running', async t => {
   const page = await pageFor(t, { wide: true })
-  const scrollX = () => shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  const scrollX = () => shadow(page, '[part~="viewport"]', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
   await page.mouse.move(300, 300)
   await page.mouse.click(300, 300)
   await page.mouse.wheel(600, 0)
@@ -176,7 +176,7 @@ test('rows measured late above the anchor do not move the anchor row', async t =
   const page = await pageFor(t, { delay: 400 })
   // A track press jumps to an index; nothing around it is mounted or measured yet.
   const box = await page.evaluate(() => {
-    const bar = window.list.shadowRoot.querySelector('.bar.v').getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]').getBoundingClientRect()
     return { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }
   })
   await page.mouse.click(box.x, box.y)
@@ -200,7 +200,7 @@ test('rows measured late above the anchor do not move the anchor row', async t =
 
 async function pressTrackMiddle(page) {
   const box = await page.evaluate(() => {
-    const bar = window.list.shadowRoot.querySelector('.bar.v').getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]').getBoundingClientRect()
     return { x: bar.left + bar.width / 2, y: bar.top + bar.height / 2 }
   })
   await page.mouse.click(box.x, box.y)
@@ -212,10 +212,10 @@ test('a track press keeps the last frame until the rows it lands on arrive', asy
   await page.evaluate(() => window.frames(2))
   // The old rows stay where they were instead of giving way to placeholders.
   assert.equal((await topRow(page)).index, 0)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null)
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
   await settle(page, 300)
   assert.ok((await topRow(page)).index > 1000)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null)
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
 })
 
 test('a track press shows placeholders once slow rows outlast the hold', async t => {
@@ -223,16 +223,16 @@ test('a track press shows placeholders once slow rows outlast the hold', async t
   await page.evaluate(() => window.setDelay(3000))
   await pressTrackMiddle(page)
   await settle(page, 250)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null, 'still holding')
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null, 'still holding')
   await settle(page, 1000)
-  assert.notEqual(await shadow(page, '.gap.shown', 'el'), null)
+  assert.notEqual(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
 })
 
 test('dragging the thumb over a slow renderer shows rows the whole way', async t => {
   const page = await pageFor(t, { delay: 16, throttle: true })
   await page.evaluate(() => window.setDelay(300))
   const thumb = await page.evaluate(() => {
-    const rect = window.list.shadowRoot.querySelector('.bar.v .thumb').getBoundingClientRect()
+    const rect = window.list.shadowRoot.querySelector('[part~="thumb"]').getBoundingClientRect()
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
   })
   await page.mouse.move(thumb.x, thumb.y)
@@ -242,7 +242,7 @@ test('dragging the thumb over a slow renderer shows rows the whole way', async t
     await page.mouse.move(thumb.x, thumb.y + step * 10)
     await page.waitForTimeout(30)
     await page.evaluate(() => window.frames(1))
-    assert.equal(await shadow(page, '.gap.shown', 'el'), null, `placeholders at step ${step}`)
+    assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null, `placeholders at step ${step}`)
     tops.push((await topRow(page)).index)
   }
   // The rows trail the thumb rather than waiting for it to stop.
@@ -251,7 +251,7 @@ test('dragging the thumb over a slow renderer shows rows the whole way', async t
   await settle(page, 700)
   const top = await topRow(page)
   assert.ok(top.index > 30_000 && top.index < 50_000, `thumb drag landed on ${top.index}`)
-  assert.equal(await shadow(page, '.gap.shown', 'el'), null)
+  assert.equal(await shadow(page, '[part~="gap"][style*="display: block"]', 'el'), null)
 })
 
 test('a following list sticks to the newest row and stops following when scrolled up', async t => {
@@ -319,21 +319,21 @@ test('the user scrolling away stops the reveal from snapping back', async t => {
 test('the wheel scrolls the list over either scrollbar, not the page', async t => {
   const page = await pageFor(t, { wide: true })
   const center = selector => shadow(page, selector, `(r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 }))(el.getBoundingClientRect())`)
-  const scrollX = () => shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
+  const scrollX = () => shadow(page, '[part~="viewport"]', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x')) || 0`)
   await page.evaluate(() => {
     window.prevented = []
     // Read defaultPrevented after dispatch finishes, so every listener has run.
     window.addEventListener('wheel', event => setTimeout(() => window.prevented.push(event.defaultPrevented)), { capture: true, passive: true })
   })
 
-  const vbar = await center('.bar.v')
+  const vbar = await center('[part~="scrollbar"]')
   await page.mouse.move(vbar.x, vbar.y)
   const before = (await topRow(page)).index
   await page.mouse.wheel(0, 900)
   await settle(page, 300)
   assert.ok((await topRow(page)).index > before, 'rows moved under the vertical scrollbar')
 
-  const hbar = await center('.bar.h')
+  const hbar = await center('[part~="scrollbar-x"]')
   await page.mouse.move(hbar.x, hbar.y)
   await page.mouse.wheel(300, 0)
   await settle(page)
@@ -350,8 +350,8 @@ test('the wheel scrolls the list over either scrollbar, not the page', async t =
 test('the shortest thumb is round, one scrollbar width long', async t => {
   // 100,000 rows put the vertical thumb at its minimum length.
   const page = await pageFor(t)
-  const fill = await shadow(page, '.bar.v .thumb-fill', `(r => ({ width: r.width, height: r.height }))(el.getBoundingClientRect())`)
-  const thumb = await shadow(page, '.bar.v .thumb', `el.getBoundingClientRect().height`)
+  const fill = await shadow(page, '[part~="scrollbar"] [part~="thumb-fill"]', `(r => ({ width: r.width, height: r.height }))(el.getBoundingClientRect())`)
+  const thumb = await shadow(page, '[part~="thumb"]', `el.getBoundingClientRect().height`)
   assert.ok(Math.abs(fill.width - fill.height) < 0.5, `fill is ${fill.width}x${fill.height}`)
   assert.ok(Math.abs(thumb - 16) < 0.5, `thumb is ${thumb}px long, the scrollbar is 16px wide`)
 })
@@ -359,13 +359,13 @@ test('the shortest thumb is round, one scrollbar width long', async t => {
 test('horizontal scrolling keeps pinned cells in place and reveals a column clear of them', async t => {
   const page = await pageFor(t, { wide: true })
   const pinnedLeft = () => page.evaluate(() => window.list.querySelector('.pinned').getBoundingClientRect().left - window.list.getBoundingClientRect().left)
-  assert.equal(await shadow(page, '.bar.h', 'el.hidden'), false)
+  assert.equal(await shadow(page, '[part~="scrollbar-x"]', 'el.hidden'), false)
   await page.mouse.move(300, 300)
   await page.keyboard.down('Shift')
   await page.mouse.wheel(0, 900)
   await page.keyboard.up('Shift')
   await settle(page)
-  const x = await shadow(page, '.viewport', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x'))`)
+  const x = await shadow(page, '[part~="viewport"]', `parseFloat(el.style.getPropertyValue('--virtual-scroll-x'))`)
   assert.ok(x > 0, `scrolled ${x}px`)
   assert.ok(Math.abs(await pinnedLeft()) < 1, 'pinned column stays at the left edge')
 
@@ -400,8 +400,8 @@ test('a page header with the same z-index covers the scrollbars', async t => {
   const page = await pageFor(t, { wide: true })
   // Like the docs site's sticky header: z-index 10, earlier in the DOM, over both scrollbars.
   const covered = await page.evaluate(() => {
-    const vbar = window.list.shadowRoot.querySelector('.bar.v').getBoundingClientRect()
-    const hbar = window.list.shadowRoot.querySelector('.bar.h').getBoundingClientRect()
+    const vbar = window.list.shadowRoot.querySelector('[part~="scrollbar"]').getBoundingClientRect()
+    const hbar = window.list.shadowRoot.querySelector('[part~="scrollbar-x"]').getBoundingClientRect()
     const header = document.createElement('div')
     header.style.cssText = 'position: fixed; inset: 0; z-index: 10;'
     document.body.prepend(header)
@@ -415,7 +415,7 @@ test('a page header with the same z-index covers the scrollbars', async t => {
 test('dragging the thumb scrolls and keeps the thumb inside the track', async t => {
   const page = await pageFor(t, { delay: 0 })
   const thumb = await page.evaluate(() => {
-    const rect = window.list.shadowRoot.querySelector('.bar.v .thumb').getBoundingClientRect()
+    const rect = window.list.shadowRoot.querySelector('[part~="thumb"]').getBoundingClientRect()
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
   })
   await page.mouse.move(thumb.x, thumb.y)
@@ -426,8 +426,8 @@ test('dragging the thumb scrolls and keeps the thumb inside the track', async t 
   const top = await topRow(page)
   assert.ok(top.index > 30_000 && top.index < 50_000, `thumb drag landed on ${top.index}`)
   const inside = await page.evaluate(() => {
-    const bar = window.list.shadowRoot.querySelector('.bar.v').getBoundingClientRect()
-    const thumb = window.list.shadowRoot.querySelector('.bar.v .thumb').getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]').getBoundingClientRect()
+    const thumb = window.list.shadowRoot.querySelector('[part~="thumb"]').getBoundingClientRect()
     return thumb.top >= bar.top - 1 && thumb.bottom <= bar.bottom + 1
   })
   assert.ok(inside)
@@ -440,7 +440,7 @@ test('a short list sizes to its rows and has nothing to scroll', async t => {
     return { host: window.list.getBoundingClientRect().height, rows }
   })
   assert.ok(Math.abs(sizes.host - sizes.rows) < 1, JSON.stringify(sizes))
-  assert.equal(await shadow(page, '.bar.v', 'el.hidden'), true)
+  assert.equal(await shadow(page, '[part~="scrollbar"]', 'el.hidden'), true)
 })
 
 test('an empty list shows its empty slot', async t => {
@@ -551,10 +551,10 @@ test('max-height caps the list, and a short list still shrinks to its rows', asy
 // Reads the horizontal scrollbar and the widths of the mounted rows.
 function horizontal(page) {
   return page.evaluate(() => {
-    const thumb = window.list.shadowRoot.querySelector('.bar.h .thumb').getBoundingClientRect()
+    const thumb = window.list.shadowRoot.querySelector('[part~="thumb-x"]').getBoundingClientRect()
     const rows = [...window.list.querySelectorAll('[data-index]')].map(row => Math.round(row.getBoundingClientRect().width))
     return {
-      list: Math.round(window.list.shadowRoot.querySelector('.rows').getBoundingClientRect().width),
+      list: Math.round(window.list.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect().width),
       scrollable: window.list.matches(':state(scrollable-x)'),
       thumb: [Math.round(thumb.left), Math.round(thumb.width)],
       rows: [Math.min(...rows), Math.max(...rows)],
@@ -604,26 +604,59 @@ test('with content-width, the horizontal scrollbar keeps its size and position w
   }
 })
 
-test('secondary marks draw in their own muted layer under the primary marks', async t => {
+test('mark layers draw in their own colors under the primary marks, in order', async t => {
   const page = await pageFor(t, { count: 400, delay: 0 })
-  await page.evaluate(() => {
-    window.list.setAttribute('marks', '10')
-    window.list.setAttribute('secondary-marks', '10 200 390')
-  })
-  await settle(page)
-  const layers = await page.evaluate(() => {
-    const bar = window.list.shadowRoot.querySelector('.bar.v')
-    const [secondary, primary] = [...bar.querySelectorAll('.marks')]
-    const color = layer => getComputedStyle(layer.querySelector('.mark')).backgroundColor
+  const read = () => page.evaluate(() => {
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]')
+    const color = layer => getComputedStyle(layer.querySelector('[part~="mark"], [part~="layer-mark"]')).backgroundColor
+    const container = bar.querySelector('[part~="mark-layers"]')
+    const layers = [...container.children]
     return {
-      order: [secondary.classList.contains('secondary'), primary.classList.contains('secondary')],
-      counts: [secondary.children.length, primary.children.length],
-      colors: [color(secondary), color(primary)],
+      // The stack of layers in the bar, bottom to top.
+      stack: [...bar.children].filter(el => el.matches('[part~="marks"], [part~="mark-layers"]')).map(el => el.part.contains('mark-layers') ? 'layers' : 'primary'),
+      parts: layers.map(layer => layer.getAttribute('part')),
+      counts: layers.map(layer => layer.children.length),
+      colors: layers.map(color),
+      primary: color(bar.querySelector(':scope > [part~="marks"]')),
+      // The muted default, resolved to a color the way a mark resolves it.
+      muted: (() => {
+        const probe = document.createElement('div')
+        probe.style.background = 'var(--virtual-scroll-layer-mark-bg)'
+        window.list.shadowRoot.append(probe)
+        const resolved = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        return resolved
+      })(),
     }
   })
-  assert.deepEqual(layers.order, [true, false], 'secondary layer comes first, so primary marks paint over it')
-  assert.deepEqual(layers.counts, [3, 1])
-  assert.notEqual(layers.colors[0], layers.colors[1])
+  await page.evaluate(() => {
+    window.list.setAttribute('marks', '10')
+    window.list.setAttribute('mark-layers', JSON.stringify([
+      { key: 'flagged', marks: [100, 300] },
+      { key: 'highlighted', marks: [150], color: 'rgb(0, 128, 255)' },
+      { key: 'bad key!', marks: [50] },
+    ]))
+  })
+  await settle(page)
+  const first = await read()
+  assert.deepEqual(first.stack, ['layers', 'primary'], 'layers come first, so primary marks paint over them')
+  assert.deepEqual(first.parts, ['mark-layer marks-flagged', 'mark-layer marks-highlighted'], 'a key that is not a part name is dropped')
+  assert.deepEqual(first.counts, [2, 1])
+  assert.equal(first.colors[0], first.muted, 'a layer without a color takes the muted color')
+  assert.notEqual(first.colors[0], first.primary)
+  assert.equal(first.colors[1], 'rgb(0, 128, 255)')
+
+  await page.evaluate(() => window.list.setAttribute('mark-layers', JSON.stringify([
+    { key: 'highlighted', marks: [150, 250], color: 'rgb(0, 128, 255)' },
+  ])))
+  await settle(page)
+  const second = await read()
+  assert.deepEqual(second.parts, ['mark-layer marks-highlighted'])
+  assert.deepEqual(second.counts, [2])
+
+  await page.evaluate(() => window.list.removeAttribute('mark-layers'))
+  await settle(page)
+  assert.deepEqual((await read()).parts, [])
 })
 
 test('fixed-height rows report their full height at once and are not observed', async t => {
@@ -637,7 +670,7 @@ test('fixed-height rows report their full height at once and are not observed', 
   await settle(page)
   const last = await page.evaluate(() => {
     const row = window.list.querySelector('[data-index="999999"]').getBoundingClientRect()
-    const rows = window.list.shadowRoot.querySelector('.rows').getBoundingClientRect()
+    const rows = window.list.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
     return Math.abs(row.bottom - rows.bottom)
   })
   assert.ok(last < 1, `last row bottom off by ${last}`)
@@ -654,11 +687,11 @@ test('fixed-height rows report their full height at once and are not observed', 
 
 test('content a fraction of a pixel wider than the rows shows no horizontal scrollbar', async t => {
   const page = await pageFor(t, { count: 100, delay: 0 })
-  const rowsWidth = await page.evaluate(() => window.list.shadowRoot.querySelector('.rows').getBoundingClientRect().width)
+  const rowsWidth = await page.evaluate(() => window.list.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect().width)
   const hidden = async width => {
     await page.evaluate(width => window.list.setAttribute('content-width', String(width)), width)
     await settle(page)
-    return shadow(page, '.bar.h', 'el.hidden')
+    return shadow(page, '[part~="scrollbar-x"]', 'el.hidden')
   }
   assert.equal(await hidden(rowsWidth + 0.6), true)
   assert.equal(await hidden(rowsWidth + 30), false)
@@ -668,8 +701,8 @@ test('content a fraction of a pixel wider than the rows shows no horizontal scro
 test('the thumbs stay inside their scrollbars at both ends', async t => {
   // Edges of a thumb's visible fill relative to its bar; both must be inside the bar.
   const fillWithinBar = (page, axis) => page.evaluate(axis => {
-    const bar = window.list.shadowRoot.querySelector(`.bar.${axis}`).getBoundingClientRect()
-    const fill = window.list.shadowRoot.querySelector(`.bar.${axis} .thumb-fill`).getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector(`[part~="${axis === 'v' ? 'scrollbar' : 'scrollbar-x'}"]`).getBoundingClientRect()
+    const fill = window.list.shadowRoot.querySelector(`[part~="${axis === 'v' ? 'scrollbar' : 'scrollbar-x'}"] [part~="thumb-fill"]`).getBoundingClientRect()
     return axis === 'v'
       ? { start: fill.top - bar.top, end: bar.bottom - fill.bottom }
       : { start: fill.left - bar.left, end: bar.right - fill.right }
@@ -697,8 +730,8 @@ test('the vertical scrollbar and its column appear only while there is something
   const page = await pageFor(t, { count: 3, delay: 0, height: 300 })
   const layout = () => page.evaluate(() => {
     const host = window.list.getBoundingClientRect()
-    const rows = window.list.shadowRoot.querySelector('.rows').getBoundingClientRect()
-    const bar = window.list.shadowRoot.querySelector('.bar.v')
+    const rows = window.list.shadowRoot.querySelector('[part~="body"]').getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]')
     return { barHidden: bar.hidden, rowsRight: rows.right, hostRight: host.right, barWidth: bar.getBoundingClientRect().width }
   })
 
@@ -724,9 +757,9 @@ test('the vertical scrollbar and its column appear only while there is something
   await page.evaluate(() => window.mountList({ count: 3, delay: 0, height: 300, wide: true }))
   await settle(page)
   const horizontal = await page.evaluate(() => ({
-    hbar: window.list.shadowRoot.querySelector('.bar.h').getBoundingClientRect().right,
+    hbar: window.list.shadowRoot.querySelector('[part~="scrollbar-x"]').getBoundingClientRect().right,
     host: window.list.getBoundingClientRect().right,
-    vbarHidden: window.list.shadowRoot.querySelector('.bar.v').hidden,
+    vbarHidden: window.list.shadowRoot.querySelector('[part~="scrollbar"]').hidden,
   }))
   assert.equal(horizontal.vbarHidden, true)
   assert.ok(Math.abs(horizontal.hbar - (horizontal.host - 1)) < 0.5, JSON.stringify(horizontal))
@@ -742,7 +775,7 @@ test('hovering the list does not move its rows', async t => {
   await page.waitForFunction(() => !window.list.matches(':state(scrolling)'))
   const box = await page.evaluate(() => {
     const host = window.list.getBoundingClientRect()
-    const bar = window.list.shadowRoot.querySelector('.bar.v').getBoundingClientRect()
+    const bar = window.list.shadowRoot.querySelector('[part~="scrollbar"]').getBoundingClientRect()
     return { x: host.left + 1, y: host.top + 1, width: bar.left - host.left - 2, height: host.height - 2, barX: bar.left + bar.width / 2, barY: bar.top + 4 }
   })
   const clip = { x: box.x, y: box.y, width: box.width, height: box.height }
@@ -767,4 +800,39 @@ test('hovering the list does not move its rows', async t => {
   const changed = pixelmatch(beforePixels.data, afterPixels.data, null, beforePixels.width, beforePixels.height, { threshold: 0.1 })
   const allowance = Math.ceil(beforePixels.width * beforePixels.height * 0.001)
   assert.ok(changed <= allowance, `hover changed ${changed} pixels; allowance is ${allowance}`)
+})
+
+test('renders under a strict Content Security Policy, styled entirely by its stylesheet', async t => {
+  const owner = perTest ? await launch() : browser
+  const page = await owner.newPage({ viewport: { width: 1000, height: 800 } })
+  t.after(() => perTest ? owner.close() : page.close())
+  await page.addInitScript(() => {
+    window.violations = []
+    document.addEventListener('securitypolicyviolation', event => window.violations.push(`${event.violatedDirective} ${event.blockedURI}`))
+  })
+  await page.goto(origin.replace('/?blank', '/csp'))
+  await page.waitForFunction(() => typeof window.mountList === 'function')
+  await page.evaluate(() => window.mountList({ count: 1000, delay: 0, height: 300 }))
+  await settle(page)
+  const styled = await page.evaluate(() => {
+    const root = window.list.shadowRoot
+    const style = (selector, property) => getComputedStyle(root.querySelector(selector))[property]
+    const tooltip = root.querySelector('[part~="hint"]')
+    return {
+      injected: root.querySelectorAll('style').length,
+      viewport: style('[part~="viewport"]', 'position'),
+      scrollbar: style('[part~="scrollbar"]', 'display'),
+      thumbFill: style('[part~="thumb-fill"]', 'borderRadius'),
+      mark: style('[part~="mark"]', 'position'),
+      ring: style('[part~="ring"]', 'display'),
+      hintBubble: getComputedStyle(tooltip.shadowRoot.querySelector('[part~="bubble"]')).borderRadius,
+    }
+  })
+  assert.deepEqual(await page.evaluate(() => window.violations), [])
+  assert.deepEqual(styled, {
+    injected: 0, viewport: 'absolute', scrollbar: 'flex', thumbFill: '999px', mark: 'absolute', ring: 'none', hintBubble: '3px',
+  })
+  await page.locator('a-virtual-scroll').focus()
+  assert.equal(await page.evaluate(() => getComputedStyle(window.list.shadowRoot.querySelector('[part~="ring"]')).display), 'block',
+    'the focus ring shows')
 })

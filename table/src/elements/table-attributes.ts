@@ -38,6 +38,8 @@ export interface ATableRowAttributes extends BaseAttributes {
   last?: boolean | ''
   /** The row's position in the table, counting the header as row 1. */
   'aria-rowindex'?: number
+  /** The row the table's `reveal` asks for, without a virtualizer. `reveal-target` finds it. */
+  'data-reveal'?: boolean | ''
 }
 
 declare module '@antadesign/anta/jsx-runtime' {

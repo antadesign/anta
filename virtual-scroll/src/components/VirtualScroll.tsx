@@ -3,11 +3,11 @@ import { useState } from '@antadesign/anta/jsx-runtime'
 import { useNativeEventProps } from '@antadesign/anta/native-event-props'
 import type { BaseProps, DOMEventHandlers } from '@antadesign/anta/general_types'
 import type {
-  VirtualScrollContentSize, VirtualScrollPosition, VirtualScrollRange, VirtualScrollRestorePosition,
-  VirtualScrollRevealX, VirtualScrollSource, VirtualScrollWheelActivation,
+  VirtualScrollContentSize, VirtualScrollMarkLayer, VirtualScrollPosition, VirtualScrollRange,
+  VirtualScrollRestorePosition, VirtualScrollRevealX, VirtualScrollSource, VirtualScrollWheelActivation,
 } from '../core/virtual-scroll-types'
 import {
-  initialVirtualScrollRange, mapVirtualScrollRange, virtualScrollMarksAttribute,
+  initialVirtualScrollRange, mapVirtualScrollRange, virtualScrollMarkLayersAttribute, virtualScrollMarksAttribute,
   virtualScrollPositionAttribute, virtualScrollRevealXAttribute,
 } from '../core/source-helpers'
 
@@ -52,8 +52,9 @@ export interface VirtualScrollBaseProps extends BaseProps, DOMEventHandlers {
   reveal?: VirtualScrollReveal
   /** Row indices to mark on the scrollbar track, such as search matches. */
   marks?: Iterable<number>
-  /** Row indices to mark in a muted color under `marks`, such as rows the application flagged. */
-  secondaryMarks?: Iterable<number>
+  /** Row indices to mark in colors of their own under `marks`, such as rows the application flagged, later layers on
+   * top. */
+  markLayers?: Iterable<VirtualScrollMarkLayer>
   /** Every row is exactly `itemMinHeight` tall, so rows are not measured. Use it when CSS pins the row height. */
   itemHeightFixed?: boolean
   /** When an unmodified wheel starts scrolling the list.
@@ -126,7 +127,7 @@ export function VirtualScroll<T>(props: VirtualScrollProps<T>): React.ReactNode 
     initialPosition,
     reveal,
     marks,
-    secondaryMarks,
+    markLayers,
     itemHeightFixed,
     wheelActivation,
     scrollbarHint,
@@ -185,7 +186,7 @@ export function VirtualScroll<T>(props: VirtualScrollProps<T>): React.ReactNode 
       reveal-target={reveal?.target}
       reveal-x={reveal?.x && virtualScrollRevealXAttribute(reveal.x)}
       marks={marks && virtualScrollMarksAttribute(marks)}
-      secondary-marks={secondaryMarks && virtualScrollMarksAttribute(secondaryMarks)}
+      mark-layers={markLayers && virtualScrollMarkLayersAttribute(markLayers)}
       item-height-fixed={itemHeightFixed ? '' : undefined}
       wheel-activation={wheelActivation}
       scrollbar-hint={scrollbarHint ? '' : undefined}

@@ -11,6 +11,10 @@ Changes that ship in `@antadesign/virtual-scroll`.
 
 ### Fixed
 
+- The element styles its shadow nodes from `a-virtual-scroll.css` through parts
+  instead of a `<style>` it added to its shadow root, so it renders under a
+  strict Content Security Policy. The scrollbar hints now get Tooltip's bubble
+  styling, which did not reach them inside the shadow root.
 - VirtualScroll receives the current row range, position, and content size after React hydration with `hydratingEvents: true`. Requires Anta 0.3.40 or later.
 
 ### Added
@@ -20,7 +24,9 @@ Changes that ship in `@antadesign/virtual-scroll`.
   row measurement, and its scrollbars on the browser thread.
 - Rows passed as `items` type `renderItem`; `@antadesign/virtual-scroll/source`
   gives renderers outside JSX, such as a worker, the same typing.
-- `marks` and `secondary-marks` draw two layers of row marks on the scrollbar.
+- `marks` draws row marks on the scrollbar; `mark-layers` (`markLayers`) draws
+  more layers of them underneath, each in a color of its own or a muted one.
+  `virtualScrollMarkLayersAttribute` builds the attribute.
 - `item-height-fixed` skips row measurement for rows pinned to one height.
 - `intercept-keys` lets the application own shortcuts such as `Mod+f`; every
   key the list does not use keeps its browser default.
