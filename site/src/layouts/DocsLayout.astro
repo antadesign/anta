@@ -285,7 +285,8 @@ if (isComponentOrPackage && title) {
           aria-controls="site-navigation"
           aria-expanded="false"
         >
-          <Icon shape="menu" size={16} />
+          <Icon shape="panel-left" size={16} data-docs-icon="panel-left" />
+          <Icon shape="panel-left-dashed" size={16} data-docs-icon="panel-left-dashed" />
           <AntaLogo />
         </Button>
         <Button
@@ -1123,6 +1124,11 @@ if (isComponentOrPackage && title) {
 
   .mobile-menu-toggle > :global(svg) {
     color: var(--text-2);
+  }
+
+  .mobile-menu-toggle[aria-expanded="true"] > :global(a-icon[shape="panel-left"]),
+  .mobile-menu-toggle[aria-expanded="false"] > :global(a-icon[shape="panel-left-dashed"]) {
+    display: none;
   }
 
   .topbar-search :global(.search-icon-trigger),

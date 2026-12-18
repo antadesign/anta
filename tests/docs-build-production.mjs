@@ -105,7 +105,12 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   await page.locator('.theming-switcher astro-island:not([ssr])').waitFor({ state: 'attached' })
   const navIcon = '.sidebar a[href="/button/"] a-icon'
   const searchIcon = '[data-sidebar-search-input] a-icon[data-docs-icon="site-search"]'
-  const selectors = [navIcon, searchIcon]
+  const selectors = [
+    navIcon,
+    searchIcon,
+    '.mobile-menu-toggle a-icon[shape="panel-left"]',
+    '.mobile-menu-toggle a-icon[shape="panel-left-dashed"]',
+  ]
   const masks = () => Promise.all(selectors.map(selector => page.locator(selector)
     .evaluate(icon => getComputedStyle(icon).maskImage)))
   const antithesisMasks = await masks()
@@ -432,7 +437,8 @@ for (const engine of engines) {
     const menu = page.locator('.mobile-menu-toggle')
     const sidebar = page.locator('.sidebar')
     const logo = menu.locator('svg')
-    const icon = menu.locator('a-icon[shape="menu"]')
+    const foldedIcon = menu.locator('a-icon[shape="panel-left"]')
+    const openIcon = menu.locator('a-icon[shape="panel-left-dashed"]')
     const pointInTrigger = async part => {
       const [trigger, box] = await Promise.all([menu.boundingBox(), part.boundingBox()])
       return { x: box.x - trigger.x + box.width / 2, y: box.y - trigger.y + box.height / 2 }
@@ -458,6 +464,8 @@ for (const engine of engines) {
       }
     }
     await expectPinned(false)
+    await foldedIcon.waitFor()
+    assert.equal(await openIcon.isVisible(), false)
     assert.equal(await page.evaluate(() => localStorage.getItem('anta-sidebar')), 'collapsed')
     await page.evaluate(() => document.fonts.ready)
     const collapsedLogoSize = await logoSize()
@@ -466,6 +474,8 @@ for (const engine of engines) {
     assert.equal(await menu.getAttribute('tone'), null)
     await menu.hover({ position: await pointInTrigger(logo) })
     await page.waitForFunction(() => document.body.dataset.menuOpen === 'true')
+    await openIcon.waitFor()
+    assert.equal(await foldedIcon.isVisible(), false)
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
@@ -494,8 +504,10 @@ for (const engine of engines) {
     assert.equal(await menu.getAttribute('aria-expanded'), 'true')
     await checkReturningVisit(true)
 
-    await menu.click({ position: await pointInTrigger(icon) })
+    await menu.click({ position: await pointInTrigger(openIcon) })
     await expectPinned(false)
+    await foldedIcon.waitFor()
+    assert.equal(await openIcon.isVisible(), false)
     assert.equal(await menu.getAttribute('tone'), null)
     await page.mouse.move(1200, 144)
     await menu.hover()
