@@ -279,7 +279,7 @@ if (hasStructuredBreadcrumbs && title) {
         This small bar makes that wait visible without delaying the swap. */}
     <div class="navigation-progress" aria-hidden="true"></div>
     {/* The full-width homepage keeps the search in its previous position. */}
-    <header class="topbar" style={{ '--topbar-desktop-toc-width': hideToc && path !== '/' ? '0px' : '214px' }}>
+    <header class="topbar" style={hideToc ? { '--desktop-toc-width': path === '/' ? '214px' : '0px' } : undefined}>
       <div class="topbar-start">
         <Button
           class="mobile-menu-toggle"
@@ -740,6 +740,7 @@ if (hasStructuredBreadcrumbs && title) {
 <style>
   body {
     --navigation-motion: 150ms ease-out;
+    --desktop-toc-width: 240px;
   }
 
   .navigation-progress {
@@ -1063,11 +1064,9 @@ if (hasStructuredBreadcrumbs && title) {
     display: none;
   }
 
-  /* Right "On this page" rail — sticky, full-height; holds the <a-toc> web
-     component. Docked at 214px (matching the left nav); once it folds into the
-     slide-out (≤1024px) it widens to 240px. */
+  /* Keep the desktop "On this page" rail in view as the article scrolls. */
   .toc-rail {
-    width: 214px;
+    width: var(--desktop-toc-width);
     flex-shrink: 0;
     padding: 32px 12px 32px 4px;
     position: sticky;
@@ -1078,7 +1077,7 @@ if (hasStructuredBreadcrumbs && title) {
 
   .topbar {
     --topbar-nav-width: 214px;
-    --topbar-toc-width: var(--topbar-desktop-toc-width);
+    --topbar-toc-width: var(--desktop-toc-width);
     display: flex;
     align-items: center;
     gap: 12px;
