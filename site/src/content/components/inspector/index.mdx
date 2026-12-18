@@ -10,6 +10,7 @@ import Disclosure from '../../../components/Disclosure.astro'
 import Playground from '../../../components/PlaygroundEmbed.astro'
 import Preview from '../../../components/Preview.astro'
 import PropsTable from '../../../components/PropsTable.astro'
+import InspectorLargeValuesDemo from '../../../components/InspectorLargeValuesDemo.astro'
 import inspectorDemo from './inspector.demo.ts'
 import { CharacterLimitDemo, ControlledDemo, CopyDemo, CustomTypesDemo, ErrorsDemo, InlineDemo, KindDemo, LargeSearchDemo, LevelsDemo, LogDemo, LongListDemo, NarrowDemo, RegexSearchDemo, ReplaceDemo, RootPrimitivesDemo, RowAppearanceDemo, SearchDemo, StylingDemo, ThresholdSearchDemo } from '../../../components/InspectorDemos'
 
@@ -96,6 +97,44 @@ function Demo() {
       <Inspector data={{ samples }} expandDepth={2} aria-label="1,500 samples" />
       {/* 100,000 items with chunkSize 50: ranges of 50,000, 5,000, 500, then 50. */}
       <Inspector data={{ events }} expandDepth={2} chunkSize={50} aria-label="100,000 events" />
+    </Box>
+  )
+}
+```
+
+## Large values
+
+Inspector reads a value only as users open its rows, and long lists open as
+ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
+laptop. [Search](#search) is the exception: it reads the whole value each time
+the query changes, so leave out the `searchable` prop for values larger than
+about 20 MB.
+
+In the example below, load a file of up to 100 MB to see how long each step
+takes on your device. To load a large file without blocking the page, stream
+it into a parser that reads JSON in chunks, such as `parseFromWebStream` from
+[`@discoveryjs/json-ext`](https://github.com/discoveryjs/json-ext).
+
+<InspectorLargeValuesDemo />
+
+```tsx folded
+import { useState } from 'react'
+import { parseFromWebStream } from '@discoveryjs/json-ext'
+import { Box, Button, Inspector } from '@antadesign/anta'
+
+function Demo({ url }: { url: string }) {
+  const [data, setData] = useState<unknown>()
+  const load = async () => {
+    const response = await fetch(url)
+    // Parsing starts while the file downloads.
+    setData(await parseFromWebStream(response.body!))
+  }
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Box>
+        <Button size="small" label="Load" onClick={load} />
+      </Box>
+      {data !== undefined && <Inspector data={data} aria-label="Loaded file" />}
     </Box>
   )
 }

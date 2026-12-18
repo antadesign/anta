@@ -72,6 +72,42 @@ function Demo() {
 }
 ```
 
+## Large values
+
+Inspector reads a value only as users open its rows, and long lists open as
+ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
+laptop. [Search](#search) is the exception: it reads the whole value each time
+the query changes, so leave out the `searchable` prop for values larger than
+about 20 MB.
+
+In the example below, load a file of up to 100 MB to see how long each step
+takes on your device. To load a large file without blocking the page, stream
+it into a parser that reads JSON in chunks, such as `parseFromWebStream` from
+[`@discoveryjs/json-ext`](https://github.com/discoveryjs/json-ext).
+
+```tsx
+import { useState } from 'react'
+import { parseFromWebStream } from '@discoveryjs/json-ext'
+import { Box, Button, Inspector } from '@antadesign/anta'
+
+function Demo({ url }: { url: string }) {
+  const [data, setData] = useState<unknown>()
+  const load = async () => {
+    const response = await fetch(url)
+    // Parsing starts while the file downloads.
+    setData(await parseFromWebStream(response.body!))
+  }
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Box>
+        <Button size="small" label="Load" onClick={load} />
+      </Box>
+      {data !== undefined && <Inspector data={data} aria-label="Loaded file" />}
+    </Box>
+  )
+}
+```
+
 ## Controlling open rows
 
 Inspector identifies each row by a path key, which you create from the row's
