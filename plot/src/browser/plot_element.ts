@@ -1,7 +1,7 @@
 import { PlotHost } from '../integrations/plot_host'
 import { capture_pointer_input, capture_wheel_input } from '../integrations/anta_gestures'
 import {
-    create_browser_view, size_host, type BrowserView,
+    apply_tooltip_options, create_browser_view, size_host, type BrowserView,
 } from './browser_view'
 import type {
     BoxContext, BoxContextChange, BoxMeasurement, BoxMeasurementChange,
@@ -166,6 +166,7 @@ export function create_plot_element<T = Node>(): CustomElementConstructor {
                 this.append(this.#view.root)
             }
             size_host(this, this.#controller!.template)
+            apply_tooltip_options(this.#view.tooltip, this.#controller!.template.tooltip_options)
             this.#clear_hover()
             this.#schedule()
         }

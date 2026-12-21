@@ -11,7 +11,7 @@ import { clear_highlights, update_hover_canvas } from '../core/render/highlight'
 import type { PlotSurfaceEventMap, PlotSurfacePresentation } from '../core/presentation/surface'
 import type { ResolvedTooltip } from '../core/interactions/tooltip'
 import type { PlotLifecycleError, PlotDrawHost } from '../core/controller'
-import type { PlotArgs } from '../core/types'
+import type { PlotArgs, TooltipOptions } from '../core/types'
 import { render_tooltip_body } from '../core/presentation/tooltip'
 import { DEFAULT_TOOLTIP_OPTIONS } from '../core/template/tooltip'
 
@@ -33,6 +33,7 @@ type PlotView<Content> = {
     capture: ReturnType<PlotHost<Content>['capture_attributes']>
     cursor: string | undefined
     tooltips: ResolvedTooltip<Content>[]
+    tooltip_options: Required<TooltipOptions>
 }
 
 type MeasureHandler = (event: PlotSurfaceEventMap['measurechange']) => void
@@ -144,6 +145,7 @@ export function Plot<Content = React.ReactNode>({
             capture: host.capture_attributes(),
             cursor: host.cursor(),
             tooltips: controller?.interactions.resolve_tooltips() ?? [],
+            tooltip_options: controller?.template.tooltip_options ?? DEFAULT_TOOLTIP_OPTIONS,
         })
     }, [plotArgs, onError, revision])
 
@@ -230,7 +232,7 @@ export function Plot<Content = React.ReactNode>({
                 />
             )}
 
-            <Tooltip {...DEFAULT_TOOLTIP_OPTIONS} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
+            <Tooltip {...(view?.tooltip_options ?? DEFAULT_TOOLTIP_OPTIONS)} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
                 <div>{tooltip.body}</div>
             </Tooltip>
         </div>
