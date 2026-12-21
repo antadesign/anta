@@ -12,7 +12,8 @@ import type { PlotSurfaceEventMap, PlotSurfacePresentation } from '../core/prese
 import type { ResolvedTooltip } from '../core/interactions/tooltip'
 import type { PlotLifecycleError, PlotDrawHost } from '../core/controller'
 import type { PlotArgs } from '../core/types'
-import { render_tooltip_body, TOOLTIP_OPTIONS } from '../core/presentation/tooltip'
+import { render_tooltip_body } from '../core/presentation/tooltip'
+import { DEFAULT_TOOLTIP_OPTIONS } from '../core/template/tooltip'
 
 export interface PlotProps<Content = React.ReactNode> extends Omit<BaseProps, 'children'> {
     /** Complete configuration. Replace the object to apply changes. */
@@ -229,7 +230,7 @@ export function Plot<Content = React.ReactNode>({
                 />
             )}
 
-            <Tooltip {...TOOLTIP_OPTIONS} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
+            <Tooltip {...DEFAULT_TOOLTIP_OPTIONS} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
                 <div>{tooltip.body}</div>
             </Tooltip>
         </div>

@@ -55,6 +55,7 @@ export function compose_plot<TooltipContent = unknown>(template: PlotTemplate<To
     return {
         layout,
         tooltip: template.tooltip,
+        tooltip_options: template.tooltip_options,
         inner: inner_rect(layout),
         x_scale,
         y_scale,

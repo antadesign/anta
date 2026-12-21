@@ -4,3 +4,5 @@ export type {
     ScatterArgs, BarArgs, RectArgs, LineArgs, RuleArgs, AreaArgs, CustomArgs,
     APlotElement, PlotTooltipRenderer, PlotArgs, Viewport, ViewportChange,
 } from '../browser/index'
+
+export type { TooltipOptions } from "../core/types"

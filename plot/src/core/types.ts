@@ -346,9 +346,17 @@ export type RequestedViewportWindow = { x?: Domain | null; y?: Domain | null }
 
 export type ViewportRequest = { window: RequestedViewportWindow; key: string | number | undefined }
 
+export type TooltipOptions = {
+    interactive?: boolean
+    follow?: boolean
+    delay?: number
+    placement?: 'top' | 'bottom' | 'left' | 'right'
+}
+
 // Plot collections intentionally accept different row types; factories check each series.
 export type PlotTemplate<TooltipContent = unknown> = {
     tooltip?: PlotTooltipFn<TooltipContent>
+    tooltip_options: Required<TooltipOptions>
     series: Series<any, TooltipContent>[]
     x: AxisTemplate
     y: AxisTemplate
@@ -372,6 +380,7 @@ export type PlotTemplate<TooltipContent = unknown> = {
 export type PlotArgs<TooltipContent = unknown> = {
     /** Compose all hovered hits, topmost first. Omit to stack per-series tooltips. */
     tooltip?: PlotTooltipFn<TooltipContent>
+    tooltip_options?: TooltipOptions
     series: Series<any, TooltipContent>[]
     axis?: { x?: AxisArgs; y?: AxisArgs }
     title?: TitleArg
@@ -401,6 +410,7 @@ export type Layout = {
 
 export type ComposedPlot<TooltipContent = unknown> = {
     tooltip?: PlotTooltipFn<TooltipContent>
+    tooltip_options: Required<TooltipOptions>
     layout: Layout
     inner: Rect
     x_scale: Scale

@@ -1,3 +1,4 @@
+import { resolve_tooltip_options } from "./tooltip"
 import { validate_font } from "./font"
 import type { AxisTemplate, Domain, FontConfig, Margin, PlotArgs, PlotTemplate, RequestedViewportWindow, TitleArg, ViewportRequest, ZoomPan } from "../types"
 import { build_resolved_axes } from "./axis"
@@ -27,6 +28,7 @@ export function new_plot_template<TooltipContent = unknown>(args: PlotArgs<Toolt
     return {
         series: resolved_series,
         tooltip: args.tooltip,
+        tooltip_options: resolve_tooltip_options(args.tooltip_options),
         x: x_resolved.axis_template,
         y: y_resolved.axis_template,
         title: resolve_label(title.text),

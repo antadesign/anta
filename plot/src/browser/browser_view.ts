@@ -1,4 +1,4 @@
-import { TOOLTIP_OPTIONS } from '../core/presentation/tooltip'
+import { DEFAULT_TOOLTIP_OPTIONS } from '../core/template/tooltip'
 import type { ATooltipElement } from '@antadesign/anta/elements/a-tooltip'
 import type { APlotSurfaceElement } from './plot_surface'
 export { size_host, get_canvas_context } from './surface_support'
@@ -17,8 +17,8 @@ export function create_browser_view(doc: Document): BrowserView {
     const { canvas, highlight, capture } = root
     const tooltip = doc.createElement('a-tooltip') as ATooltipElement
     tooltip.className = 'plot-tooltip'
-    if (TOOLTIP_OPTIONS.follow) tooltip.setAttribute('follow', '')
-    tooltip.setAttribute('delay', String(TOOLTIP_OPTIONS.delay))
+    if (DEFAULT_TOOLTIP_OPTIONS.follow) tooltip.setAttribute('follow', '')
+    tooltip.setAttribute('delay', String(DEFAULT_TOOLTIP_OPTIONS.delay))
     capture.append(tooltip)
     return { root, canvas, highlight, capture, tooltip }
 }

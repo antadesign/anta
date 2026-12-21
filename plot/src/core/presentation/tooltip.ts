@@ -1,7 +1,6 @@
 import type { Rect } from '../types'
 import type { ResolvedTooltip } from '../interactions/tooltip'
 
-export const TOOLTIP_OPTIONS = { follow: true, delay: 10 }
 type TooltipRenderer<Content, Body, Text> = {
     custom(content: Content): Body | undefined
     text(value: string): Text
