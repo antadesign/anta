@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Interactive tooltips in JSX Plot and standalone `<a-plot>` stay where the pointer first hovered over a mark so you can move into the tooltip and use its controls.
 - PlotSurface preserves server-rendered hosts during hydration and transfers its canvases once its JSX recipient is ready. React SSR consumers can enable native events with Anta’s `hydratingEvents` option. Requires Anta 0.3.40 or later.
 
 ## 0.2.0

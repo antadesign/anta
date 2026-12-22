@@ -1,3 +1,4 @@
+import type { PlotController } from '../core/controller'
 import { PlotHost } from '../integrations/plot_host'
 import { capture_pointer_input, capture_wheel_input } from '../integrations/anta_gestures'
 import {
@@ -44,12 +45,14 @@ export function create_plot_element<T = Node>(): CustomElementConstructor {
             resolve_hover: input => this.isConnected ? input : null,
             hover: () => {
                 if (this.#controller !== null) {
-                    render_hover(this.#controller, this.#view.highlight, this.#view.tooltip,
-                        this.#context?.devicePixelRatio ?? 1, this.#hover_renderer)
+                    this.#render_hover(this.#controller)
                 }
                 this.#update_cursor()
             },
-            clear_hover: () => clear_hover(this.#view.highlight, this.#view.tooltip, this.#hover_renderer),
+            clear_hover: () => {
+                this.#view.root.removeAttribute('data-plot-tooltip-anchor')
+                clear_hover(this.#view.highlight, this.#view.tooltip, this.#hover_renderer)
+            },
             pointer: () => this.#update_cursor(),
         })
 
@@ -166,7 +169,11 @@ export function create_plot_element<T = Node>(): CustomElementConstructor {
                 this.append(this.#view.root)
             }
             size_host(this, this.#controller!.template)
-            apply_tooltip_options(this.#view.tooltip, this.#controller!.template.tooltip_options)
+            const options = this.#controller!.template.tooltip_options
+            const { root, capture, tooltip } = this.#view
+            const parent = options.interactive ? root : capture
+            if (tooltip.parentNode !== parent) parent.append(tooltip)
+            apply_tooltip_options(tooltip, options)
             this.#clear_hover()
             this.#schedule()
         }
@@ -213,9 +220,16 @@ export function create_plot_element<T = Node>(): CustomElementConstructor {
             const presentation = this.#host.render()
             if (presentation === null || this.#controller === null) return
             this.#view.root.present(presentation)
-            render_hover(this.#controller, this.#view.highlight, this.#view.tooltip,
-                this.#context.devicePixelRatio, this.#hover_renderer)
+            this.#render_hover(this.#controller)
             this.#update_cursor()
+        }
+
+        #render_hover(controller: PlotController<T>): void {
+            const { root, highlight, tooltip } = this.#view
+            render_hover(controller, highlight, tooltip, this.#context?.devicePixelRatio ?? 1, this.#hover_renderer)
+            const anchor = controller.interactions.tooltip_anchor
+            if (anchor) root.dataset.plotTooltipAnchor = JSON.stringify(anchor)
+            else root.removeAttribute('data-plot-tooltip-anchor')
         }
 
         #update_cursor(): void {

@@ -16,7 +16,15 @@ HTMLCanvasElement.prototype.transferControlToOffscreen = function () {
     return originalTransfer.call(this)
 }
 const data = [{ x: 0, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 10 }]
-const customTip = () => {
+const customTip = ({ row }) => {
+    if (window.args.tooltip_options?.interactive) {
+        const onClick = () => { stats.action = row.y }
+        if (kind !== 'standalone') return React.createElement('button', { onClick }, 'Details')
+        const button = document.createElement('button')
+        button.textContent = 'Details'
+        button.addEventListener('click', onClick)
+        return button
+    }
     if (kind === 'standalone') {
         const tip = document.createElement('strong')
         tip.textContent = 'Custom point'
@@ -24,6 +32,11 @@ const customTip = () => {
     }
     return React.createElement('strong', null, 'Custom point')
 }
+window.denseSeries = () => [scatter({
+    data: [...data, { x: 5.06, y: 4.85 }],
+    tooltip: customTip,
+    on_select: () => stats.selected++,
+})]
 window.args = {
     ...(query.get('ssr') === 'pins' ? { width: 420, height: 260 } : {}),
     series: [scatter({ data, tooltip: true }), scatter({ data, tooltip: customTip, on_select: () => stats.selected++ })],

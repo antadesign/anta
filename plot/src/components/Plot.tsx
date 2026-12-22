@@ -32,6 +32,7 @@ type PlotView<Content> = {
     presentation: PlotSurfacePresentation | null
     capture: ReturnType<PlotHost<Content>['capture_attributes']>
     cursor: string | undefined
+    tooltip_anchor?: string
     tooltips: ResolvedTooltip<Content>[]
     tooltip_options: Required<TooltipOptions>
 }
@@ -144,6 +145,7 @@ export function Plot<Content = React.ReactNode>({
             presentation,
             capture: host.capture_attributes(),
             cursor: host.cursor(),
+            tooltip_anchor: JSON.stringify(controller?.interactions.tooltip_anchor),
             tooltips: controller?.interactions.resolve_tooltips() ?? [],
             tooltip_options: controller?.template.tooltip_options ?? DEFAULT_TOOLTIP_OPTIONS,
         })
@@ -198,6 +200,12 @@ export function Plot<Content = React.ReactNode>({
         group: (children: React.ReactNode[]) => <>{children}</>,
     })
 
+    const options = view?.tooltip_options ?? DEFAULT_TOOLTIP_OPTIONS
+    const interactive = options.interactive
+    const tooltipElement = <Tooltip {...options} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
+        {(!interactive || !tooltip.hidden) && <div>{tooltip.body}</div>}
+    </Tooltip>
+
     return (
         <div
             {...rest}
@@ -213,6 +221,7 @@ export function Plot<Content = React.ReactNode>({
                 <PlotSurface
                     {...view?.capture}
                     presentation={view?.presentation}
+                    data-plot-tooltip-anchor={tooltip.hidden ? undefined : view?.tooltip_anchor}
                     canvasOwner="worker"
                     inputScope="parent"
                     cursor={view?.cursor}
@@ -229,12 +238,12 @@ export function Plot<Content = React.ReactNode>({
                         phase: 'draw',
                         error: new Error(event.detail.message),
                     })}
-                />
+                >
+                    {interactive && tooltipElement}
+                </PlotSurface>
             )}
 
-            <Tooltip {...(view?.tooltip_options ?? DEFAULT_TOOLTIP_OPTIONS)} className={tooltip.hidden ? 'plot-tooltip-hidden' : undefined}>
-                <div>{tooltip.body}</div>
-            </Tooltip>
+            {!interactive && tooltipElement}
         </div>
     )
 }

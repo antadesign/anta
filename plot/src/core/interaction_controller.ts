@@ -27,6 +27,7 @@ export type DragUpdate = {
 export class PlotInteractionController<TooltipContent = unknown> {
     readonly #get_composed_plot: () => ComposedPlot<TooltipContent> | null
     #hovered: NearestPoint[] = []
+    #hover_origin?: { x: number; y: number }
     #staged_viewport: Viewport
     #committed_viewport: Viewport
     #staged_zoom: ViewportZoom = UNIT_ZOOM
@@ -496,6 +497,10 @@ export class PlotInteractionController<TooltipContent = unknown> {
         return published_claim(wheel_claim(zoomable_views(plot, axes), rendered), this.#zoomed_targets.has(target))
     }
 
+    get tooltip_anchor() {
+        return this.#get_composed_plot()?.tooltip_options.interactive ? this.#hover_origin : undefined
+    }
+
     /** Resolve tooltip data/content from the latest composition and the host's rendered hover snapshot. */
     resolve_tooltips(hits: NearestPoint[] = this.#hovered): ResolvedTooltip<TooltipContent>[] {
         const plot = this.#get_composed_plot()
@@ -524,10 +529,12 @@ export class PlotInteractionController<TooltipContent = unknown> {
         if (plot === null) {
             return this.on_mouse_leave()
         }
-        const hovered = find_hits(plot, cursor_position(plot, event))
+        const cursor = cursor_position(plot, event)
+        const hovered = find_hits(plot, cursor)
 
         if (!same_hits(this.#hovered, hovered)) {
             this.#hovered = hovered
+            this.#hover_origin = hovered.length ? cursor : undefined
         }
         return this.#hovered
     }
@@ -563,6 +570,7 @@ export class PlotInteractionController<TooltipContent = unknown> {
     on_mouse_leave(): NearestPoint[] {
         if (this.#hovered.length > 0) {
             this.#hovered = []
+            this.#hover_origin = undefined
         }
         return this.#hovered
     }

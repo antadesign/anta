@@ -183,6 +183,42 @@ async function hover(page) {
 }
 for (const engine of engines) {
     const name = engine.name()
+    for (const [renderer, entry, kind] of [['react', 'surface', 'jsx'], ['preact', 'surface', 'jsx'], ['react', 'browser', 'standalone']]) {
+        test.fast(`${name} ${renderer} ${kind}: interactive tooltip stays 8px from the initial cursor position and retains its button`, async t => {
+            const page = await pageFor(t, engine, renderer, entry, kind)
+            await page.evaluate(() => update({ series: denseSeries(), tooltip_options: { interactive: true, follow: false } }))
+            const tip = page.locator('a-tooltip[interactive]')
+            await tip.waitFor({ state: 'attached' })
+            const point = await center(page)
+            const entryX = point.x - 3
+            const entryY = point.y - 4
+            await page.mouse.move(entryX, entryY)
+            const button = tip.locator('button')
+            await button.waitFor()
+            const bubble = tip.locator('[role=tooltip]')
+            const box = await bubble.boundingBox()
+            assert.equal(box.y - entryY, 8)
+            await page.mouse.move(entryX + 2, entryY)
+            await page.waitForTimeout(50)
+            assert.deepEqual(await bubble.boundingBox(), box)
+            const action = await button.boundingBox()
+            await page.mouse.move(action.x + action.width / 2, action.y + action.height / 2, { steps: 30 })
+            await page.mouse.down()
+            await page.mouse.up()
+            await page.mouse.wheel(0, -100)
+            assert.equal(await page.evaluate(() => stats.action), 5)
+            assert.deepEqual(await page.evaluate(() => [stats.selected, stats.reports.length]), [0, 0])
+            await page.mouse.move(point.x + 32, point.y + 1)
+            await button.waitFor({ state: 'hidden' })
+            await page.mouse.move(point.x, point.y)
+            await button.waitFor()
+            assert.equal((await bubble.boundingBox()).y - point.y, 8)
+            await page.mouse.move(560, 40)
+            await page.waitForFunction(() => document.querySelector('a-tooltip')?.shadowRoot.querySelector(':popover-open')?.getBoundingClientRect().x > 500)
+            await page.mouse.move(100, 100)
+            await button.waitFor({ state: 'hidden' })
+        })
+    }
     test.fast(`${name}: optional Anta tokens preserve selection, tooltip, and keyboard menu colors`, async t => {
         for (const [renderer, entry, kind] of [['react', 'tokenless', 'jsx'], ['preact', 'tokenless', 'jsx'], ['react', 'tokenless-browser', 'standalone']]) {
             const page = await pageFor(t, engine, renderer, entry, kind)

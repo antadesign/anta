@@ -71,6 +71,7 @@
         display: none !important;
     }
 
+    a-plot-surface > a-tooltip.plot-tooltip-hidden,
     [data-plot-root] > a-tooltip.plot-tooltip-hidden {
         display: none !important;
     }

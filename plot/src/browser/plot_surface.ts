@@ -1,3 +1,4 @@
+import type { ATooltipElement } from '@antadesign/anta/elements/a-tooltip'
 import type { CapturePointerInput, CaptureWheelInput, CaptureInputGeometry } from '@antadesign/anta/capture-types'
 import { interaction_target, type InteractionRegions } from '../core/interactions/target'
 import type { Rect } from '../core/types'
@@ -11,6 +12,9 @@ import type {
     PlotSurfacePresentation, PlotSurfaceMouseInput, PlotSurfaceCanvases, PlotSurfaceEventMap,
 } from '../core/presentation/surface'
 export type { PlotSurfacePresentation, PlotSurfaceCanvases, PlotSurfaceEventMap } from '../core/presentation/surface'
+
+// Anta adds 4px outside the anchor, giving 8px of clearance from the initial cursor position.
+const CURSOR_PADDING = 4
 
 const CAPTURE_ATTRIBUTES = [
     'wheel-capture', 'wheel-modifier', 'wheel-activation', 'wheel-delay', 'wheel-tolerance', 'wheel-reset-on-move',
@@ -37,7 +41,7 @@ export interface APlotSurfaceElement extends HTMLElement {
 // Defer HTMLElement access until explicit browser registration.
 export function create_plot_surface_element(): CustomElementConstructor {
     return class PlotSurfaceElement extends HTMLElement implements APlotSurfaceElement {
-        static observedAttributes = [...CAPTURE_ATTRIBUTES, 'presentation', 'cursor', 'canvas-owner', 'input-scope', 'data-anta-plot-mount']
+        static observedAttributes = [...CAPTURE_ATTRIBUTES, 'data-plot-tooltip-anchor', 'presentation', 'cursor', 'canvas-owner', 'input-scope', 'data-anta-plot-mount']
 
         readonly #box: ABoxElement
         readonly canvas: HTMLCanvasElement
@@ -107,6 +111,64 @@ export function create_plot_surface_element(): CustomElementConstructor {
             ) as Record<'in' | 'out' | 'reset', HTMLElement>
         }
 
+        #tooltipAnchor?: { x: number; y: number }
+        #tooltipShowTimer?: ReturnType<typeof setTimeout>
+
+        // Anta reads this rectangle from the tooltip's parent, in viewport CSS pixels.
+        getAnchorRect(): DOMRect {
+            if (!this.#tooltipAnchor) return this.getBoundingClientRect()
+            const { x, y } = this.#tooltipAnchor
+            const rect = this.canvas.getBoundingClientRect()
+            return new DOMRect(
+                rect.left + x - CURSOR_PADDING,
+                rect.top + y - CURSOR_PADDING,
+                2 * CURSOR_PADDING,
+                2 * CURSOR_PADDING
+            )
+        }
+
+        #updateTooltipAnchor(value: string | null): void {
+            clearTimeout(this.#tooltipShowTimer)
+            this.#tooltipAnchor = value === null ? undefined : JSON.parse(value)
+            // The worker can commit the first hit after the last pointer event. A second
+            // mark can also have identical content, so content observers alone aren't enough.
+            queueMicrotask(() => {
+                if (!this.isConnected || this.dataset.plotTooltipAnchor !== (value ?? undefined)) return
+                const tip = this.querySelector<ATooltipElement>(':scope > a-tooltip[interactive]')
+                if (!tip) return
+                if (!this.#tooltipAnchor) tip.hide()
+                else if (tip.shadowRoot?.querySelector(':popover-open')) tip.show()
+                else this.#tooltipShowTimer = setTimeout(() => tip.show(), Number(tip.getAttribute('delay')))
+            })
+        }
+
+        #overTooltip(event: MouseEvent): boolean {
+            return this.#tooltipAnchor !== undefined && event.composedPath().some(node =>
+                node instanceof Element && node.parentElement === this && node.localName === 'a-tooltip')
+        }
+
+        // Widen the path toward the bubble by two pixels per pixel of travel.
+        // Holding the entire width would block nearby marks on a horizontal sweep.
+        #crossingTooltipGap(event: MouseEvent): boolean {
+            if (!this.#tooltipAnchor) return false
+            const bubble = this.querySelector(':scope > a-tooltip[interactive]')?.shadowRoot?.querySelector(':popover-open')
+            if (!bubble) return false
+            const box = bubble.getBoundingClientRect()
+            const anchor = this.getAnchorRect()
+            const x = anchor.left + CURSOR_PADDING
+            const y = anchor.top + CURSOR_PADDING
+            const dx = event.clientX - x
+            const dy = event.clientY - y
+            if (box.top > y || box.bottom < y) {
+                const edge = box.top > y ? box.top : box.bottom
+                return dy * (edge - y) > 0 && Math.abs(dy) <= Math.abs(edge - y)
+                    && Math.abs(dx) <= CURSOR_PADDING + 2 * Math.abs(dy)
+            }
+            const edge = box.left > x ? box.left : box.right
+            return dx * (edge - x) > 0 && Math.abs(dx) <= Math.abs(edge - x)
+                && Math.abs(dy) <= CURSOR_PADDING + 2 * Math.abs(dx)
+        }
+
         attributeChangedCallback(name: string, previous: string | null, value: string | null): void {
             if (previous === value) return
 
@@ -114,6 +176,8 @@ export function create_plot_surface_element(): CustomElementConstructor {
                 if (this.#capturePolicy !== undefined) return
                 if (value === null) this.capture.removeAttribute(name)
                 else this.capture.setAttribute(name, value)
+            } else if (name === 'data-plot-tooltip-anchor') {
+                this.#updateTooltipAnchor(value)
             } else if (name === 'cursor') {
                 this.cursor = value ?? ''
             } else if (name === 'presentation') {
@@ -263,6 +327,7 @@ export function create_plot_surface_element(): CustomElementConstructor {
         }
 
         disconnectedCallback(): void {
+            clearTimeout(this.#tooltipShowTimer)
             this.#menuWheelActive = false
             this.#pointerInside = false
             this.#dragActive = false
@@ -457,6 +522,7 @@ export function create_plot_surface_element(): CustomElementConstructor {
             }
 
             scope.addEventListener('mousemove', event => {
+                if (this.#overTooltip(event) || this.#crossingTooltipGap(event)) return
                 const input = normalized(event)
                 if (input === null) this.#leavePlot()
                 else {
@@ -468,11 +534,13 @@ export function create_plot_surface_element(): CustomElementConstructor {
             scope.addEventListener('mouseleave', () => this.#leavePlot(), { signal })
 
             scope.addEventListener('click', event => {
+                if (this.#overTooltip(event)) return
                 const input = normalized(event)
                 if (input !== null) this.#emit('plotclick', input)
             }, { signal })
 
             scope.addEventListener('contextmenu', event => {
+                if (this.#overTooltip(event)) return
                 // Ctrl-primary press belongs to rectangle zoom, including macOS secondary-click synthesis.
                 if (this.#dragActive || (this.#menuState?.enabled && event.ctrlKey && event.button === 0)) {
                     event.preventDefault()
