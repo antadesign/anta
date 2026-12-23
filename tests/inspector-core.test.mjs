@@ -447,11 +447,11 @@ test('jsonText refuses what JSON.stringify throws on or would write as a mislead
   const cycle = { list: [] }
   cycle.list.push(cycle)
   class Point { x = 1 }
-  assert.equal(reason({ containers: new Map() }), 'Not JSON: contains a Map at .containers')
+  assert.equal(reason({ containers: new Map() }), 'Not JSON: contains a Map at containers')
   assert.equal(reason({ 'api-1': [new Set()] }), 'Not JSON: contains a Set at ["api-1"][0]')
-  assert.equal(reason(cycle), 'Not JSON: contains a circular reference at .list[0]')
-  assert.equal(reason({ p: new Point() }), 'Not JSON: contains a Point instance at .p')
-  assert.equal(reason({ big: [10n] }), 'Not JSON: contains a bigint at .big[0]')
+  assert.equal(reason(cycle), 'Not JSON: contains a circular reference at list[0]')
+  assert.equal(reason({ p: new Point() }), 'Not JSON: contains a Point instance at p')
+  assert.equal(reason({ big: [10n] }), 'Not JSON: contains a bigint at big[0]')
   assert.equal(reason(10n), 'Not JSON: a bigint')
   // Nothing to write at all, as JSON.stringify returns undefined.
   assert.equal(reason(undefined), 'Not JSON: undefined')
@@ -469,22 +469,22 @@ test('jsonText writes what JSON.stringify would, and warns about what it drops o
     [{ a: 1, [Symbol('s')]: 2 }, 'Skips 1 symbol key', ['JSON has no symbol keys, so JSON.stringify skips them: [Symbol("s")]']],
     // Past two kinds, the summary counts them all as one; the details keep each kind.
     [{ b: undefined, f() {}, s: Symbol('x'), c: 1 }, 'Skips 3 properties',
-      [`${skips('undefined')}: .b`, `${skips('functions')}: .f`, `${skips('symbols')}: .s`]],
+      [`${skips('undefined')}: b`, `${skips('functions')}: f`, `${skips('symbols')}: s`]],
     [[1, undefined, () => 1, Symbol('y')], 'Writes 3 values as null',
       [`${nulls('undefined')}: [1]`, `${nulls('functions')}: [2]`, `${nulls('symbols')}: [3]`]],
     [holes, 'Writes 2 empty slots as null', ["JSON can't hold an array's empty slots, so JSON.stringify writes them as null: [1], [2]"]],
     [new Array(3), 'Writes 3 empty slots as null', ["JSON can't hold an array's empty slots, so JSON.stringify writes them as null: [0], [1], [2]"]],
     [{ n: NaN, i: -Infinity }, 'Writes 1 NaN, 1 Infinity as null',
-      ['JSON has no NaN, so JSON.stringify writes it as null: .n', 'JSON has no Infinity, so JSON.stringify writes it as null: .i']],
-    [named, 'Skips 1 named array property', ['JSON arrays hold only their items, so JSON.stringify skips named properties: .extra']],
+      ['JSON has no NaN, so JSON.stringify writes it as null: n', 'JSON has no Infinity, so JSON.stringify writes it as null: i']],
+    [named, 'Skips 1 named array property', ['JSON arrays hold only their items, so JSON.stringify skips named properties: extra']],
     [{ d: new Date(0), bad: new Date(NaN) }, 'Writes 1 invalid Date as null; writes 1 Date as ISO text',
-      ['An invalid Date has no ISO text, so JSON.stringify writes it as null: .bad', 'JSON has no dates, so JSON.stringify writes them as ISO text: .d']],
+      ['An invalid Date has no ISO text, so JSON.stringify writes it as null: bad', 'JSON has no dates, so JSON.stringify writes them as ISO text: d']],
     [{ s: Symbol('k'), list: [undefined], when: new Date(0) }, 'Skips 1 symbol value; writes 1 undefined as null; writes 1 Date as ISO text',
-      [`${skips('symbols')}: .s`, `${nulls('undefined')}: .list[0]`, 'JSON has no dates, so JSON.stringify writes them as ISO text: .when']],
-    [{ note: undefined, onDone() {} }, 'Skips 1 undefined property, 1 function', [`${skips('undefined')}: .note`, `${skips('functions')}: .onDone`]],
+      [`${skips('symbols')}: s`, `${nulls('undefined')}: list[0]`, 'JSON has no dates, so JSON.stringify writes them as ISO text: when']],
+    [{ note: undefined, onDone() {} }, 'Skips 1 undefined property, 1 function', [`${skips('undefined')}: note`, `${skips('functions')}: onDone`]],
     // Past ten paths, the rest are counted; a change at the root has no path to list.
     [Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`k${i}`, undefined])), 'Skips 12 undefined properties',
-      [`${skips('undefined')}: .k0, .k1, .k2, .k3, .k4, .k5, .k6, .k7, .k8, .k9, and 2 more`]],
+      [`${skips('undefined')}: k0, k1, k2, k3, k4, k5, k6, k7, k8, k9, and 2 more`]],
     [NaN, 'Writes 1 NaN as null', ['JSON has no NaN, so JSON.stringify writes it as null']],
     [{ a: [1, 'x', null, true] }, undefined, undefined],
   ]
@@ -492,13 +492,28 @@ test('jsonText writes what JSON.stringify would, and warns about what it drops o
     const json = core.jsonText(core.describe(value, { symbol_keys: true }))
     assert.equal(json.text, JSON.stringify(value), `text for ${JSON.stringify(value)}`)
     assert.equal(json.warning, warning, `warning for ${JSON.stringify(value)}`)
-    assert.deepEqual(json.warningDetails, details, `details for ${JSON.stringify(value)}`)
+    const lines = json.warningDetails?.map(({ why, paths, more }) =>
+      paths.length ? `${why}: ${paths.join(', ')}${more ? `, and ${more} more` : ''}` : why)
+    assert.deepEqual(lines, details, `details for ${JSON.stringify(value)}`)
   }
   // A getter isn't run, so it can't be written; the copy is refused instead.
   const object = { get field() { throw new Error('ran') } }
-  assert.equal(core.jsonText(core.describe({ object })).reason, 'Not JSON: contains a getter at .object.field')
+  assert.equal(core.jsonText(core.describe({ object })).reason, 'Not JSON: contains a getter at object.field')
   const array = Object.defineProperty([1, 2], 1, { get() { throw new Error('ran') }, enumerable: true })
   assert.equal(core.jsonText(core.describe(array)).reason, 'Not JSON: contains a getter at [1]')
+})
+
+test('jsonText starts each path with the copied row\'s key', () => {
+  const root = core.describe({
+    options: { previous: undefined },
+    results: [{ ok: true }, { at: new Date(0) }],
+    'api-1': { big: 10n },
+  })
+  const json = (...path) => core.jsonText(core.nodeAt(root, core.inspectorPathKey(path)))
+  const property = key => ({ type: 'property', key })
+  assert.deepEqual(json(property('options')).warningDetails?.map(detail => detail.paths), [['options.previous']])
+  assert.deepEqual(json(property('results'), { type: 'index', index: 1 }).warningDetails?.map(detail => detail.paths), [['[1].at']])
+  assert.equal(json(property('api-1')).reason, 'Not JSON: contains a bigint at ["api-1"].big')
 })
 
 test('jsonText stops at its character limit, so repeated references cannot blow up', () => {

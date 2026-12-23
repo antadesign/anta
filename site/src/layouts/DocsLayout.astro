@@ -34,9 +34,7 @@ interface Props {
   /** Drop the right "On this page" rail so the content spans the full width.
    *  For pages that manage their own wide layout (e.g. the theming lab). */
   hideToc?: boolean
-  /** Start with navigation collapsed. The menu button can still open it. */
-  hideSidebar?: boolean
-  frontmatter?: { title?: string; author?: string; tocMaxLevel?: number; hideToc?: boolean; hideSidebar?: boolean }
+  frontmatter?: { title?: string; author?: string; tocMaxLevel?: number; hideToc?: boolean }
 }
 
 const title = Astro.props.title ?? Astro.props.frontmatter?.title ?? ''
@@ -45,7 +43,6 @@ const content = await Astro.slots.render('default')
 const pageContent = author ? content : addDocReviewMarker(content)
 const tocMaxLevel = Astro.props.tocMaxLevel ?? Astro.props.frontmatter?.tocMaxLevel
 const hideToc = Astro.props.hideToc ?? Astro.props.frontmatter?.hideToc ?? false
-const hideSidebar = Astro.props.hideSidebar ?? Astro.props.frontmatter?.hideSidebar ?? false
 const colorModes = {
   light: { label: 'Light', icon: 'sun' },
   dark: { label: 'Dark', icon: 'moon' },
@@ -57,7 +54,8 @@ const navigationGroups = getNavigationGroups(catalog)
 const guideGroups = navigationGroups.filter(group => !group.title)
 const componentGroups = navigationGroups.filter(group => group.title)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
-const activeGroup = navigationGroups.find(group => group.pages.some(page => page.key === currentPage?.key))
+const isComponentOrPackage = currentPage?.kind === 'component' || currentPage?.kind === 'package'
+const sidebarSection = isComponentOrPackage ? 'components' : 'get-started'
 const parentPages = []
 for (let parentKey = currentPage?.parentKey; parentKey;) {
   const parent = catalog.find((page) => page.key === parentKey)
@@ -91,7 +89,6 @@ const shouldLoadPostHog = import.meta.env.PROD
 
 // JSON-LD structured data. Every page declares the WebSite; component
 // and package pages add a breadcrumb trail for the site hierarchy.
-const hasStructuredBreadcrumbs = currentPage?.kind === 'component' || currentPage?.kind === 'package'
 const jsonLd: object[] = [
   {
     '@context': 'https://schema.org',
@@ -111,7 +108,7 @@ const jsonLd: object[] = [
     runtimePlatform: ['React', 'Preact'],
   },
 ]
-if (hasStructuredBreadcrumbs && title) {
+if (isComponentOrPackage && title) {
   jsonLd.push({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -262,24 +259,22 @@ if (hasStructuredBreadcrumbs && title) {
       } catch (e) {}
     </script>
   </head>
-  <body data-homepage={path === '/' ? '' : undefined} data-sidebar-default={hideSidebar ? 'hidden' : undefined} data-menu-pinned={hideSidebar ? 'false' : undefined}>
+  <body data-homepage={path === '/' ? '' : undefined} data-sidebar-section={sidebarSection} data-menu-pinned="false">
     <script is:inline>
-      // Apply the tab's desktop sidebar state before paint.
-      if (!matchMedia('(max-width: 800px)').matches) {
-        try {
-          const stored = sessionStorage.getItem('anta-sidebar')
-          if (stored === 'open' || stored === 'collapsed') {
-            document.body.dataset.menuPinned = String(stored === 'open')
-          }
-        } catch {}
-      }
+      // Reserve desktop space before paint when a returning visitor left the sidebar open.
+      try {
+        const key = 'anta-sidebar'
+        const stored = localStorage.getItem(key)
+        if (stored === null) localStorage.setItem(key, 'collapsed')
+        document.body.dataset.menuPinned = String(stored === 'open')
+      } catch {}
     </script>
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {/* The router fetches the destination before it can swap the document.
         This small bar makes that wait visible without delaying the swap. */}
     <div class="navigation-progress" aria-hidden="true"></div>
     {/* The full-width homepage keeps the search in its previous position. */}
-    <header class="topbar" style={{ '--topbar-desktop-toc-width': hideToc && path !== '/' ? '0px' : '214px' }}>
+    <header class="topbar" style={hideToc ? { '--desktop-toc-width': path === '/' ? '214px' : '0px' } : undefined}>
       <div class="topbar-start">
         <Button
           class="mobile-menu-toggle"
@@ -290,7 +285,8 @@ if (hasStructuredBreadcrumbs && title) {
           aria-controls="site-navigation"
           aria-expanded="false"
         >
-          <Icon shape="menu" size={16} />
+          <Icon shape="panel-left" size={16} data-docs-icon="panel-left" />
+          <Icon shape="panel-left-dashed" size={16} data-docs-icon="panel-left-dashed" />
           <AntaLogo />
         </Button>
         <Button
@@ -359,9 +355,9 @@ if (hasStructuredBreadcrumbs && title) {
           navigation. The stale aria-current is
           re-pointed after each swap. */}
       <div class="sidebar-slot">
-        <aside id="site-navigation" class="sidebar" transition:persist="sidebar">
+        <aside id="site-navigation" class="sidebar" inert transition:persist="sidebar">
           <nav aria-label="Documentation">
-            <details data-sidebar-group="get-started" open={guideGroups.some(group => group === activeGroup)}>
+            <details data-sidebar-group="get-started" open={sidebarSection === 'get-started'}>
               <summary>Get started</summary>
               <div class="sidebar-group-content">
                 {guideGroups.map(group => (
@@ -373,7 +369,7 @@ if (hasStructuredBreadcrumbs && title) {
                 ))}
               </div>
             </details>
-            <details data-sidebar-group="components" open={componentGroups.some(group => group === activeGroup)}>
+            <details data-sidebar-group="components" open={sidebarSection === 'components'}>
               <summary>Components</summary>
               <div class="sidebar-group-content">
                 {componentGroups.map(group => (
@@ -452,18 +448,12 @@ if (hasStructuredBreadcrumbs && title) {
 
       const mobileNavigation = matchMedia('(max-width: 800px)')
       const SIDEBAR_KEY = 'anta-sidebar'
-      let desktopMenuPinned = document.body.dataset.sidebarDefault !== 'hidden'
-      try {
-        const stored = sessionStorage.getItem(SIDEBAR_KEY)
-        if (stored === 'open' || stored === 'collapsed') desktopMenuPinned = stored === 'open'
-        else sessionStorage.setItem(SIDEBAR_KEY, desktopMenuPinned ? 'open' : 'collapsed')
-      } catch {}
+      let desktopMenuPinned = document.body.dataset.menuPinned === 'true'
       const setMenu = (open: boolean, pinned = false) => {
-        const docked = open && pinned && !mobileNavigation.matches
-        document.body.dataset.menuOpen = open ? 'true' : 'false'
-        document.body.dataset.menuPinned = String(docked)
-        const button = document.querySelector('.mobile-menu-toggle')
-        button?.setAttribute('aria-expanded', String(open))
+        document.body.dataset.menuOpen = String(open)
+        document.body.dataset.menuPinned = String(pinned)
+        document.querySelector('.sidebar')?.toggleAttribute('inert', !open)
+        document.querySelector('.mobile-menu-toggle')?.setAttribute('aria-expanded', String(open))
         if (open) setToc(false)
       }
       const setToc = (open: boolean) => {
@@ -542,10 +532,10 @@ if (hasStructuredBreadcrumbs && title) {
           if (mobileNavigation.matches) {
             setMenu(true)
           } else {
-            desktopMenuPinned = document.body.dataset.menuPinned !== 'true'
-            setMenu(desktopMenuPinned, desktopMenuPinned)
+            desktopMenuPinned = !desktopMenuPinned
+            syncMenu()
             try {
-              sessionStorage.setItem(SIDEBAR_KEY, desktopMenuPinned ? 'open' : 'collapsed')
+              localStorage.setItem(SIDEBAR_KEY, desktopMenuPinned ? 'open' : 'collapsed')
             } catch {}
           }
         } else if (target.closest('.toc-toggle')) {
@@ -656,10 +646,11 @@ if (hasStructuredBreadcrumbs && title) {
           link.toggleAttribute('data-active-parent', Boolean(active && active !== link))
         }
         for (const group of document.querySelectorAll<HTMLDetailsElement>('.sidebar [data-sidebar-group]')) {
-          if (group.open || !group.querySelector('a[aria-current="page"]')) continue
-          // The following scroll adjustment needs the expanded layout.
+          const open = group.dataset.sidebarGroup === document.body.dataset.sidebarSection
+          if (group.open === open) continue
+          // Reveal the current link using the destination's layout.
           group.classList.add('no-anim')
-          group.open = true
+          group.open = open
           group.getBoundingClientRect()
           group.classList.remove('no-anim')
         }
@@ -740,6 +731,7 @@ if (hasStructuredBreadcrumbs && title) {
 <style>
   body {
     --navigation-motion: 150ms ease-out;
+    --desktop-toc-width: 240px;
   }
 
   .navigation-progress {
@@ -830,7 +822,7 @@ if (hasStructuredBreadcrumbs && title) {
       transition: width var(--navigation-motion);
     }
 
-    body:not([data-menu-pinned="false"]) .sidebar-slot {
+    body[data-menu-pinned="true"] .sidebar-slot {
       width: 214px;
     }
 
@@ -838,7 +830,7 @@ if (hasStructuredBreadcrumbs && title) {
       transition: width var(--navigation-motion);
     }
 
-    body:not([data-menu-pinned="false"]) .sidebar {
+    body[data-menu-pinned="true"] .sidebar {
       position: sticky;
       left: auto;
       width: 214px;
@@ -1063,11 +1055,9 @@ if (hasStructuredBreadcrumbs && title) {
     display: none;
   }
 
-  /* Right "On this page" rail — sticky, full-height; holds the <a-toc> web
-     component. Docked at 214px (matching the left nav); once it folds into the
-     slide-out (≤1024px) it widens to 240px. */
+  /* Keep the desktop "On this page" rail in view as the article scrolls. */
   .toc-rail {
-    width: 214px;
+    width: var(--desktop-toc-width);
     flex-shrink: 0;
     padding: 32px 12px 32px 4px;
     position: sticky;
@@ -1078,7 +1068,7 @@ if (hasStructuredBreadcrumbs && title) {
 
   .topbar {
     --topbar-nav-width: 214px;
-    --topbar-toc-width: var(--topbar-desktop-toc-width);
+    --topbar-toc-width: var(--desktop-toc-width);
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1134,6 +1124,11 @@ if (hasStructuredBreadcrumbs && title) {
 
   .mobile-menu-toggle > :global(svg) {
     color: var(--text-2);
+  }
+
+  .mobile-menu-toggle[aria-expanded="true"] > :global(a-icon[shape="panel-left"]),
+  .mobile-menu-toggle[aria-expanded="false"] > :global(a-icon[shape="panel-left-dashed"]) {
+    display: none;
   }
 
   .topbar-search :global(.search-icon-trigger),
