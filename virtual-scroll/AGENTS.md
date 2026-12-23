@@ -29,7 +29,7 @@ adapter. The table package (`table/`) takes `VirtualScroll` as its virtualizer.
   prepends the stylesheet import to the element entries. Anta and React stay
   external.
 
-Anta is a peer dependency (`^0.3.40`); keep `workspace:*` only in
+Anta is a peer dependency (`^0.3.42`); keep `workspace:*` only in
 devDependencies. React is also a peer. Never add Star imports, notebook demos,
 or notebook type shims here.
 

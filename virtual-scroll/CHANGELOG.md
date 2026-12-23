@@ -7,7 +7,8 @@ Changes that ship in `@antadesign/virtual-scroll`.
 ### Changed
 
 - A touch drag scrolls one axis at a time, chosen by its direction once it has moved 8px: vertically when it
-  is at least 30 degrees from horizontal, horizontally otherwise. It never scrolls diagonally.
+  is at least 30 degrees from horizontal, horizontally otherwise. It never scrolls diagonally. The peer
+  dependency on `@antadesign/anta` is now `^0.3.42`, whose Capture keeps a touch pan that starts on a row.
 - The `contentsizechange` detail carries `count`, the row count it describes, so
   a listener that handles it after the rows changed can tell it is stale.
 
