@@ -7,6 +7,7 @@ import '../src/entries/elements/a-table'
 import { createRoot, type Root } from 'react-dom/client'
 import { useEffect, useState } from 'react'
 import { VirtualScroll } from '@antadesign/virtual-scroll'
+import { Menu, MenuItem } from '@antadesign/anta'
 import { Table, type TableColumn, type TableProps } from '../src/entries/index'
 
 type Row = { id: string, group: string, score: number, ok: boolean, note: string, owner: string }
@@ -31,16 +32,40 @@ type Options = {
   selectable?: boolean
   /** Append a row every 50ms. */
   stream?: boolean
+  /** One context menu after the table, showing the right-clicked row's id. */
+  rowMenu?: boolean
+  /** Controls expanding, records each change in `window.expandChanges`, and drops `height` while expanded. */
+  expandAware?: boolean
   props?: Partial<TableProps<Row>>
   container?: Record<string, string>
 }
 
 let root: Root | undefined
+let mounted: Options | undefined
 
 function Selectable(props: TableProps<Row>) {
   const [selected, setSelected] = useState<number[]>([])
   ;(window as unknown as { selected: () => number[] }).selected = () => selected
   return <Table {...props} selected={selected} onSelectChange={next => setSelected(next)} />
+}
+
+function WithRowMenu(props: TableProps<Row>) {
+  const [menu, setMenu] = useState<{ row: Row, open: boolean } | undefined>(undefined)
+  return <div>
+    {/* A controlled menu, opened once the row arrives. It arrives after the right-click, as it does from a renderer
+        in a worker. */}
+    <Table {...props} onRowContextMenu={(_event, row) => setTimeout(() => setMenu({ row, open: true }), 100)} />
+    <Menu context coord open={menu?.open ?? false} onStateChange={(_event, { next }) => { if (!next) setMenu(m => m && { ...m, open: false }) }}>
+      {menu && <MenuItem label={menu.row.id} />}
+    </Menu>
+  </div>
+}
+
+function ExpandAware(props: TableProps<Row>) {
+  const [expanded, setExpanded] = useState(false)
+  const changes = ((window as unknown as { expandChanges?: boolean[] }).expandChanges ??= [])
+  return <Table {...props} height={expanded ? undefined : props.height} expanded={expanded}
+    onExpandChange={next => { changes.push(next); setExpanded(next) }} />
 }
 
 function Growing(props: TableProps<Row>) {
@@ -60,6 +85,16 @@ function mountTable(options: Options) {
   Object.assign(host.style, options.container ?? {})
   mount.append(host)
   root = createRoot(host)
+  renderTable(options)
+}
+
+// Re-renders the mounted table with more props, keeping its state.
+function updateTable(props: Partial<TableProps<Row>>) {
+  if (mounted) renderTable({ ...mounted, props: { ...mounted.props, ...props } })
+}
+
+function renderTable(options: Options) {
+  mounted = options
   const columns: Record<string, TableColumn<Row>> | undefined = options.pins || options.wide ? {
     id: { pin: options.pins ? 'left' : undefined, width: 130 },
     group: { width: 110 },
@@ -74,7 +109,11 @@ function mountTable(options: Options) {
     virtualizer: options.mode === 'virtual' ? VirtualScroll : undefined,
     ...options.props,
   }
-  root.render(options.selectable ? <Selectable {...props} /> : options.stream ? <Growing {...props} /> : <Table {...props} />)
+  root!.render(options.selectable ? <Selectable {...props} />
+    : options.stream ? <Growing {...props} />
+    : options.rowMenu ? <WithRowMenu {...props} />
+    : options.expandAware ? <ExpandAware {...props} />
+    : <Table {...props} />)
 }
 
-Object.assign(window, { mountTable, makeRows })
+Object.assign(window, { mountTable, updateTable, makeRows })

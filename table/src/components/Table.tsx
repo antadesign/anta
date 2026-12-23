@@ -25,6 +25,7 @@ const FOLD_TEXT_FILTER_BELOW = 840
 const FOLD_SEARCH_BELOW = 560
 const SEARCH_INPUT = '[data-table-search]'
 const SEARCH_ACTIVE = '[data-search-active]'
+const ROW_REVEAL = 'a-table-row[data-reveal]'
 
 /** A cell as a column's renderers see it. */
 export interface TableCellContext<T> {
@@ -82,6 +83,30 @@ export interface TableFilterOption {
   renderOption?: SelectFacetMultiple['renderOption']
 }
 
+/** A row to bring into view, by its index in `data`. */
+export interface TableReveal {
+  index: number
+  /** Changing the key reveals again, even for the same row. Defaults to the index. */
+  key?: string
+}
+
+/** Rows marked on the scrollbar track in a color of their own, by index in `data`. */
+export interface TableMarks {
+  rows: readonly number[]
+  /** Any CSS color, such as `var(--text-2-brand)`. Defaults to the muted color of rows given without groups. */
+  color?: string
+  /** Names the group's layer, the virtualizer's part `marks-<key>`. Letters, digits, `-` and `_`. Defaults to
+   * `marks-<position>`. */
+  key?: string
+}
+
+/** A group of display indices drawn in a color of its own: a `TableMarks` after filtering and sorting. */
+export interface TableVirtualizerMarkLayer {
+  key: string
+  marks: Iterable<number>
+  color?: string
+}
+
 /** A horizontal span to bring into view, in content pixels, clear of pinned columns on either side. */
 export interface TableRevealX {
   /** Start of the span, from the left edge of the content. */
@@ -118,6 +143,8 @@ export interface TableVirtualizerProps<R> extends BaseProps {
   follow?: boolean
   /** Display indices to mark on the scrollbar track: the rows with search matches. */
   marks?: Iterable<number>
+  /** Display indices to mark under `marks`, in colors of their own or a muted one: the table's `marks`. */
+  markLayers?: Iterable<TableVirtualizerMarkLayer>
   /** The active search match to bring into view: its row, its cell, and the cell's horizontal span. A new `key` reveals again. */
   reveal?: { index: number, key?: string, target?: string, x?: TableRevealX }
   /** Key combinations whose browser default is prevented, such as `Mod+f` while search is on. */
@@ -191,6 +218,13 @@ export interface TableProps<T> extends BaseProps {
 
   /** Fires on every row click, with the row and its index in `data`, with or without selection. */
   onRowClick?: (event: MouseEvent, row: T, index: number) => void
+  /**
+   * Fires when a row is right-clicked, with the row and its index in `data`.
+   * Pair it with one controlled context `Menu` right after the table, rather
+   * than a menu in every cell: open it here with the row's items, and ignore
+   * its own open requests, so right-clicks outside the rows show no menu.
+   */
+  onRowContextMenu?: (event: MouseEvent, row: T, index: number) => void
   /** Selected rows, by index in `data`. Pair with `onSelectChange`. */
   selected?: readonly number[]
   /**
@@ -239,6 +273,10 @@ export interface TableProps<T> extends BaseProps {
   /** The Expand action, which fills the viewport with the table.
    * @defaultValue true */
   expand?: boolean
+  /** Controlled expanded state. */
+  expanded?: boolean
+  /** Fires when the table expands or collapses, from the Expand action or the panel. */
+  onExpandChange?: (expanded: boolean) => void
   /** The Download menu, or its options.
    * @defaultValue true */
   download?: boolean | TableDownloadOptions<T>
@@ -247,6 +285,16 @@ export interface TableProps<T> extends BaseProps {
   dataLoading?: boolean
   /** Start at the last row and keep it in view as rows are appended. */
   follow?: boolean
+  /**
+   * A row to bring into view. Changing its `index` or `key` reveals again. When the filter hides the row, the nearest
+   * shown row is revealed instead. A reveal stops following the end, as scrolling up does.
+   */
+  reveal?: TableReveal
+  /**
+   * Rows to mark on the scrollbar track, under the search matches, by index in `data`: row indices in a muted color,
+   * or groups with a color each, later groups on top. Hidden rows are not marked. Only a virtualizer draws marks.
+   */
+  marks?: readonly number[] | readonly TableMarks[]
   /** Fires with the size of the space the table occupies when it is measured or resized. */
   onContainerResize?: (size: { width: number, height: number }) => void
   empty?: React.ReactNode
@@ -274,8 +322,8 @@ function headerTitle(key: string, header: TableColumn<unknown>['header']): strin
  */
 export function Table<T>(props: TableProps<T>): React.ReactNode {
   const {
-    data, columns, virtualizer: Virtualizer, virtualizerProps, rowClassName, onRowClick, selected, onSelectChange,
-    filtering, filterOptions, filterFacets, onFilterChange, onSortingChange, download = true, dataLoading, follow,
+    data, columns, virtualizer: Virtualizer, virtualizerProps, rowClassName, onRowClick, onRowContextMenu, selected, onSelectChange,
+    filtering, filterOptions, filterFacets, onFilterChange, onSortingChange, download = true, dataLoading, follow, reveal, marks,
     searching = true, columnHiding = true, expand = true, borders, className, style, id, title,
   } = props
   const rowMinHeight = props.rowMinHeight ?? TABLE_ROW_MIN_HEIGHT
@@ -288,7 +336,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
   const [spaceHeight, setSpaceHeight] = useState(0)
   // The virtualizer's last complete measurement of every row, kept while the rows re-measure for the same count.
   const [virtualContent, setVirtualContent] = useState<{ count: number, height: number } | undefined>(undefined)
-  const [maximized, setMaximized] = useState(false)
+  const [ownMaximized, setOwnMaximized] = useState(false)
   const [actionsOpen, setActionsOpen] = useState(false)
   const [ownSorting, setOwnSorting] = useState<TableSorting>(() => props.defaultSorting ?? [])
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set(props.defaultHiddenColumns))
@@ -300,6 +348,11 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
   const lastSelected = useRef<number | null>(null)
 
   const sorting = props.sorting ?? ownSorting
+  const maximized = props.expanded ?? ownMaximized
+  const setMaximized = (next: boolean) => {
+    if (props.expanded === undefined) setOwnMaximized(next)
+    props.onExpandChange?.(next)
+  }
   const filter = props.filterValue ?? ownFilter
   const setSorting = (next: TableSorting) => {
     if (props.sorting === undefined) setOwnSorting(next)
@@ -424,6 +477,40 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
   const activeCell = active ? locateMatch(cellsAt(active.rowIndex), request, active.matchInRow) : undefined
   const stepMatch = (delta: 1 | -1) => setStepped({ base: baseResult, result: stepSearch(scan, searchResult, delta) })
 
+  // The caller's reveal and marks, by display index. A hidden row reveals the shown row nearest it in `data`.
+  const displayIndexOf = (index: number): number | undefined => {
+    if (count === 0) return undefined
+    if (!order) return Math.max(0, Math.min(index, count - 1))
+    let nearest = 0
+    for (let displayIndex = 0; displayIndex < count; displayIndex++) {
+      const distance = Math.abs(order[displayIndex] - index)
+      if (distance === 0) return displayIndex
+      if (distance < Math.abs(order[nearest] - index)) nearest = displayIndex
+    }
+    return nearest
+  }
+  const rowRevealIndex = reveal ? displayIndexOf(reveal.index) : undefined
+  const rowRevealKey = reveal && rowRevealIndex !== undefined ? `row:${reveal.key ?? reveal.index}:${rowRevealIndex}` : undefined
+  const markLayers = useMemo((): TableVirtualizerMarkLayer[] => {
+    const shown = order && new Map(order.map((index, displayIndex) => [index, displayIndex]))
+    const toDisplay = (rows: readonly number[]) => shown
+      ? rows.flatMap(index => shown.get(index) ?? [])
+      : rows.filter(index => index >= 0 && index < count)
+    if (!marks) return []
+    if (isRowList(marks)) return [{ key: 'marks', marks: toDisplay(marks) }]
+    return marks.map((group, position) => ({ key: group.key ?? `marks-${position}`, marks: toDisplay(group.rows), color: group.color }))
+  }, [marks, order, count])
+  // The search's reveal and the caller's take turns: whichever changed last is shown.
+  const searchRevealKey = active ? `search:${sourceIndex(active.rowIndex)}:${active.matchInRow}` : undefined
+  const lastRevealKeys = useRef<{ search?: string, row?: string, latest?: 'search' | 'row' }>({})
+  if (lastRevealKeys.current.row !== rowRevealKey) {
+    lastRevealKeys.current = { ...lastRevealKeys.current, row: rowRevealKey, latest: rowRevealKey ? 'row' : lastRevealKeys.current.latest }
+  }
+  if (lastRevealKeys.current.search !== searchRevealKey) {
+    lastRevealKeys.current = { ...lastRevealKeys.current, search: searchRevealKey, latest: searchRevealKey ? 'search' : lastRevealKeys.current.latest }
+  }
+  const showRowReveal = rowRevealKey !== undefined && (lastRevealKeys.current.latest === 'row' || searchRevealKey === undefined)
+
   // Selection, by index in `data`.
   const selectedSet = useMemo(() => new Set(selected ?? []), [JSON.stringify(selected ?? [])])
   const onRowActivate = (event: MouseEvent, displayIndex: number) => {
@@ -508,8 +595,10 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
         aria-rowindex={displayIndex + 2}
         selected={selectedSet.has(index) ? '' : undefined}
         last={displayIndex === count - 1 ? '' : undefined}
+        data-reveal={showRowReveal && displayIndex === rowRevealIndex ? '' : undefined}
         className={rowClassName?.(row, index)}
         onClick={onRowClick || onSelectChange ? (event: MouseEvent) => onRowActivate(event, displayIndex) : undefined}
+        onContextMenu={onRowContextMenu ? (event: MouseEvent) => onRowContextMenu(event, row, index) : undefined}
       >
         {layout.order.map(key => renderCell(key, row, index, displayIndex))}
       </a-table-row>
@@ -561,7 +650,7 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
   )
 
   // Reveal the active match: the virtualizer scrolls to it, or the <a-table> element does without one.
-  const revealKey = active ? `search:${sourceIndex(active.rowIndex)}:${active.matchInRow}` : undefined
+  const revealKey = searchRevealKey
   let revealX: TableRevealX | undefined
   if (activeCell && columns?.[activeCell.key]?.pin === undefined && layout.widths[activeCell.key] !== undefined) {
     let left = 0
@@ -621,7 +710,10 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
         contentKey={contentKey}
         follow={follow}
         marks={searchResult.rows.map(row => row.index)}
-        reveal={active && revealKey ? { index: active.rowIndex, key: revealKey, target: SEARCH_ACTIVE, x: revealX } : undefined}
+        markLayers={markLayers.length > 0 ? markLayers : undefined}
+        reveal={showRowReveal && rowRevealIndex !== undefined
+          ? { index: rowRevealIndex, key: rowRevealKey }
+          : active && revealKey ? { index: active.rowIndex, key: revealKey, target: SEARCH_ACTIVE, x: revealX } : undefined}
         interceptKeys={searching ? 'Mod+f' : undefined}
         onContentSizeChange={(_event, { height, count: measured = count }) => {
           // A report can arrive after `count` has changed, so it is kept under the count it measured; a report about
@@ -675,8 +767,8 @@ export function Table<T>(props: TableProps<T>): React.ReactNode {
       data-follow={follow ? '' : undefined}
       data-height={props.height === 'auto' ? 'auto' : props.height !== undefined ? 'fixed' : undefined}
       // Set once rows render, so the element finds its target without waiting.
-      reveal-key={!virtual && searchActive ? revealKey : undefined}
-      reveal-target={!virtual ? SEARCH_ACTIVE : undefined}
+      reveal-key={virtual ? undefined : showRowReveal ? rowRevealKey : searchActive ? revealKey : undefined}
+      reveal-target={virtual ? undefined : showRowReveal ? ROW_REVEAL : SEARCH_ACTIVE}
       focus-key={focusCount > 0 ? String(focusCount) : undefined}
       focus-target={SEARCH_INPUT}
       onKeyDown={onKeyDown}
@@ -806,4 +898,8 @@ function saveWithLink(fileName: string, blob: Blob) {
   link.download = fileName
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+function isRowList(marks: readonly number[] | readonly TableMarks[]): marks is readonly number[] {
+  return marks.every(mark => typeof mark === 'number')
 }

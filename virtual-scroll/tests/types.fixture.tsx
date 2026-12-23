@@ -33,11 +33,15 @@ const wrongRow = <VirtualScroll items={events} renderItem={(event: { id: string 
 // @ts-expect-error A source of strings is not a source of LogEvent.
 const wrongSource: VirtualScrollSource<LogEvent> = null as unknown as LazyRows<string>
 
-// Both mark layers take any iterable of indices; fixed heights are a boolean.
-const layered = <VirtualScroll items={events} marks={new Set([1])} secondaryMarks={[2, 3]} itemHeightFixed renderItem={event => event.text} />
-const layeredElement = <a-virtual-scroll count={10} marks="1" secondary-marks="2 3" item-height-fixed="" />
+// Marks and mark layers take any iterable of indices; fixed heights are a boolean.
+const layered = <VirtualScroll items={events} marks={new Set([1])} markLayers={[{ key: 'flagged', marks: [2, 3] }]} itemHeightFixed renderItem={event => event.text} />
+const layeredElement = <a-virtual-scroll count={10} marks="1" item-height-fixed="" />
+const colored = <VirtualScroll items={events} markLayers={[{ key: 'highlighted', marks: new Set([4]), color: 'var(--text-2-brand)' }]} renderItem={event => event.text} />
+const coloredElement = <a-virtual-scroll count={10} mark-layers='[{"key":"highlighted","marks":[4]}]' />
+// @ts-expect-error A mark layer needs a key.
+const unnamedLayer = <VirtualScroll items={events} markLayers={[{ marks: [4] }]} renderItem={event => event.text} />
 // @ts-expect-error Marks are row indices, not rows.
-const markedRows = <VirtualScroll items={events} secondaryMarks={events} renderItem={event => event.text} />
+const markedRows = <VirtualScroll items={events} marks={events} renderItem={event => event.text} />
 
 // By count, `renderItem` receives the index.
 const byIndex = <VirtualScroll count={events.length} renderItem={index => events[index].text} />
@@ -64,4 +68,4 @@ const badActivation = <a-virtual-scroll count={10} wheel-activation="always" />
 const elementEvents = <a-virtual-scroll count={10} onrangechange={event => 'detail' in event ? event.detail.start : event.nativeEvent.detail.end} />
 
 void [fromArray, fromLazyRows, sameItem, sameArrayItem, read, mapped, typedRows, typedArrayRows, missingField, wrongRow, wrongSource,
-  layered, layeredElement, markedRows, byIndex, countWithItem, both, handlers, badDetail, element, literal, shortPosition, badActivation, elementEvents]
+  layered, layeredElement, colored, coloredElement, unnamedLayer, markedRows, byIndex, countWithItem, both, handlers, badDetail, element, literal, shortPosition, badActivation, elementEvents]

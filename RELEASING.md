@@ -9,7 +9,7 @@ Publish anta first, then the companion packages being released. Stickers uses
 the consumer's Anta installation through its `>=0.3.31` peer range and uses
 `workspace:*` only for local development. Plot requires Anta `^0.3.40` as a
 peer dependency and also uses `workspace:*` only for local development. Virtual
-Scroll requires Anta `^0.3.40` as a peer, the same way, and Table requires Anta
+Scroll requires Anta `^0.3.42` as a peer, the same way, and Table requires Anta
 `^0.3.38`. Table does not depend on Virtual Scroll; its docs use it as the
 virtualizer, so release Virtual Scroll first when Table relies on a new
 Virtual Scroll feature. Publish a compatible Anta

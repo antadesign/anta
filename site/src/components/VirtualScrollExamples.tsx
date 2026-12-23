@@ -113,9 +113,12 @@ function clickedIndex(event: MouseEvent): number | undefined {
   return row ? Number(row.dataset.index) : undefined
 }
 
+// Rows the demo's application treats as errors, marked on the track in their own color.
+const ERROR_ROWS = [12, 67, 68, 133, 181]
+
 /**
  * 4. Scrollbar marks. The application decides which rows match and highlights
- * words inside them; the list only draws `marks` on its track and brings a row into view.
+ * words inside them; the list only draws `marks` and `markLayers` on its track and brings a row into view.
  */
 function MarksExample() {
   useVirtualScrollElement()
@@ -153,12 +156,20 @@ function MarksExample() {
         <Tag size="small" tone="warning" label="Matching rows" value={matches.length.toLocaleString()} />
         {active !== undefined && <Tag size="small" label="Active" value={`row ${active}`} />}
         <Tag size="small" label="Bookmarks" value={String(bookmarks.size)} />
+        <Tag size="small" tone="critical" label="Errors" value={String(ERROR_ROWS.length)} />
       </div>
       <VirtualScroll className={styles.list} aria-label="Searchable list" count={count} height={300}
         marks={matches}
-        secondaryMarks={bookmarks}
+        markLayers={[
+          { key: 'bookmarks', marks: bookmarks },
+          { key: 'errors', marks: ERROR_ROWS, color: 'var(--text-2-critical)' },
+        ]}
         reveal={active === undefined ? undefined : { index: active, key: `match:${active}`, target: 'mark[data-active]' }}
-        rowClassName={index => bookmarks.has(index) ? `${styles.row} ${styles.bookmarked}` : styles.row}
+        rowClassName={index => [
+          styles.row,
+          bookmarks.has(index) && styles.bookmarked,
+          ERROR_ROWS.includes(index) && styles.error,
+        ].filter(Boolean).join(' ')}
         renderItem={index => <IndexedText index={index} text={highlight(rowText(index), needle, index === active)} />}
         onClick={(event: MouseEvent) => {
           const index = clickedIndex(event)

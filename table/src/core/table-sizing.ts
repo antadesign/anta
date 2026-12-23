@@ -51,7 +51,8 @@ export interface TableHeight {
 export function tableHeight(options: TableHeightOptions): TableHeight {
   const { count, rowMinHeight, headerHeight, virtual } = options
   const frameExtra = headerHeight + TABLE_FRAME_BORDER
-  const fit = options.contentHeight === undefined ? undefined : options.contentHeight + frameExtra
+  // At least one row, as in `estimate`: with no rows a virtualizer measures 0px, and its empty message needs a row.
+  const fit = options.contentHeight === undefined ? undefined : Math.max(options.contentHeight, rowMinHeight) + frameExtra
   const estimate = Math.max(count, 1) * rowMinHeight + frameExtra
   if (options.height === 'auto') {
     const frame = virtual ? fit ?? estimate : undefined

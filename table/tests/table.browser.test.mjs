@@ -84,7 +84,7 @@ for (const mode of ['virtual', 'plain']) {
         start = box.scrollLeft * ratio
         end = (box.scrollWidth - box.clientWidth - box.scrollLeft) * ratio
       } else {
-        const style = document.querySelector('a-virtual-scroll').shadowRoot.querySelector('.viewport').style
+        const style = document.querySelector('a-virtual-scroll').shadowRoot.querySelector('[part~="viewport"]').style
         start = parseFloat(style.getPropertyValue('--virtual-scroll-thumb-start-x'))
         end = parseFloat(style.getPropertyValue('--virtual-scroll-thumb-end-x'))
       }
@@ -191,7 +191,7 @@ for (const mode of ['virtual', 'plain']) {
       const page = await pageFor(t, { mode, count: 4, props: { ...props, hideRowCount: false }, container: { display: 'flex', flexDirection: 'column', height: '900px' } })
       const space = await page.evaluate(() =>
         document.querySelector('a-table-footer').getBoundingClientRect().top - document.querySelector('a-table-frame').getBoundingClientRect().bottom)
-      assert.ok(Math.abs(space - 4) <= 1, `${JSON.stringify(props)}: ${space}px between the frame and the row count`)
+      assert.ok(Math.abs(space - 2) <= 1, `${JSON.stringify(props)}: ${space}px between the frame and the row count`)
     }
   })
 
@@ -200,7 +200,7 @@ for (const mode of ['virtual', 'plain']) {
     await page.waitForTimeout(300)
     const gap = await page.evaluate(() => {
       // The rows area ends at the frame's bottom border, or above a horizontal scrollbar when one shows.
-      const bar = document.querySelector('a-virtual-scroll')?.shadowRoot.querySelector('.bar.h:not([hidden])')
+      const bar = document.querySelector('a-virtual-scroll')?.shadowRoot.querySelector('[part~="scrollbar-x"]:not([hidden])')
       const box = document.querySelector('a-table-frame > a-box')
       const end = bar ? bar.getBoundingClientRect().top
         : box ? box.getBoundingClientRect().top + box.clientHeight
@@ -302,6 +302,62 @@ test('sorting cycles a column and Shift + click selects a range of displayed row
   assert.deepEqual(await page.evaluate(() => window.selected()), [])
 })
 
+test('a controlled context menu after the table opens at the pointer for a row, and not for the header', async t => {
+  const page = await pageFor(t, { mode: 'virtual', count: 300, rowMenu: true, props: { height: 300 } })
+  const menu = () => page.evaluate(() => {
+    const menu = document.querySelector('a-table + a-menu')
+    const { left, top } = menu.shadowRoot.querySelector('[part~="menu"]').getBoundingClientRect()
+    return { open: menu.isOpen, labels: [...menu.querySelectorAll('a-menu-item')].map(item => item.textContent.trim()), left, top }
+  })
+  const rowId = index => page.evaluate(index => document.querySelectorAll('a-table-row')[index].querySelector('a-table-cell').textContent.trim(), index)
+  const rowPoint = index => page.evaluate(index => {
+    const { left, top, height } = document.querySelectorAll('a-table-row')[index].getBoundingClientRect()
+    return { x: Math.round(left + 60), y: Math.round(top + height / 2) }
+  }, index)
+
+  for (const index of [2, 5]) {
+    const { x, y } = await rowPoint(index)
+    await page.mouse.click(x, y, { button: 'right' })
+    await page.waitForTimeout(600)
+    const shown = await menu()
+    assert.ok(shown.open, `the menu opens for row ${index}`)
+    assert.deepEqual(shown.labels, [await rowId(index)])
+    assert.ok(Math.abs(shown.left - x) <= 1 && Math.abs(shown.top - y) <= 1, `at the pointer: ${JSON.stringify({ shown, x, y })}`)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(200)
+  }
+
+  const header = await page.evaluate(() => {
+    const { left, top, height } = document.querySelector('a-table-header-cell').getBoundingClientRect()
+    return { x: left + 20, y: top + height / 2 }
+  })
+  await page.mouse.click(header.x, header.y, { button: 'right' })
+  await page.waitForTimeout(400)
+  assert.equal((await menu()).open, false, 'no menu for the header')
+})
+
+test('expanded, a row context menu still opens at the pointer and stops the browser menu', async t => {
+  const page = await pageFor(t, { mode: 'virtual', count: 300, rowMenu: true, props: { height: 300, expanded: true } })
+  await page.waitForTimeout(400)
+  await page.evaluate(() => window.addEventListener('contextmenu', e => { window.lastContextPrevented = e.defaultPrevented }))
+  const { x, y } = await page.evaluate(() => {
+    const { left, top, height } = document.querySelectorAll('a-table-row')[3].getBoundingClientRect()
+    return { x: Math.round(left + 60), y: Math.round(top + height / 2) }
+  })
+  await page.mouse.click(x, y, { button: 'right' })
+  await page.waitForTimeout(600)
+  const shown = await page.evaluate(() => {
+    const menu = document.querySelector('a-table + a-menu')
+    const { left, top } = menu.shadowRoot.querySelector('[part~="menu"]').getBoundingClientRect()
+    const { width } = menu.shadowRoot.querySelector('[part~="menu"]').getBoundingClientRect()
+    return { open: menu.isOpen, left, top, width, prevented: window.lastContextPrevented }
+  })
+  assert.ok(shown.open, 'the menu opens')
+  assert.ok(shown.width < 400, `sized to its items, not the expanded table: ${shown.width}px`)
+  assert.ok(shown.prevented, 'the browser menu is stopped')
+  assert.ok(Math.abs(shown.left - x) <= 1 && Math.abs(shown.top - y) <= 1, `at the pointer: ${JSON.stringify({ shown, x, y })}`)
+})
+
 test('Mod + F in the rows focuses the search field', async t => {
   const page = await pageFor(t, { mode: 'virtual', count: 300, props: { height: 300 } })
   await page.mouse.click(300, 250)
@@ -336,6 +392,38 @@ test('a narrow table folds the search field into the actions menu, and Mod + F o
   assert.ok((await place()).focused, 'the menu stayed open')
 })
 
+for (const mode of ['virtual', 'plain']) {
+  for (const height of [undefined, 400]) {
+    test(`${mode}${height ? ', fixed height' : ''}: a table with no rows shows its empty message below the header`, async t => {
+      const columns = { id: { header: 'ID' }, group: { header: 'Group' } }
+      const page = await pageFor(t, { mode, count: 0, props: { columns, height } })
+      const empty = page.getByText('No rows', { exact: true })
+      assert.ok(await empty.isVisible(), 'the empty message is visible')
+      const { message, frame } = await page.evaluate(() => {
+        const box = el => el.getBoundingClientRect()
+        const text = [...document.querySelectorAll('a-table *')].find(el => el.children.length === 0 && el.textContent === 'No rows')
+        return { message: box(text), frame: box(document.querySelector('a-table-frame')) }
+      })
+      assert.ok(message.height > 0 && message.bottom <= frame.bottom + 0.5, 'the message fits inside the frame')
+    })
+  }
+}
+
+test('a table that has not measured its width yet keeps its unfolded toolbar inside it', async t => {
+  const page = await pageFor(t, { mode: 'virtual', count: 300, props: { height: 300 }, container: { width: '630px' } })
+  // Without its measurement the table folds nothing, as before it first measures itself.
+  await page.addStyleTag({ content: 'a-table-space > a-box:first-child { display: none !important }' })
+  await page.evaluate(() => window.updateTable({ height: 301 }))
+  await page.waitForTimeout(300)
+  const fit = await page.evaluate(() => {
+    const table = document.querySelector('a-table').getBoundingClientRect()
+    const toolbar = document.querySelector('a-table-toolbar')
+    const search = document.querySelector('a-table-toolbar a-table-search')
+    return { tableRight: table.right, rights: [...toolbar.children].map(child => child.getBoundingClientRect().right), unfolded: !search?.closest('a-menu') }
+  })
+  assert.ok(fit.rights.every(right => right <= fit.tableRight + 0.5), JSON.stringify(fit))
+})
+
 test('the row count shows only with hideRowCount={false}', async t => {
   const hidden = await pageFor(t, { mode: 'plain', count: 20, props: { height: 300 } })
   assert.equal(await hidden.locator('a-table-footer').count(), 0)
@@ -349,4 +437,97 @@ test('the text filter narrows the rows and the row count', async t => {
   await page.keyboard.type('row-0000')
   await page.waitForTimeout(300)
   assert.equal(await page.locator('a-table-footer').textContent(), '10 rows')
+})
+
+// Whether the row with this id is on screen in the frame, below the header.
+const rowInView = (page, id) => page.evaluate(id => {
+  const frame = document.querySelector('a-table-frame').getBoundingClientRect()
+  const header = document.querySelector('a-table-head')?.getBoundingClientRect().height ?? 0
+  const row = [...document.querySelectorAll('a-table-row')].find(row => row.querySelector('a-table-cell')?.textContent === id)
+  if (!row) return false
+  const box = row.getBoundingClientRect()
+  return box.top >= frame.top + header - 1 && box.bottom <= frame.bottom + 1
+}, id)
+
+for (const mode of ['virtual', 'plain']) {
+  test(`${mode}: reveal brings a row into view by its index in data, and a new key reveals it again`, async t => {
+    const page = await pageFor(t, { mode, count: 2000, props: { height: 300, reveal: { index: 1200 } } })
+    assert.ok(await rowInView(page, 'row-01200'), 'revealed on mount')
+    await page.mouse.move(500, 250)
+    await page.mouse.wheel(0, -2000)
+    await page.waitForTimeout(300)
+    assert.ok(!await rowInView(page, 'row-01200'), 'scrolled away')
+    await page.evaluate(() => window.updateTable({ reveal: { index: 1200 } }))
+    await page.waitForTimeout(300)
+    assert.ok(!await rowInView(page, 'row-01200'), 'the same request does not reveal again')
+    await page.evaluate(() => window.updateTable({ reveal: { index: 1200, key: 'again' } }))
+    await page.waitForTimeout(300)
+    assert.ok(await rowInView(page, 'row-01200'), 'a new key reveals again')
+  })
+
+  test(`${mode}: a reveal of a row the filter hides shows the nearest shown row`, async t => {
+    // Only alpha rows (every fourth) are shown: row 1201 is hidden, and row 1200 is the nearest shown row.
+    const page = await pageFor(t, { mode, count: 2000, props: { height: 300, defaultFilterValue: { text: '', facets: { group: ['alpha'] } }, reveal: { index: 1201 } } })
+    assert.ok(await rowInView(page, 'row-01200'))
+  })
+
+  test(`${mode}: a reveal stops following the end`, async t => {
+    const page = await pageFor(t, { mode, count: 100, stream: true, props: { follow: true, height: 300 } })
+    await page.evaluate(() => window.updateTable({ reveal: { index: 20 } }))
+    await page.waitForTimeout(300)
+    assert.ok(await rowInView(page, 'row-00020'), 'revealed')
+    await page.waitForTimeout(600)
+    assert.ok(await rowInView(page, 'row-00020'), 'held while rows kept arriving')
+  })
+}
+
+test('virtual: marks draw the given rows on the scrollbar track, under the search matches, and skip hidden rows', async t => {
+  const page = await pageFor(t, { mode: 'virtual', count: 2000, props: { height: 300, marks: [100, 601, 1200] } })
+  const marks = () => page.evaluate(() => {
+    const shadow = document.querySelector('a-table a-virtual-scroll')?.shadowRoot
+    return {
+      plain: shadow?.querySelectorAll('[part~="marks-marks"] [part~="layer-mark"]').length ?? -1,
+      search: shadow?.querySelectorAll('[part~="scrollbar"] > [part~="marks"] [part~="mark"]').length ?? -1,
+    }
+  })
+  assert.equal((await marks()).plain, 3)
+  await page.evaluate(() => window.updateTable({ defaultFilterValue: undefined, filterValue: { text: '', facets: { group: ['alpha'] } } }))
+  await page.waitForTimeout(300)
+  // Rows 100 and 1200 are alpha rows; row 601 is hidden. Marks far apart on the track, so none merge.
+  assert.deepEqual(await marks(), { plain: 2, search: 0 })
+})
+
+test('virtual: mark groups draw in their own colors, in order, and skip hidden rows', async t => {
+  const marks = [{ rows: [100, 601] }, { rows: [1200], color: 'rgb(0, 128, 255)', key: 'highlighted' }]
+  const page = await pageFor(t, { mode: 'virtual', count: 2000, props: { height: 300, marks } })
+  const layers = () => page.evaluate(() => {
+    const shadow = document.querySelector('a-table a-virtual-scroll').shadowRoot
+    return [...shadow.querySelectorAll('[part~="mark-layer"]')].map(layer => ({
+      part: layer.getAttribute('part'),
+      count: layer.children.length,
+      color: getComputedStyle(layer.querySelector('[part~="layer-mark"]')).backgroundColor,
+    }))
+  })
+  const [plain, highlighted] = await layers()
+  assert.deepEqual([plain.part, plain.count], ['mark-layer marks-marks-0', 2])
+  assert.deepEqual(highlighted, { part: 'mark-layer marks-highlighted', count: 1, color: 'rgb(0, 128, 255)' })
+  await page.evaluate(() => window.updateTable({ defaultFilterValue: undefined, filterValue: { text: '', facets: { group: ['alpha'] } } }))
+  await page.waitForTimeout(300)
+  // Rows 100 and 1200 are alpha rows; row 601 is hidden.
+  assert.deepEqual((await layers()).map(layer => layer.count), [1, 1])
+})
+
+test('onExpandChange reports Expand and Collapse, and a controlled table can drop its height while expanded', async t => {
+  const page = await pageFor(t, { mode: 'virtual', count: 300, expandAware: true, props: { height: 300 } })
+  const toggle = async label => {
+    await page.getByRole('button', { name: 'Table actions' }).click()
+    await page.getByText(label, { exact: true }).click()
+    await page.waitForTimeout(400)
+  }
+  assert.equal(await frameHeight(page), 300)
+  await toggle('Expand')
+  assert.ok(await frameHeight(page) > 600, 'the frame fills the viewport')
+  await toggle('Collapse')
+  assert.equal(await frameHeight(page), 300)
+  assert.deepEqual(await page.evaluate(() => window.expandChanges), [true, false])
 })

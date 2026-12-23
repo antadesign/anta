@@ -56,6 +56,16 @@ export const PAGE = `<!doctype html>
   $('dark').onchange = () => document.documentElement.classList.toggle('dark', $('dark').checked)
 </script>`
 
+// The fixture alone, without inline styles or scripts, served under a strict Content Security Policy.
+export const CSP_PAGE = `<!doctype html>
+<meta charset="utf-8">
+<title>a-virtual-scroll under CSP</title>
+<link rel="stylesheet" href="/fixture.css">
+<div id="mount"></div>
+<script type="module" src="/fixture.js"></script>`
+
+export const CSP = "default-src 'self'; style-src 'self'; script-src 'self'"
+
 export async function buildFixture() {
   // ESBUILD_PATH and FIXTURE_NODE_PATH let the fixture build outside a pnpm install.
   const { build } = await import(process.env.ESBUILD_PATH ?? 'esbuild')
@@ -74,6 +84,11 @@ export async function serve(port = 0) {
   const server = createServer((req, res) => {
     const path = new URL(req.url, 'http://x').pathname
     res.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html')
+    if (path === '/csp') {
+      res.setHeader('Content-Security-Policy', CSP)
+      res.end(CSP_PAGE)
+      return
+    }
     res.end(assets.get(path) ?? PAGE)
   })
   await new Promise(done => server.listen(port, '127.0.0.1', done))
