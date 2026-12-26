@@ -3,19 +3,16 @@ import { Button, ButtonCopy, Inspector, Progress, RadioGroup, Switch, Text } fro
 import styles from './InspectorLargeValuesDemo.module.css'
 
 // Loads large JSON files into Inspector and shows how long each step takes on
-// the reader's device. The files come from the manifest at
-// PUBLIC_LARGE_JSON_MANIFEST: the demo data server in development, an S3
-// bucket in production. Without it, only local files are offered.
+// the reader's device. The files are gzipped copies of json-ext's benchmark
+// files, in the folder at PUBLIC_LARGE_JSON_BASE_URL: the demo data server in
+// development, an S3 folder in production.
 
-type ManifestFile = {
-  id: string
-  label: string
-  path: string
+type DemoFile = {
+  name: string
   bytes: number
-  encodedBytes: number
-  suggestedTerms: { term: string; matches: number }[]
+  downloadBytes: number
+  terms: { term: string; matches: number }[]
 }
-type Manifest = { source?: { repository?: string; license?: string | null }; files: ManifestFile[] }
 
 type Phase =
   | { kind: 'idle' }
@@ -27,19 +24,27 @@ type Phase =
 
 type Timings = { load?: number; render?: number; search?: number; heap?: number }
 
-const MANIFEST_URL: string | undefined = import.meta.env.PUBLIC_LARGE_JSON_MANIFEST || undefined
-const LOCAL = 'local'
+const BASE_URL: string | undefined = import.meta.env.PUBLIC_LARGE_JSON_BASE_URL || undefined
+const JSON_EXT = 'https://github.com/discoveryjs/json-ext'
+const LICENSE_URL = `${JSON_EXT}/blob/3872c34b/LICENSE`
+// The files at json-ext commit 3872c34b. Search terms and match counts come
+// from the large-JSON stress test.
+const FILES: DemoFile[] = [
+  { name: 'small.json', bytes: 2_077_471, downloadBytes: 193_937, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
+  { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_645_482, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
+  { name: 'big.json', bytes: 99_947_225, downloadBytes: 8_249_002, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
+]
 // Search reads the whole value on every change to the query: about 0.1 s at
 // 14 MB and 10 s at 100 MB on a fast laptop. The docs advise this limit.
 const SEARCH_LIMIT = 20e6
-const WARN_LIMIT = 100e6
-const LOCAL_LIMIT = 500e6
+const WARN_LIMIT = 50e6
 
 const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 10e6 ? 1 : 0)} MB`
 const ms = (value: number) => value < 1000 ? `${Math.round(value)} ms` : `${(value / 1000).toFixed(1)} s`
 const now = () => performance.now()
 const heapUsed = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
 const lowMemory = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+const fileUrl = (name: string) => new URL(`${name}.gz`, BASE_URL!.endsWith('/') ? BASE_URL : `${BASE_URL}/`)
 
 /** Runs `done` after the next frame paints: a frame callback, then a task. */
 function afterPaint(done: () => void) {
@@ -50,35 +55,42 @@ function afterPaint(done: () => void) {
   })
 }
 
+/**
+ * Decompresses the stream if it starts with gzip's signature. A host that sets
+ * `Content-Encoding: gzip` has the browser decompress it first, so the bytes
+ * arrive as plain JSON.
+ */
+async function gunzipIfNeeded(source: ReadableStream<Uint8Array>) {
+  const reader = source.getReader()
+  const first = await reader.read()
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (first.done) controller.close()
+      else controller.enqueue(first.value)
+    },
+    async pull(controller) {
+      const { done, value } = await reader.read()
+      if (done) controller.close()
+      else controller.enqueue(value)
+    },
+    cancel(reason) { return reader.cancel(reason) },
+  })
+  const gzipped = !first.done && first.value[0] === 0x1f && first.value[1] === 0x8b
+  // TypeScript's DOM types reject Uint8Array<ArrayBufferLike> as the input.
+  const gunzip = new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>
+  return gzipped ? stream.pipeThrough(gunzip) : stream
+}
+
 export default function InspectorLargeValuesDemo() {
-  const [manifest, setManifest] = useState<Manifest | null>(null)
-  const [manifestError, setManifestError] = useState(false)
-  const [choice, setChoice] = useState<string>(LOCAL)
-  const [file, setFile] = useState<File | null>(null)
+  const [choice, setChoice] = useState(FILES[0].name)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [data, setData] = useState<unknown>(undefined)
-  const [loadedBytes, setLoadedBytes] = useState(0)
-  const [loadedLabel, setLoadedLabel] = useState('')
-  const [loadedFromFile, setLoadedFromFile] = useState(false)
+  const [loaded, setLoaded] = useState<DemoFile | null>(null)
   const [timings, setTimings] = useState<Timings>({})
   const [searchAnyway, setSearchAnyway] = useState(false)
   const abort = useRef<AbortController | null>(null)
   const renderStart = useRef<number | null>(null)
   const container = useRef<HTMLDivElement>(null)
-
-  // The manifest names the hosted files. Without one, local files still work.
-  useEffect(() => {
-    if (!MANIFEST_URL) return
-    const controller = new AbortController()
-    fetch(MANIFEST_URL, { signal: controller.signal })
-      .then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
-      .then((value: Manifest) => {
-        setManifest(value)
-        setChoice(current => current === LOCAL && value.files.length ? value.files[0].id : current)
-      })
-      .catch(error => { if (error.name !== 'AbortError') setManifestError(true) })
-    return () => controller.abort()
-  }, [])
 
   // Leaving the page, or unmounting, stops a load and lets the value go.
   useEffect(() => {
@@ -102,7 +114,7 @@ export default function InspectorLargeValuesDemo() {
     if (!root) return
     let start: number | null = null
     const onInput = (event: Event) => {
-      // Only the Inspector's search field, not the file picker.
+      // Only the Inspector's search field.
       if ((event.target as Element | null)?.closest?.('a-inspector')) start = now()
     }
     const observer = new MutationObserver(() => {
@@ -124,12 +136,11 @@ export default function InspectorLargeValuesDemo() {
     return () => { root.removeEventListener('input', onInput, true); observer.disconnect(); structure.disconnect() }
   }, [])
 
-  const hosted = manifest?.files.find(entry => entry.id === choice)
-  const selectedBytes = hosted ? hosted.bytes : choice === LOCAL ? file?.size ?? null : null
+  const selected = FILES.find(file => file.name === choice) ?? FILES[0]
   const busy = phase.kind === 'loading' || phase.kind === 'parsing'
 
   const start = () => {
-    if (selectedBytes !== null && selectedBytes > WARN_LIMIT && lowMemory() && phase.kind !== 'confirm') {
+    if (selected.bytes > WARN_LIMIT && lowMemory() && phase.kind !== 'confirm') {
       setPhase({ kind: 'confirm' })
       return
     }
@@ -137,37 +148,26 @@ export default function InspectorLargeValuesDemo() {
   }
 
   const load = async () => {
-    if (choice === LOCAL && !file) return
-    if (choice === LOCAL && file && file.size > LOCAL_LIMIT) {
-      setPhase({ kind: 'error', message: `This file is ${mb(file.size)}. The demo loads files up to ${mb(LOCAL_LIMIT)}.` })
-      return
-    }
     abort.current?.abort()
     const controller = new AbortController()
     abort.current = controller
+    const file = selected
     // Let the previous value go before reading the next one.
     setData(undefined)
     setTimings({})
     setSearchAnyway(false)
-    const total = hosted ? hosted.bytes : file!.size
-    setPhase({ kind: 'loading', received: 0, total })
+    setPhase({ kind: 'loading', received: 0, total: file.downloadBytes })
     try {
       const { parseFromWebStream } = await import('@discoveryjs/json-ext')
       const began = now()
-      let source: ReadableStream<Uint8Array>
-      if (hosted) {
-        const response = await fetch(new URL(hosted.path, MANIFEST_URL), { signal: controller.signal })
-        if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
-        source = response.body
-      } else {
-        source = file!.stream()
-      }
-      // Count bytes as they arrive. With Content-Encoding, these are the
-      // decompressed bytes, so the total comes from the manifest. Parsing
-      // overlaps the download, so the two are timed together.
+      const response = await fetch(fileUrl(file.name), { signal: controller.signal })
+      if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
+      const total = Number(response.headers.get('Content-Length')) || file.downloadBytes
+      // Count downloaded bytes, before decompressing. Parsing overlaps the
+      // download, so the two are timed together.
       let received = 0
       let frame = 0
-      const counted = source.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+      const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, out) {
           received += chunk.byteLength
           if (!frame) frame = requestAnimationFrame(() => { frame = 0; setPhase({ kind: 'loading', received, total }) })
@@ -178,12 +178,10 @@ export default function InspectorLargeValuesDemo() {
           setPhase({ kind: 'parsing' })
         },
       }), { signal: controller.signal })
-      const value = await parseFromWebStream(counted)
+      const value = await parseFromWebStream(await gunzipIfNeeded(counted))
       if (controller.signal.aborted) return
       setTimings({ load: now() - began })
-      setLoadedBytes(received)
-      setLoadedLabel(hosted ? hosted.label : file!.name)
-      setLoadedFromFile(!hosted)
+      setLoaded(file)
       renderStart.current = now()
       setData(value)
       setPhase({ kind: 'ready' })
@@ -198,18 +196,21 @@ export default function InspectorLargeValuesDemo() {
     setPhase({ kind: 'idle' })
   }
 
-  const tooLargeToSearch = loadedBytes > SEARCH_LIMIT
+  if (!BASE_URL) {
+    return (
+      <div className={styles.demo} data-no-search>
+        <Text size="small" priority="tertiary">The demo files aren't set up on this site.</Text>
+      </div>
+    )
+  }
+
+  const tooLargeToSearch = loaded !== null && loaded.bytes > SEARCH_LIMIT
   const searchable = data !== undefined && (!tooLargeToSearch || searchAnyway)
-  const options = [
-    ...(manifest?.files ?? []).map(entry => ({
-      value: entry.id,
-      label: entry.label,
-      hint: `${mb(entry.bytes)}, ${mb(entry.encodedBytes)} to download${entry.bytes > WARN_LIMIT / 2 ? ' · stress test' : ''}`,
-    })),
-    { value: LOCAL, label: 'Your file', hint: 'Read on this device, never uploaded' },
-  ]
-  const licenseUrl = manifest?.source?.license && MANIFEST_URL ? new URL(manifest.source.license, MANIFEST_URL).href : undefined
-  const terms = hosted && data !== undefined && loadedLabel === hosted.label ? hosted.suggestedTerms : []
+  const options = FILES.map(file => ({
+    value: file.name,
+    label: file.name,
+    hint: `${mb(file.bytes)}, ${mb(file.downloadBytes)} to download${file.bytes > WARN_LIMIT ? ' · stress test' : ''}`,
+  }))
 
   return (
     <div ref={container} className={styles.demo} data-no-search>
@@ -222,32 +223,16 @@ export default function InspectorLargeValuesDemo() {
         disabled={busy}
         onStateChange={(_, { next }) => { if (next) { setChoice(next); setPhase({ kind: 'idle' }) } }}
       />
-      {!MANIFEST_URL && (
-        <Text size="small" priority="tertiary">Hosted files aren't set up here, so the demo loads local JSON files only.</Text>
-      )}
-      {manifestError && (
-        <Text size="small" tone="warning">The list of hosted files couldn't be loaded, so the demo loads local JSON files only.</Text>
-      )}
-      {choice === LOCAL && (
-        <input
-          type="file"
-          accept="application/json,.json"
-          data-anta
-          data-anta-size="small"
-          disabled={busy}
-          onChange={event => setFile((event.currentTarget as HTMLInputElement).files?.[0] ?? null)}
-        />
-      )}
-      {hosted && hosted.bytes > WARN_LIMIT / 2 && (
+      {selected.bytes > WARN_LIMIT && (
         <Text size="small" priority="tertiary">
-          {`${hosted.label} downloads ${mb(hosted.encodedBytes)} and needs about 1 GB of memory once loaded.`}
+          {`${selected.name} downloads ${mb(selected.downloadBytes)} and needs about 1 GB of memory once loaded.`}
         </Text>
       )}
 
       <div className={styles.actions}>
         {busy
           ? <Button size="small" priority="secondary" label="Cancel" onClick={cancel} />
-          : <Button size="small" priority="primary" label="Load" disabled={choice === LOCAL && !file} onClick={start} />}
+          : <Button size="small" priority="primary" label="Load" onClick={start} />}
         {phase.kind === 'loading' && (
           <Progress
             className={styles.progress}
@@ -269,16 +254,16 @@ export default function InspectorLargeValuesDemo() {
       {phase.kind === 'error' && (
         <div className={styles.notice}>
           <Text size="small" tone="critical">{phase.message}</Text>
-          {manifest?.files.length ? (
-            <Button size="small" priority="secondary" label="Try a smaller file" onClick={() => { setChoice(manifest.files[0].id); setPhase({ kind: 'idle' }) }} />
-          ) : null}
+          {selected !== FILES[0] && (
+            <Button size="small" priority="secondary" label="Try a smaller file" onClick={() => { setChoice(FILES[0].name); setPhase({ kind: 'idle' }) }} />
+          )}
         </div>
       )}
 
-      {data !== undefined && (
+      {data !== undefined && loaded && (
         <>
           <dl className={styles.stats} aria-label="Timings on this device">
-            <Stat label={`${loadedFromFile ? 'Read' : 'Download'} and parse ${mb(loadedBytes)}`} value={timings.load} />
+            <Stat label={`Download and parse ${mb(loaded.bytes)}`} value={timings.load} />
             <Stat label="First render" value={timings.render} />
             <Stat label="Last search" value={timings.search} />
             {timings.heap !== undefined && <div className={styles.stat}><dt>Heap</dt><dd>{mb(timings.heap)}</dd></div>}
@@ -295,22 +280,19 @@ export default function InspectorLargeValuesDemo() {
               <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
             </div>
           )}
-          {searchable && terms.length > 0 && (
+          {searchable && (
             <div className={styles.terms}>
               <Text size="small" priority="secondary">Try searching for</Text>
-              {terms.map(({ term, matches }) => (
+              {loaded.terms.map(({ term, matches }) => (
                 <ButtonCopy key={term} size="small" priority="tertiary" copy={term} label={`${term} (${matches.toLocaleString('en-US')} ${matches === 1 ? 'match' : 'matches'})`} />
               ))}
             </div>
           )}
 
-          <Inspector className={styles.inspector} data={data} searchable={searchable} aria-label={loadedLabel} />
-          {hosted && (
-            <Text size="small" priority="tertiary">
-              Benchmark files from <a href={manifest?.source?.repository ?? 'https://github.com/discoveryjs/json-ext'}>json-ext</a>, with scrambled keys
-              {licenseUrl ? <>, under its <a href={licenseUrl}>MIT license</a></> : null}.
-            </Text>
-          )}
+          <Inspector className={styles.inspector} data={data} searchable={searchable} aria-label={loaded.name} />
+          <Text size="small" priority="tertiary">
+            Benchmark files from <a href={JSON_EXT}>json-ext</a>, with scrambled keys, under its <a href={LICENSE_URL}>MIT license</a>.
+          </Text>
         </>
       )}
     </div>
