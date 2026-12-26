@@ -322,7 +322,11 @@ const [selected, setSelected] = useState<number[]>([])
 ```
 
 `onRowClick` receives every row click with the row and its index, with or
-without selection.
+without selection. `onRowContextMenu` receives every right-click on a row the
+same way. Pair it with one controlled context `Menu` right after the table: open
+it from `onRowContextMenu` with the row's items, and apply only closing requests
+from its `onStateChange`, so the header and toolbar get no menu. A menu in every
+cell costs one menu per rendered cell.
 
 ## Sizing
 
@@ -366,7 +370,8 @@ width of its container.
 toolbar keeps working, and **Collapse** puts it back. The frame keeps its
 `height` and `maxHeight` while expanded, so a table that should grow with the
 panel takes its height from its container instead, as the demos on this page
-do.
+do. `onExpandChange` reports each Expand and Collapse, and `expanded` controls
+the state, so a table can drop its `height` while expanded.
 
 ## Growing table
 
@@ -378,6 +383,34 @@ back to the bottom to follow again. It works with or without a virtualizer.
 
 ```tsx folded title="Follow new rows"
 <Table data={rows} virtualizer={VirtualScroll} follow />
+```
+
+`reveal` brings a row into view by its index in `data`, such as a row your app
+just added or found. Changing its `index` or `key` reveals again, even for the
+same row. When the filter hides the row, the table reveals the shown row
+nearest to it. A reveal stops following the end, as scrolling up does.
+
+`marks` draws rows on a virtualizer's scrollbar track, by index in `data`, in a
+muted color under the search matches. Rows the filter hides are not marked.
+Groups, `{ rows, color?, key? }[]`, give each set of rows a color of its own;
+later groups draw on top, and the search matches stay above them all.
+
+```tsx title="Reveal and mark rows"
+<Table
+  data={rows}
+  virtualizer={VirtualScroll}
+  follow
+  reveal={{ index: firstNewRow, key: String(requestCount) }}
+  marks={newRows}
+/>
+```
+
+```tsx title="Mark rows in two colors"
+<Table
+  data={rows}
+  virtualizer={VirtualScroll}
+  marks={[{ rows: flaggedRows }, { rows: [currentRow], color: 'var(--text-2-brand)', key: 'current' }]}
+/>
 ```
 
 ## Downloads
@@ -447,6 +480,7 @@ Each prop links to the section that demonstrates it. `className`, `style`, and
 | [`rowClassName`](#columns) | `(row: T, index) => string` | | Class for each row. |
 | [`borders`](#styling) | `{ row?, column? }` | both | Row and column borders. |
 | [`onRowClick`](#selection) | `(event, row: T, index) => void` | | Every row click. |
+| [`onRowContextMenu`](#selection) | `(event, row: T, index) => void` | | Every right-click on a row. |
 | [`selected`](#selection) | `number[]` | | Selected rows, by index in `data`. |
 | [`onSelectChange`](#selection) | `(selected, event, index) => void` | | Turns on selection and receives each new selection. |
 | [`filtering`](#filtering) | `false`, `TableFilterFn<T>` | | `false` removes filtering; a function replaces the built-in filter. |
@@ -466,9 +500,13 @@ Each prop links to the section that demonstrates it. `className`, `style`, and
 | [`columnHiding`](#columns) | boolean | `true` | The Columns menu. |
 | [`defaultHiddenColumns`](#columns) | `string[]` | | Columns hidden on mount. |
 | [`expand`](#sizing) | boolean | `true` | The Expand action. |
-| [`download`](#downloads) | boolean, `TableDownloadOptions<T>` | `true` | The Download menu, or its options. |
+| [`expanded`](#sizing) | boolean | | Controlled expanded state. |
+| [`onExpandChange`](#sizing) | `(expanded) => void` | | Every Expand and Collapse. |
+w| [`download`](#downloads) | boolean, `TableDownloadOptions<T>` | `true` | The Download menu, or its options. |
 | `dataLoading` | boolean | | The rows are placeholders; controls that act on rows are disabled. |
 | [`follow`](#growing-table) | boolean | | Start at the last row and keep new rows in view. |
+| [`reveal`](#growing-table) | `TableReveal` | | A row to bring into view, by index in `data`; a new `key` reveals again. |
+| [`marks`](#growing-table) | `number[]`, `TableMarks[]` | | Rows to mark on a virtualizer's scrollbar track, by index in `data`: muted, or in groups with a color each. |
 | [`onContainerResize`](#sizing) | `({ width, height }) => void` | | The size of the room for the frame, when measured. |
 | [`empty`](#sizing) | ReactNode | `No rows` | Shown when there are no rows. |
 
@@ -533,6 +571,7 @@ the target to arrive.
 | `search` | cells | `match` or `active` on a cell the table can only mark as a whole. |
 | `selected` | rows | The row is selected. |
 | `last` | rows | The last displayed row. |
+| `data-reveal` | rows | The row `reveal` asks for, without a virtualizer. |
 
 </Disclosure>
 

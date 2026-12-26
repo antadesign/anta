@@ -406,6 +406,8 @@ function onSessionCancel(this: Document, event: PointerEvent) {
   if (session) finishSession(session, event, 'pointer-cancel')
 }
 function onLostCapture(this: HTMLElement, event: PointerEvent) {
+  // A child's loss bubbles here too: a touch starts captured to the touched child, which loses it to the surface.
+  if (event.target !== this) return
   const session = inputs.get(this)?.session
   if (session?.id === event.pointerId && session.captured) finishSession(session, event, 'lost-capture')
 }

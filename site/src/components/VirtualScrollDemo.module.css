@@ -69,6 +69,12 @@
   background: color-mix(in oklch, var(--text-3) 8%, transparent);
 }
 
+/* The demo's own error style, in the color its errors layer draws on the track. */
+.error {
+  box-shadow: inset 3px 0 0 var(--text-2-critical);
+  background: color-mix(in oklch, var(--text-2-critical) 8%, transparent);
+}
+
 .readout {
   display: flex;
   flex-wrap: wrap;

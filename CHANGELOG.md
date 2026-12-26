@@ -3,17 +3,21 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
-## Unreleased
-
-### Changed
-
-- [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
-- The select-only shortcut tooltip opens to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
-- [Inspector](/inspector/#copying-values-and-paths)'s **Copy JSON** warning starts each path with the copied row's key, such as `options.previous` instead of `.previous`, and shows paths in code font.
+## 0.3.42 — December 18, 2026
 
 ### Fixed
 
-- An opened [inline Inspector](/inspector/#showing-a-value-inline) keeps the width of its closed summary, so a table column sized to its content no longer moves when users open every value in it.
+- A controlled [Menu](/menu/#controlled-and-uncontrolled-menus) with `context` opens at the last requested pointer position when `open` becomes `true`.
+- A [Menu](/menu/) with `context` opens at the pointer and suppresses the browser menu on right-clicks inside a maximized [Panel](/panel/) within its trigger.
+- A [Menu](/menu/) opened at the pointer fits its content, even after an earlier opening used the trigger’s width.
+- [Capture](/capture/) keeps touch pans active when they start on a child element.
+- The [inline Inspector](/inspector/#showing-a-value-inline) keeps its collapsed width when expanded, so content-sized table columns stay stable.
+
+### Changed
+
+- [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) apply the selected tone to backgrounds and indicators where present. Labels, hints, and ordinary icons stay neutral.
+- Select-only shortcut tooltips appear to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
+- The [Inspector](/inspector/#copying-values-and-paths) **Copy JSON** warning shows code-formatted paths that start with the copied row’s key.
 
 ### Fixed
 

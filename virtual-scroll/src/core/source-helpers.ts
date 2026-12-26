@@ -7,7 +7,7 @@ import {
   initialState, renderRange,
 } from './model'
 import type {
-  VirtualScrollPositionAttribute, VirtualScrollRange, VirtualScrollRestorePosition, VirtualScrollRevealX,
+  VirtualScrollMarkLayer, VirtualScrollMarkLayersAttribute, VirtualScrollPositionAttribute, VirtualScrollRange, VirtualScrollRestorePosition, VirtualScrollRevealX,
   VirtualScrollRevealXAttribute, VirtualScrollSource,
 } from './virtual-scroll-types'
 
@@ -80,4 +80,11 @@ export function virtualScrollRevealXAttribute(target: VirtualScrollRevealX): Vir
 /** Formats row indices for `marks`; `undefined` when there are none, so the attribute is removed. */
 export function virtualScrollMarksAttribute(indices: Iterable<number>): string | undefined {
   return Array.from(indices).join(' ') || undefined
+}
+
+/** Formats mark layers for `mark-layers`; `undefined` when no layer has marks, so the attribute is removed. */
+export function virtualScrollMarkLayersAttribute(layers: Iterable<VirtualScrollMarkLayer>): VirtualScrollMarkLayersAttribute | undefined {
+  const drawn = Array.from(layers, ({ key, marks, color }) => ({ key, marks: Array.from(marks), color }))
+    .filter(layer => layer.marks.length > 0)
+  return drawn.length > 0 ? JSON.stringify(drawn) : undefined
 }

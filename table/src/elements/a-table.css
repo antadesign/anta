@@ -92,9 +92,11 @@
     min-width: 0;
   }
 
+  /* The fields shrink rather than push the toolbar past the table, in case it is narrower than the widths that fold
+     them, such as before the table has measured itself. */
   a-table-toolbar > a-input[data-table-filter] {
     width: 300px;
-    min-width: 300px;
+    min-width: 0;
     margin-inline-start: -4px;
   }
 
@@ -119,7 +121,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    flex: none;
+    flex: 0 1 auto;
+    min-width: 0;
     margin-inline-start: auto;
     margin-inline-end: -4px;
   }
@@ -128,11 +131,15 @@
     display: flex;
     align-items: center;
     gap: 4px;
+    min-width: 0;
+    /* Squeezed past its buttons, it cuts them off rather than draw them over the actions; focus rings still show. */
+    overflow: clip;
+    overflow-clip-margin: 4px;
   }
 
   a-table-search > a-input {
     width: 300px;
-    min-width: 300px;
+    min-width: 0;
   }
 
   /* Folded into the actions menu, the field takes the menu's width. */
@@ -227,11 +234,13 @@
     color: var(--text-3);
   }
 
+  /* The line has room for the font's ascent and descent: a 12px line spills text past the footer in fonts with tall
+     metrics, which makes the table 1px taller than its box. */
   a-table-footer {
     display: block;
-    margin-block-start: 4px;
+    margin-block-start: 2px;
     font-size: 12px;
-    line-height: 12px;
+    line-height: 14px;
     letter-spacing: 0.2px;
     color: var(--text-4);
   }
@@ -282,9 +291,11 @@
     border-inline-end: 1px solid var(--table-border);
   }
 
+  /* A hidden divider takes no width rather than a transparent color: a transparent border meeting the row's bottom
+     border mitres the corner, leaving a notch in the row line at each column boundary. */
   a-table-header-cell:last-child,
   a-table-cell:last-child {
-    border-inline-end-color: transparent;
+    border-inline-end-width: 0;
   }
 
   a-table-header-cell {
@@ -387,7 +398,7 @@
   }
 
   a-table[data-borders-column="none"] :is(a-table-cell, a-table-header-cell) {
-    border-inline-end-color: transparent;
+    border-inline-end-width: 0;
   }
 
   a-table[data-row-height-fixed] a-table-row {
@@ -427,8 +438,20 @@
     background: var(--table-selected-bg);
   }
 
-  a-table-row[selected] > a-table-cell:first-child {
-    box-shadow: inset 2px 0 0 var(--table-selected-edge);
+  /* The edge is its own out-of-flow box, so it takes no layout and paints only on the left. A pinned cell is already
+     its containing block. */
+  a-table-row[selected] > a-table-cell:first-child:not([pin]) {
+    position: relative;
+  }
+
+  a-table-row[selected] > a-table-cell:first-child::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 2px;
+    background: var(--table-selected-edge);
+    pointer-events: none;
   }
 
   /* Pinned columns. Without a virtualizer they are sticky in the native scroll container. */

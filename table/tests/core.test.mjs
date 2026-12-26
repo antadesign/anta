@@ -128,6 +128,7 @@ test('tableHeight asks for the minimum rows and leaves the rest to CSS', () => {
   assert.deepEqual(tableHeight({ ...base, height: 400 }), { min: 63, max: 400 })
   // A fixed height is the most the frame takes: fewer rows leave no gap below them.
   assert.deepEqual(tableHeight({ ...base, count: 3, height: 400, virtual: true, contentHeight: 81 }), { frame: 117, min: 117, max: 117 })
+  assert.deepEqual(tableHeight({ ...base, count: 0, height: 400, virtual: true, contentHeight: 0 }), { frame: 63, min: 63, max: 63 }, 'no rows keep a row for the empty message')
   assert.deepEqual(tableHeight({ ...base, height: 400, virtual: true, contentHeight: 27000 }), { frame: 400, min: 400, max: 400 })
   // Few rows fit their rows: CSS reads them without a virtualizer, the measurement does with one.
   assert.deepEqual(tableHeight({ ...base, count: 3 }), { space: undefined, min: 63, max: undefined })

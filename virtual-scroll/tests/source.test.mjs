@@ -54,6 +54,11 @@ test('attribute formatters produce what the element parses', () => {
   assert.equal(source.virtualScrollRevealXAttribute({ left: 100, width: 220 }), '100 220 0 0')
   assert.equal(source.virtualScrollMarksAttribute(new Set([4, 9])), '4 9')
   assert.equal(source.virtualScrollMarksAttribute([]), undefined)
+  assert.equal(
+    source.virtualScrollMarkLayersAttribute([{ key: 'a', marks: new Set([1, 2]) }, { key: 'b', marks: [], color: 'red' }, { key: 'c', marks: [3], color: 'red' }]),
+    '[{"key":"a","marks":[1,2]},{"key":"c","marks":[3],"color":"red"}]',
+  )
+  assert.equal(source.virtualScrollMarkLayersAttribute([{ key: 'a', marks: [] }]), undefined)
 })
 
 test('the first range matches the element: the start, or the end when following', () => {
