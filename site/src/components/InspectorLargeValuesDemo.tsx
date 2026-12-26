@@ -274,8 +274,8 @@ export default function InspectorLargeValuesDemo() {
             <div className={styles.notice}>
               <Text size="small" priority="secondary">
                 {searchAnyway
-                  ? 'Search is on. Each keystroke reads the whole value, which takes about 10 seconds for a 100 MB file on a fast laptop.'
-                  : `Search is off for values over ${mb(SEARCH_LIMIT)}: it reads the whole value on every keystroke.`}
+                  ? 'Each keystroke takes about 10 s at 100 MB.'
+                  : `Search is off for values over ${mb(SEARCH_LIMIT)}.`}
               </Text>
               <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
             </div>
