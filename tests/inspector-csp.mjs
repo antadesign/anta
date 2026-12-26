@@ -665,6 +665,50 @@ for (const engine of engines) {
     assert.equal(await centerOffset(), 1)
   })
 
+  // Antithesis nudges text 1px down, past the last row. The tree scrolls
+  // sideways only, so a wheel never moves it vertically.
+  test.fast(`${name}: Antithesis rows never make the tree scroll vertically`, async t => {
+    const page = await pageFor(t, engine)
+    await page.addStyleTag({ url: '/antithesis.css' })
+    const tree = page.locator('a-tree')
+    for (const size of [undefined, 'small', 'medium', 'large']) {
+      for (const props of [{ expandDepth: 2 }, { layout: 'inline', open: ['r', 'r/.results'] }]) {
+        await renderInspector(page, { size, ...props })
+        await tree.hover()
+        await page.mouse.wheel(0, 100)
+        assert.equal(await tree.evaluate(el => el.scrollTop), 0, `${props.layout ?? 'block'}, size ${size}`)
+      }
+    }
+  })
+
+  // Hidden actions don't widen a narrow row. Shown, they keep their size.
+  test.fast(`${name}: hidden row actions never make a narrow tree scroll sideways`, async t => {
+    const page = await pageFor(t, engine)
+    await page.locator('#mount').evaluate(mount => { mount.style.display = 'inline-block'; mount.style.width = '170px' })
+    await renderInspector(page, { data: { account: 'acct_2', balance: 12.5 }, layout: 'inline', open: ['r'] })
+    const tree = page.locator('a-tree')
+    const measure = () => tree.evaluate(tree => {
+      const left = tree.getBoundingClientRect().left
+      const ends = [...tree.querySelectorAll('a-inspector-key, a-inspector-value')].map(part => part.getBoundingClientRect().right - left)
+      return { overflow: tree.scrollWidth - tree.clientWidth, textEnd: Math.max(...ends), width: tree.clientWidth }
+    })
+    const before = await measure()
+    assert.ok(before.textEnd <= before.width, `the text is ${before.textEnd}px in a ${before.width}px tree`)
+    assert.equal(before.overflow, 0)
+
+    // Keyboard focus shows the active row's actions, whole.
+    await page.locator('a-tree-item[item-id="r/.account"]').focus()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowUp')
+    const actions = page.locator('a-tree-item[item-id="r/.account"] > a-tree-row > a-tree-actions')
+    assert.equal(await actions.evaluate(el => getComputedStyle(el).opacity), '1')
+    const whole = await actions.evaluate(el => [...el.querySelectorAll('a-button')].every(button => {
+      const b = button.getBoundingClientRect(), a = el.getBoundingClientRect()
+      return b.width > 0 && b.left >= a.left - 0.5 && b.right <= a.right + 0.5
+    }))
+    assert.ok(whole, 'a shown action was clipped')
+  })
+
   test.fast(`${name}: axe finds no WCAG A violations in an open tree`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page, { expandDepth: 2 })
@@ -963,13 +1007,17 @@ for (const engine of engines) {
   test.fast(`${name}: ⋯ sits 12px after the value and actionsPlacement can pin it to the row's end`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page)
-    const measure = () => page.evaluate(() => {
-      const line = document.querySelector('a-tree-item[item-id="r/.name"] > a-tree-row')
-      const button = line.querySelector('a-tree-actions > a-button').getBoundingClientRect()
-      const value = line.querySelector('a-inspector-value').getBoundingClientRect()
-      const box = line.getBoundingClientRect()
-      return { gap: button.left - value.right, width: button.width, height: button.height, toEnd: box.right - parseFloat(getComputedStyle(line).paddingInlineEnd) - button.right }
-    })
+    // Hidden actions take no space, so measure ⋯ as it shows, on hover.
+    const measure = async () => {
+      await page.locator(row('r/.name')).hover()
+      return page.evaluate(() => {
+        const line = document.querySelector('a-tree-item[item-id="r/.name"] > a-tree-row')
+        const button = line.querySelector('a-tree-actions > a-button').getBoundingClientRect()
+        const value = line.querySelector('a-inspector-value').getBoundingClientRect()
+        const box = line.getBoundingClientRect()
+        return { gap: button.left - value.right, width: button.width, height: button.height, toEnd: box.right - parseFloat(getComputedStyle(line).paddingInlineEnd) - button.right }
+      })
+    }
     const start = await measure()
     assert.ok(Math.abs(start.gap - 12) < 1, `⋯ starts ${start.gap}px after the value`)
     assert.deepEqual([start.width, start.height], [18, 18])

@@ -297,6 +297,9 @@
   a-tree:focus-visible a-tree-item:state(active) > a-tree-row > a-tree-actions {
     visibility: visible;
     opacity: 1;
+    /* Full size, even where a host such as Inspector shrinks hidden ones. */
+    min-width: auto;
+    overflow: visible;
   }
 
   /* A touch screen has no hover, so actions always show, at least 24px for a
