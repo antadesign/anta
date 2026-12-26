@@ -31,9 +31,22 @@ Changes that ship in `@antadesign/table`.
 - `@antadesign/table/core` exports the renderer-free helpers;
   `@antadesign/table/bundle` registers the element, loads its stylesheet, and
   exports everything the root entry does.
+- `onRowContextMenu` reports a right-click on a row with the row and its index,
+  so one context menu can serve every row.
+- `reveal` brings a row into view by its index in `data`; a new `key` reveals
+  it again. A row the filter hides reveals the nearest shown row, and a reveal
+  stops following the end.
+- `marks` draws rows on a virtualizer's scrollbar track by their index in
+  `data`, muted under the search matches, or groups of rows with a color each.
+- `expanded` and `onExpandChange` control and report the Expand action's
+  state.
 
 ### Changed
 
+- The toolbar's fields shrink rather than push past a table narrower than the
+  widths that fold them, such as before it has measured itself.
+- The row count's line fits fonts with tall metrics, so it no longer makes the
+  table 1px taller than its box.
 - Expand hides the page's scrollbar while the table fills the viewport. The
   peer dependency on `@antadesign/anta` is now `^0.3.41`, for Panel's
   `noBodyScroll`.
@@ -52,3 +65,11 @@ Changes that ship in `@antadesign/table`.
 - A table without a set height gives its virtualizer the height its frame
   stretches to, rather than the height the table asked for, so the rows fill
   the frame and the vertical scrollbar no longer shows for rows that fit.
+- A virtualized table with a fixed `height` and no rows keeps one row of room,
+  so its empty message shows instead of being clipped below the header.
+- Row lines run unbroken across hidden column dividers. A divider that does
+  not show takes no width, so the row line no longer has a notch at each
+  column boundary, which was most visible on selected and highlighted rows.
+- A selected row's edge is a 2px box on the first cell's left side instead of an
+  inset box shadow, which could leave a faint line along the cell's other edges
+  at fractional zoom levels. It takes no layout.

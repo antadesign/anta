@@ -67,11 +67,12 @@ async function productionPage(t, engine = chromium, pageOptions = {}) {
     ...(engine === chromium ? { channel: process.env.CAPTURE_TEST_BROWSER_CHANNEL || undefined } : {}),
   })
   t.after(() => browser.close())
-  const page = await browser.newPage(pageOptions)
+  const context = await browser.newContext(pageOptions)
+  const page = await context.newPage()
   page.setDefaultTimeout(20_000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.route('https://anta.test/**', async route => {
+  await context.route('https://anta.test/**', async route => {
     const path = new URL(route.request().url()).pathname
     const file = new URL(`.${path}${path.endsWith('/') ? 'index.html' : ''}`, dist)
     if (!file.href.startsWith(dist.href)) return route.abort()
@@ -104,7 +105,12 @@ for (const engine of engines) test(`${engine.name()}: the neutral theme button d
   await page.locator('.theming-switcher astro-island:not([ssr])').waitFor({ state: 'attached' })
   const navIcon = '.sidebar a[href="/button/"] a-icon'
   const searchIcon = '[data-sidebar-search-input] a-icon[data-docs-icon="site-search"]'
-  const selectors = [navIcon, searchIcon]
+  const selectors = [
+    navIcon,
+    searchIcon,
+    '.mobile-menu-toggle a-icon[shape="panel-left"]',
+    '.mobile-menu-toggle a-icon[shape="panel-left-dashed"]',
+  ]
   const masks = () => Promise.all(selectors.map(selector => page.locator(selector)
     .evaluate(icon => getComputedStyle(icon).maskImage)))
   const antithesisMasks = await masks()
@@ -186,6 +192,7 @@ for (const engine of engines) test(`${engine.name()}: color mode menu saves manu
   await expectTheme('Dark', 'moon', true)
   await page.reload()
   await expectTheme('Dark', 'moon', true)
+  await page.locator('.mobile-menu-toggle').click()
   await page.locator('.sidebar a[href="/"]').click()
   await page.waitForURL('https://anta.test/')
   await expectTheme('Dark', 'moon', true)
@@ -229,6 +236,7 @@ for (const engine of engines) test(`${engine.name()}: stickers retain their requ
       assert.deepEqual(dimensions, { host: [174, 174], container: [174, 174] })
     }
     if (visit === 0) {
+      await page.locator('.mobile-menu-toggle').click()
       await (await revealSidebarLink(page, '/')).click()
       await page.waitForURL('https://anta.test/')
       await (await revealSidebarLink(page, '/stickers/')).click()
@@ -383,6 +391,7 @@ for (const engine of engines) {
     await page.keyboard.press('Escape')
     await page.goto('https://anta.test/')
     assert.equal(await page.locator('main h1 .doc-review-marker').count(), 0)
+    await page.locator('.mobile-menu-toggle').click()
     await (await revealSidebarLink(page, unreviewed.path)).click()
     await page.waitForURL(`https://anta.test${unreviewed.path}`)
     await page.locator('main h1 .doc-review-marker').waitFor()
@@ -390,7 +399,7 @@ for (const engine of engines) {
     assert.deepEqual(errors, [])
   })
 
-  test(`${engine.name()}: Overview starts collapsed before scripts run`, async t => {
+  test(`${engine.name()}: every page starts with the sidebar collapsed before scripts run`, async t => {
     const { page } = await productionPage(t, engine, {
       javaScriptEnabled: false,
       viewport: { width: 1280, height: 844 },
@@ -400,7 +409,7 @@ for (const engine of engines) {
     assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 0)
     assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('tone'), null)
     await page.goto('https://anta.test/install/')
-    assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 214)
+    assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 0)
     const guides = page.locator('.sidebar details[data-sidebar-group="get-started"]')
     await guides.locator('a[href="/install/"][aria-current="page"]').waitFor()
     assert.deepEqual((await guides.locator('a').allTextContents()).map(label => label.trim()), [
@@ -408,6 +417,7 @@ for (const engine of engines) {
       'Theming', 'Colors', 'Accessibility',
     ])
     await page.goto('https://anta.test/plot/scatter/')
+    assert.equal(await page.locator('main').evaluate(element => element.getBoundingClientRect().left), 0)
     assert.equal(await guides.getAttribute('open'), null)
     const components = page.locator('.sidebar details[data-sidebar-group="components"][open]')
     await components.locator('a[href="/plot/scatter/"][aria-current="page"]').waitFor()
@@ -417,15 +427,18 @@ for (const engine of engines) {
       'Feedback', 'Layout and overlays', 'Data display',
     ])
     assert.equal(await components.locator('details, summary').count(), 1)
+    await page.goto('https://anta.test/changelog/dev/')
+    assert.deepEqual(await page.locator('.sidebar details[open] > summary').allTextContents(), ['Get started'])
   })
 
-  test(`${engine.name()}: first page initializes the desktop sidebar for the tab`, async t => {
+  test(`${engine.name()}: desktop sidebar remembers the last preference across visits`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/')
     const menu = page.locator('.mobile-menu-toggle')
     const sidebar = page.locator('.sidebar')
     const logo = menu.locator('svg')
-    const icon = menu.locator('a-icon[shape="menu"]')
+    const foldedIcon = menu.locator('a-icon[shape="panel-left"]')
+    const openIcon = menu.locator('a-icon[shape="panel-left-dashed"]')
     const pointInTrigger = async part => {
       const [trigger, box] = await Promise.all([menu.boundingBox(), part.boundingBox()])
       return { x: box.x - trigger.x + box.width / 2, y: box.y - trigger.y + box.height / 2 }
@@ -437,7 +450,23 @@ for (const engine of engines) {
     const expectPinned = pinned => page.waitForFunction(value => (
       document.body.dataset.menuPinned === String(value)
     ), pinned)
+    const checkReturningVisit = async pinned => {
+      const tab = await page.context().newPage()
+      try {
+        await tab.goto('https://anta.test/button/')
+        await tab.waitForFunction(pinned => (
+          document.querySelector('.mobile-menu-toggle').getAttribute('aria-expanded') === String(pinned)
+          && document.body.dataset.menuPinned === String(pinned)
+        ), pinned)
+        assert.equal(await tab.locator('.sidebar').getAttribute('inert') !== null, !pinned)
+      } finally {
+        await tab.close()
+      }
+    }
     await expectPinned(false)
+    await foldedIcon.waitFor()
+    assert.equal(await openIcon.isVisible(), false)
+    assert.equal(await page.evaluate(() => localStorage.getItem('anta-sidebar')), 'collapsed')
     await page.evaluate(() => document.fonts.ready)
     const collapsedLogoSize = await logoSize()
     const logoWidth = Number(await logo.getAttribute('width'))
@@ -445,6 +474,8 @@ for (const engine of engines) {
     assert.equal(await menu.getAttribute('tone'), null)
     await menu.hover({ position: await pointInTrigger(logo) })
     await page.waitForFunction(() => document.body.dataset.menuOpen === 'true')
+    await openIcon.waitFor()
+    assert.equal(await foldedIcon.isVisible(), false)
     assert.equal(await menu.getAttribute('tone'), null)
     await sidebar.locator('a[href="/install/"]').click()
     await page.waitForURL('https://anta.test/install/')
@@ -471,9 +502,12 @@ for (const engine of engines) {
     await page.reload()
     await expectPinned(true)
     assert.equal(await menu.getAttribute('aria-expanded'), 'true')
+    await checkReturningVisit(true)
 
-    await menu.click({ position: await pointInTrigger(icon) })
+    await menu.click({ position: await pointInTrigger(openIcon) })
     await expectPinned(false)
+    await foldedIcon.waitFor()
+    assert.equal(await openIcon.isVisible(), false)
     assert.equal(await menu.getAttribute('tone'), null)
     await page.mouse.move(1200, 144)
     await menu.hover()
@@ -484,14 +518,7 @@ for (const engine of engines) {
     await page.reload()
     await expectPinned(false)
     assert.equal(await menu.getAttribute('aria-expanded'), 'false')
-
-    const { page: docsFirst, errors: docsFirstErrors } = await productionPage(t, engine)
-    await docsFirst.goto('https://anta.test/button/')
-    await docsFirst.waitForFunction(() => document.body.dataset.menuPinned === 'true')
-    await (await revealSidebarLink(docsFirst, '/')).click()
-    await docsFirst.waitForURL('https://anta.test/')
-    await docsFirst.waitForFunction(() => document.body.dataset.menuPinned === 'true')
-    assert.deepEqual(docsFirstErrors, [])
+    await checkReturningVisit(false)
     assert.deepEqual(errors, [])
   })
 
@@ -671,6 +698,9 @@ for (const engine of engines) {
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
+    assert.equal(await page.locator('.mobile-menu-toggle').getAttribute('aria-expanded'), 'false')
+    await page.locator('.mobile-menu-toggle').click()
+    await page.waitForFunction(() => document.querySelector('main').getBoundingClientRect().left === 214)
     for (const path of ['/text/', '/input/', '/box/', '/colors/']) {
       await page.evaluate(() => {
         window.sidebarSwapFrames = new Promise(resolve => {
@@ -699,7 +729,6 @@ for (const engine of engines) {
   test(`${engine.name()}: desktop docking animates the prose and search together`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.setViewportSize({ width: 1920, height: 900 })
-    await page.addInitScript(() => sessionStorage.setItem('anta-sidebar', 'collapsed'))
     await page.goto('https://anta.test/install/')
     await page.waitForLoadState('networkidle')
     const menu = page.locator('.mobile-menu-toggle')
@@ -789,6 +818,10 @@ for (const engine of engines) {
       }
     }
 
+    await page.setViewportSize({ width: 801, height: 844 })
+    await expectOpen(false)
+    assert.equal(await page.evaluate(() => localStorage.getItem('anta-sidebar')), 'collapsed')
+    await menu.click()
     for (const [width, destination] of [[801, '/text/'], [1280, '/input/']]) {
       await page.setViewportSize({ width, height: 844 })
       await expectOpen(true)
@@ -828,12 +861,17 @@ for (const engine of engines) {
     await expectOpen(true)
     await navigate('/button/')
     await expectOpen(false)
+    assert.equal(await page.evaluate(() => localStorage.getItem('anta-sidebar')), 'open')
+    await page.setViewportSize({ width: 801, height: 844 })
+    await expectOpen(true)
+    assert.equal(await sidebar.evaluate(element => getComputedStyle(element).position), 'sticky')
     assert.deepEqual(errors, [])
   })
 
   test(`${engine.name()}: sidebar destination stays highlighted until navigation commits`, async t => {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/button/')
+    await page.locator('.mobile-menu-toggle').click()
     let release
     const ready = new Promise(resolve => { release = resolve })
     await page.route('https://anta.test/text/', async route => {
@@ -877,6 +915,7 @@ for (const engine of engines) {
     const button = components.locator('a[href="/button/"][aria-current="page"]')
     await button.waitFor()
     assert.equal(await sidebar.getAttribute('data-test-persist'), 'true')
+    assert.equal(await guides.getAttribute('open'), null)
 
     const text = components.getByRole('link', { name: 'Text', exact: true })
     assert.equal(await text.isVisible(), true)
@@ -886,16 +925,18 @@ for (const engine of engines) {
     await button.waitFor()
     await components.locator('summary').click()
     await button.waitFor({ state: 'hidden' })
-    await guides.locator('summary').click()
-    assert.equal(await guides.getAttribute('open'), null)
 
     await page.goBack()
     await page.waitForURL('https://anta.test/')
     await guides.locator('a[href="/"][aria-current="page"]').waitFor()
+    assert.equal(await components.getAttribute('open'), null)
     await page.goForward()
     await button.waitFor()
     assert.equal(await text.isVisible(), true)
     assert.equal(await sidebar.getAttribute('data-test-persist'), 'true')
+    await page.locator('.topbar-version').click()
+    await page.waitForURL(/\/changelog\//)
+    assert.deepEqual(await sidebar.locator('details[open] > summary').allTextContents(), ['Get started'])
     assert.deepEqual(errors, [])
   })
 
@@ -903,6 +944,7 @@ for (const engine of engines) {
     const { page, errors } = await productionPage(t, engine)
     await page.goto('https://anta.test/button/')
     const sidebar = page.locator('.sidebar')
+    await page.locator('.mobile-menu-toggle').click()
     const children = sidebar.getByRole('list', { name: 'Plot documentation', includeHidden: true })
     assert.equal(await children.isVisible(), false)
     await sidebar.evaluate(element => { element.dataset.testPersist = 'true' })

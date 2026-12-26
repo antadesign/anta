@@ -127,10 +127,9 @@ The Playground regressions also use WebKit; install it with
 - `src/components/` holds Preact islands. Use `client:load` or `client:visible`; `Playground.tsx` is the shared interactive component-demo surface, mounted by the prebuilt `PlaygroundEmbed.astro` runtime so it is not a Vite island. Custom islands are for demos it cannot express.
 - `src/styles/base.css` owns the minimal site reset and typography.
 
-Pass `hideSidebar` to `DocsLayout`, or set `hideSidebar: true` in MDX frontmatter,
-to start a page with navigation collapsed. The menu button remains available.
-The first page in a tab sets the desktop sidebar default. Navigation and
-reloads preserve the tab's sidebar state. The desktop toggle updates that state.
+The desktop sidebar starts collapsed on the first visit. The desktop toggle
+saves the last state in local storage so it survives navigation and return
+visits. The mobile overlay and hover preview use temporary state.
 The `.sidebar-slot` reserves and animates docked navigation width; preview
 panels remain outside the content flow. Docking respects reduced motion.
 
@@ -362,8 +361,8 @@ Package docs use separate `plotDocs`, `tableDocs`, and `stickersDocs` collection
 
 The sidebar nests catalog parents through `getNavigationTree()` and
 `SidebarNavItem.astro`. Children appear while their parent or a descendant is
-current. The enclosing disclosure opens for the active page on first render
-and when the persisted sidebar updates after a ClientRouter navigation.
+current. Open Components on component and package pages and Get started on
+other pages. Apply that choice on first render and after ClientRouter navigation.
 Reset prose-list margins on nested navigation items so their row spacing
 matches the top-level links.
 
