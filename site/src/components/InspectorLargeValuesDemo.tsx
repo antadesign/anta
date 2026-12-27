@@ -35,7 +35,7 @@ const FILES: DemoFile[] = [
   { name: 'big.json', bytes: 99_947_225, downloadBytes: 8_249_002, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
 ]
 // Search reads the whole value on every change to the query: about 0.1 s at
-// 14 MB and 10 s at 100 MB on a fast laptop. The docs advise this limit.
+// 14 MB and 10 seconds at 100 MB on a fast laptop. The docs advise this limit.
 const SEARCH_LIMIT = 20e6
 const WARN_LIMIT = 50e6
 
@@ -274,7 +274,7 @@ export default function InspectorLargeValuesDemo() {
             <div className={styles.notice}>
               <Text size="small" priority="secondary">
                 {searchAnyway
-                  ? 'Each keystroke takes about 10 s at 100 MB.'
+                  ? 'Each keystroke takes about 10 seconds at 100 MB.'
                   : `Search is off for values over ${mb(SEARCH_LIMIT)}.`}
               </Text>
               <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
