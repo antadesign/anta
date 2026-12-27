@@ -1289,7 +1289,7 @@ test('search stops after a limit of rows inside repeated references, so they can
   assert.deepEqual(core.inspectorSearch({ a: 'needle' }, /needle/), { matches: [{ path: [{ type: 'property', key: 'a' }], field: 'value' }], complete: true })
 })
 
-// Search as it worked before streaming: every child read through the cache.
+// The old cached search, for comparison.
 function cachedSearch(root, matcher, limit = core.REPEAT_SEARCH_LIMIT) {
   const test = core.matcherTest(matcher)
   const matches = []
@@ -1343,7 +1343,6 @@ test('search leaves the rows cache as it found it', () => {
   assert.equal(core.searchNodes(root, /needle/).matches.length, 2)
   const group = root.groups[0]
   assert.equal(group.read(), 0)
-  // Rows read after a search read the value fresh, and match it.
   assert.equal(group.count(), 2)
   assert.equal(core.searchNodes(root, /needle/).matches.length, 2)
 })
@@ -1359,10 +1358,22 @@ test('search runs a custom type\'s to_repr once, and never runs a getter', () =>
   assert.equal(reprs, 2)
   core.searchNodes(root, /needle/)
   core.searchNodes(root, /x/)
-  // Rows opened after the searches reuse the nodes search kept.
   core.visibleRows(root, { style: 'tree', expandDepth: 5 })
   assert.equal(reprs, 2)
   assert.equal(gets, 0)
+})
+
+test('a search that stops early still keeps the custom types it reached', () => {
+  let reprs = 0
+  class Point { [core.to_repr](v) { reprs++; v.class_object_like('Point', { x: 1 }) } }
+  const shared = { p: new Point() }
+  const root = core.describe([shared, shared])
+  // The budget runs out inside the second copy's Point.
+  assert.equal(core.searchNodes(root, /needle/, 1).complete, false)
+  const after = reprs
+  core.searchNodes(root, /needle/, 1)
+  core.searchNodes(root, /other/, 1)
+  assert.equal(reprs, after)
 })
 
 test('a row matches once, and its key wins over its value', () => {

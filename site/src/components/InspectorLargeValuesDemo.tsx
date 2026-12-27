@@ -2,10 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Button, ButtonCopy, Inspector, Progress, RadioGroup, Switch, Text } from '@antadesign/anta'
 import styles from './InspectorLargeValuesDemo.module.css'
 
-// Loads large JSON files into Inspector and shows how long each step takes on
-// the reader's device. The files are gzipped copies of json-ext's benchmark
-// files, in the folder at PUBLIC_LARGE_JSON_BASE_URL: the demo data server in
-// development, an S3 folder in production.
+// Loads large JSON files into Inspector and times each step.
 
 type DemoFile = {
   name: string
@@ -27,15 +24,13 @@ type Timings = { load?: number; render?: number; search?: number; heap?: number 
 const BASE_URL: string | undefined = import.meta.env.PUBLIC_LARGE_JSON_BASE_URL || undefined
 const JSON_EXT = 'https://github.com/discoveryjs/json-ext'
 const LICENSE_URL = `${JSON_EXT}/blob/3872c34b/LICENSE`
-// The files at json-ext commit 3872c34b. Search terms and match counts come
-// from the large-JSON stress test.
+// json-ext's benchmark files, at commit 3872c34b.
 const FILES: DemoFile[] = [
   { name: 'small.json', bytes: 2_077_471, downloadBytes: 193_937, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
   { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_645_482, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
   { name: 'big.json', bytes: 99_947_225, downloadBytes: 8_249_002, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
 ]
-// Search reads the whole value on every change to the query: about 0.1 s at
-// 14 MB and 10 seconds at 100 MB on a fast laptop. The docs advise this limit.
+// Search is off by default above this size.
 const SEARCH_LIMIT = 20e6
 const WARN_LIMIT = 50e6
 
@@ -46,7 +41,7 @@ const heapUsed = () => (performance as Performance & { memory?: { usedJSHeapSize
 const lowMemory = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
 const fileUrl = (name: string) => new URL(`${name}.gz`, BASE_URL!.endsWith('/') ? BASE_URL : `${BASE_URL}/`)
 
-/** Runs `done` after the next frame paints: a frame callback, then a task. */
+/** Runs `done` after the next paint. */
 function afterPaint(done: () => void) {
   requestAnimationFrame(() => {
     const channel = new MessageChannel()
@@ -55,11 +50,7 @@ function afterPaint(done: () => void) {
   })
 }
 
-/**
- * Decompresses the stream if it starts with gzip's signature. A host that sets
- * `Content-Encoding: gzip` has the browser decompress it first, so the bytes
- * arrive as plain JSON.
- */
+/** Unzips the stream, unless the browser already did. */
 async function gunzipIfNeeded(source: ReadableStream<Uint8Array>) {
   const reader = source.getReader()
   const first = await reader.read()
@@ -76,7 +67,7 @@ async function gunzipIfNeeded(source: ReadableStream<Uint8Array>) {
     cancel(reason) { return reader.cancel(reason) },
   })
   const gzipped = !first.done && first.value[0] === 0x1f && first.value[1] === 0x8b
-  // TypeScript's DOM types reject Uint8Array<ArrayBufferLike> as the input.
+  // The cast works around a TypeScript typing gap.
   const gunzip = new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>
   return gzipped ? stream.pipeThrough(gunzip) : stream
 }
@@ -92,14 +83,13 @@ export default function InspectorLargeValuesDemo() {
   const renderStart = useRef<number | null>(null)
   const container = useRef<HTMLDivElement>(null)
 
-  // Leaving the page, or unmounting, stops a load and lets the value go.
+  // Stop loading and free the value when leaving the page.
   useEffect(() => {
     const stop = () => { abort.current?.abort(); setData(undefined) }
     document.addEventListener('astro:before-swap', stop)
     return () => { document.removeEventListener('astro:before-swap', stop); abort.current?.abort() }
   }, [])
 
-  // First render: from setting the value to the first frame painted with it.
   useLayoutEffect(() => {
     if (data === undefined || renderStart.current === null) return
     const start = renderStart.current
@@ -107,14 +97,12 @@ export default function InspectorLargeValuesDemo() {
     afterPaint(() => setTimings(t => ({ ...t, render: now() - start, heap: heapUsed() })))
   }, [data])
 
-  // Last search: from a keystroke in the search field to the first frame
-  // painted after the match count changes.
+  // Time each search from keystroke to paint.
   useEffect(() => {
     const root = container.current
     if (!root) return
     let start: number | null = null
     const onInput = (event: Event) => {
-      // Only the Inspector's search field.
       if ((event.target as Element | null)?.closest?.('a-inspector')) start = now()
     }
     const observer = new MutationObserver(() => {
@@ -130,7 +118,7 @@ export default function InspectorLargeValuesDemo() {
     }
     watch()
     root.addEventListener('input', onInput, true)
-    // The search bar appears and disappears with `searchable`.
+    // The search bar comes and goes with `searchable`.
     const structure = new MutationObserver(watch)
     structure.observe(root, { childList: true, subtree: true })
     return () => { root.removeEventListener('input', onInput, true); observer.disconnect(); structure.disconnect() }
@@ -152,25 +140,30 @@ export default function InspectorLargeValuesDemo() {
     const controller = new AbortController()
     abort.current = controller
     const file = selected
-    // Let the previous value go before reading the next one.
+    // Free the previous value first.
     setData(undefined)
     setTimings({})
     setSearchAnyway(false)
     setPhase({ kind: 'loading', received: 0, total: file.downloadBytes })
+    // A progress update waiting for the next frame; cleared when loading ends.
+    let frame = 0
     try {
       const { parseFromWebStream } = await import('@discoveryjs/json-ext')
       const began = now()
       const response = await fetch(fileUrl(file.name), { signal: controller.signal })
       if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
       const total = Number(response.headers.get('Content-Length')) || file.downloadBytes
-      // Count downloaded bytes, before decompressing. Parsing overlaps the
-      // download, so the two are timed together.
+      // Download and parse overlap, so they're timed together.
       let received = 0
-      let frame = 0
       const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, out) {
           received += chunk.byteLength
-          if (!frame) frame = requestAnimationFrame(() => { frame = 0; setPhase({ kind: 'loading', received, total }) })
+          if (!frame) {
+            frame = requestAnimationFrame(() => {
+              frame = 0
+              if (!controller.signal.aborted) setPhase({ kind: 'loading', received, total })
+            })
+          }
           out.enqueue(chunk)
         },
         flush() {
@@ -186,6 +179,7 @@ export default function InspectorLargeValuesDemo() {
       setData(value)
       setPhase({ kind: 'ready' })
     } catch (error) {
+      cancelAnimationFrame(frame)
       if (controller.signal.aborted) return
       setPhase({ kind: 'error', message: describeError(error) })
     }

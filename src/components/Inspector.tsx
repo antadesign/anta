@@ -269,7 +269,7 @@ export const Inspector = ({
   // `searchIndex` is the current match, null until the first step.
   const [query, setQuery] = useState("")
   const [searchIndex, setSearchIndex] = useState<number | null>(null)
-  // Turning search off clears the query, so turning it back on doesn't rerun it.
+  // Clear the query when search turns off.
   if (!searchable && query) { setQuery(""); setSearchIndex(null) }
   const matcher = useMemo<InspectorMatcher | null>(
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),

@@ -56,8 +56,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The tree scrolls in its own box, so a large value keeps the page's length
-   and the search field stays in view. */
+/* Keep the search field in view. */
 .inspector :global(a-tree) {
   max-height: 480px;
   overflow: auto;

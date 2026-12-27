@@ -484,8 +484,7 @@ export class InspectGroup {
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
-  // Children `stream` read that hold a custom type, by index. Rows and later
-  // searches reuse them, so a custom type's `to_repr` runs once.
+  // Custom-type children from `stream`, kept so `to_repr` runs once.
   #kept = new Map<number, InspectChild>()
 
   constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
@@ -516,11 +515,7 @@ export class InspectGroup {
     return this.#cache[index]
   }
 
-  /**
-   * Every child in order, without caching them, so a search of a large value
-   * doesn't keep it all described. Children already read come from the cache,
-   * and a child that holds a custom type is kept. @internal
-   */
+  /** Every child in order, without caching them. @internal */
   *stream(): Generator<InspectChild> {
     if (this.#done) { yield* this.#cache; return }
     let iterator: Iterator<InspectChild>
@@ -530,12 +525,16 @@ export class InspectGroup {
       try { result = iterator.next() } catch { return }
       if (result.done) return
       const child = this.#cache[i] ?? this.#kept.get(i) ?? result.value
-      yield child
-      if (i >= this.#cache.length && !this.#kept.has(i) && holds_custom(child)) this.#kept.set(i, child)
+      // Keep the child even when the caller stops early, which returns here.
+      try {
+        yield child
+      } finally {
+        if (i >= this.#cache.length && !this.#kept.has(i) && holds_custom(child)) this.#kept.set(i, child)
+      }
     }
   }
 
-  /** Whether `stream` kept a child, so a node rebuilt above it must be kept too. @internal */
+  /** Whether `stream` kept any child. @internal */
   keeps(): boolean {
     return this.#kept.size > 0
   }
@@ -589,8 +588,7 @@ class Node implements InspectNode {
     return node instanceof Node ? node.#value : undefined
   }
 
-  /** Whether a node already read is a custom type, or holds one that a group
-   *  kept. Resolves nothing, so no user code runs. @internal */
+  /** Whether a node is, or holds, a kept custom type. @internal */
   static retains(node: InspectNode): boolean {
     const resolved = node instanceof Node ? node.#resolved : undefined
     if (!resolved) return false
@@ -1820,16 +1818,8 @@ export const REPEAT_SEARCH_LIMIT = 1_000
 
 /**
  * Searches a described value from `root`, as `inspectorSearch` does.
- * `complete` is false when the search stopped at `limit`.
- *
- * The walk reads groups through `stream`, so it doesn't keep the value
- * described: a 100 MB value would otherwise hold gigabytes of nodes. Each
- * search reads the value again, which is safe because the Inspector treats
- * its value as unchanging (see "Replacing the value" in its docs). Getters
- * never run. A custom type's node is kept, so its `to_repr` runs once, and a
- * paged list is read only as far as the rows have read it. A Proxy can't be
- * told from the object it wraps, so its traps run across the value on every
- * search. @internal
+ * `complete` is false when the search stopped at `limit`. Children are
+ * streamed rather than cached, to save memory on large values. @internal
  */
 export function searchNodes(
   root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
