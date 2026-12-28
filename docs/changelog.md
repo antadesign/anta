@@ -3,6 +3,12 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
+## Unreleased
+
+### Fixed
+
+- [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.
+
 ## 0.3.42 — December 18, 2026
 
 ### Fixed
@@ -18,10 +24,6 @@ changes are not listed.
 - [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) apply the selected tone to backgrounds and indicators where present. Labels, hints, and ordinary icons stay neutral.
 - Select-only shortcut tooltips appear to the right of [Select](/select/#select-all-and-selection-shortcuts) and [SelectFaceted](/select-faceted/#the-selectfacet-type) options.
 - The [Inspector](/inspector/#copying-values-and-paths) **Copy JSON** warning shows code-formatted paths that start with the copied row’s key.
-
-### Fixed
-
-- [Inspector](/inspector/) no longer shows a vertical scroll bar under the Antithesis theme, and hidden row actions no longer widen a narrow tree.
 
 ## 0.3.41 — December 6, 2026
 
