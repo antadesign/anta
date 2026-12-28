@@ -80,40 +80,12 @@ export default function InspectorLargeValuesDemo() {
   const [timings, setTimings] = useState<Timings>({})
   const [searchAnyway, setSearchAnyway] = useState(false)
   const abort = useRef<AbortController | null>(null)
-  const container = useRef<HTMLDivElement>(null)
 
   // Stop loading and free the value when leaving the page.
   useEffect(() => {
     const stop = () => { abort.current?.abort(); setData(undefined) }
     document.addEventListener('astro:before-swap', stop)
     return () => { document.removeEventListener('astro:before-swap', stop); abort.current?.abort() }
-  }, [])
-
-  // Time each search from keystroke to paint.
-  useEffect(() => {
-    const root = container.current
-    if (!root) return
-    let start: number | null = null
-    const onInput = (event: Event) => {
-      if ((event.target as Element | null)?.closest?.('a-inspector')) start = now()
-    }
-    const observer = new MutationObserver(() => {
-      if (start === null) return
-      const began = start
-      start = null
-      afterPaint(() => setTimings(t => ({ ...t, search: now() - began, heap: heapUsed() })))
-    })
-    const watch = () => {
-      observer.disconnect()
-      const count = root.querySelector('a-inspector [aria-live="polite"]')
-      if (count) observer.observe(count, { childList: true, subtree: true, characterData: true })
-    }
-    watch()
-    root.addEventListener('input', onInput, true)
-    // The search bar comes and goes with `searchable`.
-    const structure = new MutationObserver(watch)
-    structure.observe(root, { childList: true, subtree: true })
-    return () => { root.removeEventListener('input', onInput, true); observer.disconnect(); structure.disconnect() }
   }, [])
 
   const selected = FILES.find(file => file.name === choice) ?? FILES[0]
@@ -169,6 +141,14 @@ export default function InspectorLargeValuesDemo() {
     }
   }
 
+  // Time each search from keystroke to paint. Inspector searches in the render
+  // this keystroke causes, which Preact runs before the next frame.
+  const timeSearch = (event: { target: EventTarget | null }) => {
+    if (!(event.target as Element | null)?.closest?.('a-inspector')) return
+    const began = now()
+    afterPaint(() => setTimings(t => ({ ...t, search: now() - began, heap: heapUsed() })))
+  }
+
   const cancel = () => {
     abort.current?.abort()
     setPhase({ kind: 'idle' })
@@ -191,7 +171,7 @@ export default function InspectorLargeValuesDemo() {
   }))
 
   return (
-    <div ref={container} className={styles.demo} data-no-search>
+    <div className={styles.demo} data-no-search onInputCapture={timeSearch}>
       <RadioGroup
         label="File"
         orientation="horizontal"
