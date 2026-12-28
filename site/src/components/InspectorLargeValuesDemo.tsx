@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Button, ButtonCopy, Inspector, Progress, RadioGroup, Switch, Text } from '@antadesign/anta'
 import styles from './InspectorLargeValuesDemo.module.css'
 
@@ -80,7 +80,6 @@ export default function InspectorLargeValuesDemo() {
   const [timings, setTimings] = useState<Timings>({})
   const [searchAnyway, setSearchAnyway] = useState(false)
   const abort = useRef<AbortController | null>(null)
-  const renderStart = useRef<number | null>(null)
   const container = useRef<HTMLDivElement>(null)
 
   // Stop loading and free the value when leaving the page.
@@ -89,13 +88,6 @@ export default function InspectorLargeValuesDemo() {
     document.addEventListener('astro:before-swap', stop)
     return () => { document.removeEventListener('astro:before-swap', stop); abort.current?.abort() }
   }, [])
-
-  useLayoutEffect(() => {
-    if (data === undefined || renderStart.current === null) return
-    const start = renderStart.current
-    renderStart.current = null
-    afterPaint(() => setTimings(t => ({ ...t, render: now() - start, heap: heapUsed() })))
-  }, [data])
 
   // Time each search from keystroke to paint.
   useEffect(() => {
@@ -145,8 +137,6 @@ export default function InspectorLargeValuesDemo() {
     setTimings({})
     setSearchAnyway(false)
     setPhase({ kind: 'loading', received: 0, total: file.downloadBytes })
-    // A progress update waiting for the next frame; cleared when loading ends.
-    let frame = 0
     try {
       const { parseFromWebStream } = await import('@discoveryjs/json-ext')
       const began = now()
@@ -158,28 +148,22 @@ export default function InspectorLargeValuesDemo() {
       const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, out) {
           received += chunk.byteLength
-          if (!frame) {
-            frame = requestAnimationFrame(() => {
-              frame = 0
-              if (!controller.signal.aborted) setPhase({ kind: 'loading', received, total })
-            })
-          }
+          setPhase({ kind: 'loading', received, total })
           out.enqueue(chunk)
         },
-        flush() {
-          cancelAnimationFrame(frame)
-          setPhase({ kind: 'parsing' })
-        },
+        flush() { setPhase({ kind: 'parsing' }) },
       }), { signal: controller.signal })
       const value = await parseFromWebStream(await gunzipIfNeeded(counted))
       if (controller.signal.aborted) return
       setTimings({ load: now() - began })
       setLoaded(file)
-      renderStart.current = now()
+      const renderStart = now()
       setData(value)
       setPhase({ kind: 'ready' })
+      afterPaint(() => {
+        if (!controller.signal.aborted) setTimings(t => ({ ...t, render: now() - renderStart, heap: heapUsed() }))
+      })
     } catch (error) {
-      cancelAnimationFrame(frame)
       if (controller.signal.aborted) return
       setPhase({ kind: 'error', message: describeError(error) })
     }
@@ -268,7 +252,7 @@ export default function InspectorLargeValuesDemo() {
             <div className={styles.notice}>
               <Text size="small" priority="secondary">
                 {searchAnyway
-                  ? 'Each keystroke takes about 10 seconds at 100 MB.'
+                  ? 'Each keystroke takes about 3-5 seconds at 100 MB.'
                   : `Search is off for values over ${mb(SEARCH_LIMIT)}.`}
               </Text>
               <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
