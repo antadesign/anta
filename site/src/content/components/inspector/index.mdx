@@ -477,23 +477,19 @@ Inspector might encounter values larger than about 20 MB, as search performance
 will be negatively affected.
 
 In the example below, load a file of up to 100 MB to see how long each step
-takes on your device. To load a large file without blocking the page, stream
-it into a parser that reads JSON in chunks, such as `parseFromWebStream` from
-[@discoveryjs/json-ext](https://github.com/discoveryjs/json-ext).
+takes on your device.
 
 <InspectorLargeValuesDemo />
 
 ```tsx folded
 import { useState } from 'react'
-import { parseFromWebStream } from '@discoveryjs/json-ext'
 import { Box, Button, Inspector } from '@antadesign/anta'
 
 function Demo({ url }: { url: string }) {
   const [data, setData] = useState<unknown>()
   const load = async () => {
     const response = await fetch(url)
-    // Parsing starts while the file downloads.
-    setData(await parseFromWebStream(response.body!))
+    setData(await response.json())
   }
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>

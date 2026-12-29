@@ -88,11 +88,10 @@ export default function InspectorLargeValuesDemo() {
     setSearchAnyway(false)
     setPhase({ kind: 'loading', received: 0, total: file.bytes })
     try {
-      const { parseFromWebStream } = await import('@discoveryjs/json-ext')
       const began = now()
       const response = await fetch(DATA_URL + file.name, { signal: controller.signal })
       if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
-      // Download and parse overlap, so they're timed together.
+      // The load time covers both download and parse.
       let received = 0
       const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, out) {
@@ -102,7 +101,7 @@ export default function InspectorLargeValuesDemo() {
         },
         flush() { setPhase({ kind: 'parsing' }) },
       }), { signal: controller.signal })
-      const value = await parseFromWebStream(counted)
+      const value = await new Response(counted).json()
       if (controller.signal.aborted) return
       setTimings({ load: now() - began })
       setLoaded(file)
