@@ -21,14 +21,15 @@ type Phase =
 
 type Timings = { load?: number; render?: number; search?: number; heap?: number }
 
-const BASE_URL: string | undefined = import.meta.env.PUBLIC_LARGE_JSON_BASE_URL || undefined
+const DATA_URL = 'https://assets.anta.design/data/'
 const JSON_EXT = 'https://github.com/discoveryjs/json-ext'
 const LICENSE_URL = `${JSON_EXT}/blob/3872c34b/LICENSE`
-// json-ext's benchmark files, at commit 3872c34b.
+// json-ext's benchmark files, at commit 3872c34b. Download sizes are with zstd,
+// which Chrome and Firefox use; Safari's are about 10% larger.
 const FILES: DemoFile[] = [
-  { name: 'small.json', bytes: 2_077_471, downloadBytes: 193_937, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
-  { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_645_482, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
-  { name: 'big.json', bytes: 99_947_225, downloadBytes: 8_249_002, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
+  { name: 'small.json', bytes: 2_077_471, downloadBytes: 164_084, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
+  { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_535_187, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
+  { name: 'big.json', bytes: 99_947_225, downloadBytes: 10_489_565, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
 ]
 // Search is off by default above this size.
 const SEARCH_LIMIT = 20e6
@@ -39,7 +40,6 @@ const ms = (value: number) => value < 1000 ? `${Math.round(value)} ms` : `${(val
 const now = () => performance.now()
 const heapUsed = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
 const lowMemory = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
-const fileUrl = (name: string) => new URL(`${name}.gz`, BASE_URL!.endsWith('/') ? BASE_URL : `${BASE_URL}/`)
 
 /** Runs `done` after the next paint. */
 function afterPaint(done: () => void) {
@@ -48,28 +48,6 @@ function afterPaint(done: () => void) {
     channel.port1.onmessage = () => done()
     channel.port2.postMessage(null)
   })
-}
-
-/** Unzips the stream, unless the browser already did. */
-async function gunzipIfNeeded(source: ReadableStream<Uint8Array>) {
-  const reader = source.getReader()
-  const first = await reader.read()
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      if (first.done) controller.close()
-      else controller.enqueue(first.value)
-    },
-    async pull(controller) {
-      const { done, value } = await reader.read()
-      if (done) controller.close()
-      else controller.enqueue(value)
-    },
-    cancel(reason) { return reader.cancel(reason) },
-  })
-  const gzipped = !first.done && first.value[0] === 0x1f && first.value[1] === 0x8b
-  // The cast works around a TypeScript typing gap.
-  const gunzip = new DecompressionStream('gzip') as unknown as ReadableWritablePair<Uint8Array, Uint8Array>
-  return gzipped ? stream.pipeThrough(gunzip) : stream
 }
 
 export default function InspectorLargeValuesDemo() {
@@ -108,24 +86,23 @@ export default function InspectorLargeValuesDemo() {
     setData(undefined)
     setTimings({})
     setSearchAnyway(false)
-    setPhase({ kind: 'loading', received: 0, total: file.downloadBytes })
+    setPhase({ kind: 'loading', received: 0, total: file.bytes })
     try {
       const { parseFromWebStream } = await import('@discoveryjs/json-ext')
       const began = now()
-      const response = await fetch(fileUrl(file.name), { signal: controller.signal })
+      const response = await fetch(DATA_URL + file.name, { signal: controller.signal })
       if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
-      const total = Number(response.headers.get('Content-Length')) || file.downloadBytes
       // Download and parse overlap, so they're timed together.
       let received = 0
       const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
         transform(chunk, out) {
           received += chunk.byteLength
-          setPhase({ kind: 'loading', received, total })
+          setPhase({ kind: 'loading', received, total: file.bytes })
           out.enqueue(chunk)
         },
         flush() { setPhase({ kind: 'parsing' }) },
       }), { signal: controller.signal })
-      const value = await parseFromWebStream(await gunzipIfNeeded(counted))
+      const value = await parseFromWebStream(counted)
       if (controller.signal.aborted) return
       setTimings({ load: now() - began })
       setLoaded(file)
@@ -154,20 +131,12 @@ export default function InspectorLargeValuesDemo() {
     setPhase({ kind: 'idle' })
   }
 
-  if (!BASE_URL) {
-    return (
-      <div className={styles.demo} data-no-search>
-        <Text size="small" priority="tertiary">The demo files aren't set up on this site.</Text>
-      </div>
-    )
-  }
-
   const tooLargeToSearch = loaded !== null && loaded.bytes > SEARCH_LIMIT
   const searchable = data !== undefined && (!tooLargeToSearch || searchAnyway)
   const options = FILES.map(file => ({
     value: file.name,
     label: file.name,
-    hint: `${mb(file.bytes)}, ${mb(file.downloadBytes)} to download${file.bytes > WARN_LIMIT ? ' · stress test' : ''}`,
+    hint: `${mb(file.bytes)}, about ${mb(file.downloadBytes)} to download${file.bytes > WARN_LIMIT ? ' · stress test' : ''}`,
   }))
 
   return (
@@ -183,7 +152,7 @@ export default function InspectorLargeValuesDemo() {
       />
       {selected.bytes > WARN_LIMIT && (
         <Text size="small" priority="tertiary">
-          {`${selected.name} downloads ${mb(selected.downloadBytes)} and needs about 1 GB of memory once loaded.`}
+          {`${selected.name} downloads about ${mb(selected.downloadBytes)} and needs about 1 GB of memory once loaded.`}
         </Text>
       )}
 
