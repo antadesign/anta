@@ -410,6 +410,7 @@ export const Inspector = ({
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
         />
       )}
+      {closedLabel && <a-inspector-sizer aria-hidden="true">{closedLabel}</a-inspector-sizer>}
       <Tree
         items={items}
         round={round}
@@ -435,7 +436,6 @@ export const Inspector = ({
         focusRequest={current.reveal ?? undefined}
         {...rest}
       />
-      {closedLabel && <a-inspector-sizer aria-hidden="true">{closedLabel}</a-inspector-sizer>}
       <Menu
         context
         data-menu-ready={current.menuRequest ?? undefined}

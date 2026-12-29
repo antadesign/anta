@@ -3,6 +3,12 @@
 This page tracks changes that ship in `@antadesign/anta`. Documentation-only
 changes are not listed.
 
+## Unreleased
+
+### Fixed
+
+- [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.
+
 ## 0.3.42 — December 18, 2026
 
 ### Fixed

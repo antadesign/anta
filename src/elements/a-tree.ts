@@ -10,12 +10,13 @@ export type TreeNavigateDetail = { id: string }
 export type TreeItemMenuDetail = { id: string; request?: string }
 
 /** A context menu waiting for the following menu to acknowledge its content. */
-type PendingMenu = { request: string; item: ATreeItemElement; coord: [number, number]; viaKeyboard: boolean }
+type PendingMenu = { request: string; item: ATreeItemElement; coord: [number, number]; viaKeyboard: boolean; contextAction?: HTMLElement }
 /** The public open and close of `a-menu`, called on the menu that follows the tree. */
 type MenuElement = Element & {
   isOpen?: boolean
-  open?: (options: { coord?: [number, number]; viaKeyboard?: boolean }) => void
-  close?: () => void
+  getContextAction?: () => HTMLElement | undefined
+  open?: (options: { coord?: [number, number]; viaKeyboard?: boolean; contextAction?: HTMLElement }) => void
+  close?: (originEvent?: Event) => void
 }
 
 const PAGE_ITEMS = 10
@@ -305,8 +306,12 @@ export class ATreeElement extends HTMLElementBase {
     if (actions && control) {
       // The control takes focus itself; the row still reads as current.
       this.#setActive(item, { focus: false, scroll: false })
-      // A click with no presses, `detail` 0, came from Enter or Space.
-      if (control.hasAttribute('data-opens-menu') && !control.matches(DISABLED_SELECTOR)) this.#openMenuAt(item, control, event.detail === 0)
+      if (control.hasAttribute('data-opens-menu') && !control.matches(DISABLED_SELECTOR)) {
+        const menu = this.#followingMenu()
+        if (menu?.isOpen && menu.getContextAction?.() === control) menu.close?.(event)
+        // A click with no presses, `detail` 0, came from Enter or Space.
+        else this.#openMenuAt(item, control, event.detail === 0)
+      }
       return
     }
     // Only the row's own line toggles, not its after line or its children's.
@@ -459,12 +464,12 @@ export class ATreeElement extends HTMLElementBase {
   // Opens the menu from an action, at its bottom-left corner.
   #openMenuAt(item: ATreeItemElement, control: HTMLElement, viaKeyboard: boolean) {
     const rect = control.getBoundingClientRect()
-    this.#sendMenu(item, control, rect.left, rect.bottom, viaKeyboard)
+    this.#sendMenu(item, control, rect.left, rect.bottom, viaKeyboard, control)
   }
 
-  #sendMenu(item: ATreeItemElement, from: Element, clientX: number, clientY: number, viaKeyboard: boolean) {
+  #sendMenu(item: ATreeItemElement, from: Element, clientX: number, clientY: number, viaKeyboard: boolean, contextAction?: HTMLElement) {
     if (this.hasAttribute('data-defer-menu')) {
-      this.#deferMenu(item, [clientX, clientY], viaKeyboard)
+      this.#deferMenu(item, [clientX, clientY], viaKeyboard, contextAction)
       return
     }
     const id = item.getItemId()
@@ -527,12 +532,12 @@ export class ATreeElement extends HTMLElementBase {
 
   // Replaces any waiting request: closes the open menu, so it never shows the
   // previous item's content, and asks for this item's.
-  #deferMenu(item: ATreeItemElement, coord: [number, number], viaKeyboard: boolean) {
+  #deferMenu(item: ATreeItemElement, coord: [number, number], viaKeyboard: boolean, contextAction?: HTMLElement) {
     const id = item.getItemId()
     if (id === null) return
     this.#cancelMenu()
     const request = String(++this.#menuRequests)
-    this.#pendingMenu = { request, item, coord, viaKeyboard }
+    this.#pendingMenu = { request, item, coord, viaKeyboard, contextAction }
     const menu = this.#followingMenu()
     if (menu?.isOpen) menu.close?.()
     if (menu) {
@@ -552,7 +557,7 @@ export class ATreeElement extends HTMLElementBase {
     this.#cancelMenu()
     if (!pending.item.isConnected || !this.#visibleItems().includes(pending.item)) return
     this.#watchMenu()
-    menu.open?.({ coord: pending.coord, viaKeyboard: pending.viaKeyboard })
+    menu.open?.({ coord: pending.coord, viaKeyboard: pending.viaKeyboard, contextAction: pending.contextAction })
   }
 
   #onPressWhileWaiting = (event: PointerEvent) => {
