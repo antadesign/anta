@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Button, ButtonCopy, Inspector, Progress, RadioGroup, Switch, Text } from '@antadesign/anta'
+import { Button, ButtonCopy, Inspector, Loader, RadioGroup, Switch, Text } from '@antadesign/anta'
 import styles from './InspectorLargeValuesDemo.module.css'
 
 // Loads large JSON files into Inspector and times each step.
@@ -14,7 +14,7 @@ type DemoFile = {
 type Phase =
   | { kind: 'idle' }
   | { kind: 'confirm' }
-  | { kind: 'loading'; received: number; total: number | null }
+  | { kind: 'loading'; received: number; total: number }
   | { kind: 'parsing' }
   | { kind: 'ready' }
   | { kind: 'error'; message: string }
@@ -160,15 +160,17 @@ export default function InspectorLargeValuesDemo() {
           ? <Button size="small" priority="secondary" label="Cancel" onClick={cancel} />
           : <Button size="small" priority="primary" label="Load" onClick={start} />}
         {phase.kind === 'loading' && (
-          <Progress
-            className={styles.progress}
-            size="small"
-            value={phase.total ? Math.min(phase.received, phase.total) : false}
-            max={phase.total ?? undefined}
-            label={phase.total ? `Downloading ${mb(phase.received)} of ${mb(phase.total)}` : `Downloading ${mb(phase.received)}`}
-          />
+          <span className={styles.status}>
+            <Loader value={Math.min(phase.received, phase.total)} max={phase.total} />
+            <Text size="small" priority="tertiary">Downloading</Text>
+          </span>
         )}
-        {phase.kind === 'parsing' && <Progress className={styles.progress} size="small" value={false} label="Parsing" />}
+        {phase.kind === 'parsing' && (
+          <span className={styles.status}>
+            <Loader />
+            <Text size="small" priority="tertiary">Parsing</Text>
+          </span>
+        )}
       </div>
 
       {phase.kind === 'confirm' && (
@@ -217,7 +219,7 @@ export default function InspectorLargeValuesDemo() {
 
           <Inspector className={styles.inspector} data={data} searchable={searchable} aria-label={loaded.name} />
           <Text size="small" priority="tertiary">
-            Benchmark files from <a href={JSON_EXT}>json-ext</a>, with scrambled keys, under its <a href={LICENSE_URL}>MIT license</a>.
+            Benchmark files from <a href={JSON_EXT}>json-ext</a>, under its <a href={LICENSE_URL}>MIT license</a>.
           </Text>
         </>
       )}
