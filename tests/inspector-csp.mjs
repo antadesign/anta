@@ -1121,6 +1121,21 @@ for (const engine of engines) {
     assert.equal(await page.locator('a-inspector mark').count(), 0)
   })
 
+  test.fast(`${name}: turning search off clears the query`, async t => {
+    const page = await pageFor(t, engine)
+    const value = { note: 'needle' }
+    await renderInspector(page, { data: value, searchable: true })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1 match', `count is ${await countText(page)}`)
+    await renderInspector(page, { data: value, searchable: false })
+    await until(page, async () => await searchField(page).count() === 0, 'the field stayed')
+    assert.equal(await page.locator('a-inspector mark').count(), 0, 'matches stayed marked')
+    await renderInspector(page, { data: value, searchable: true })
+    await until(page, async () => await searchField(page).count() === 1, 'the field did not return')
+    assert.equal(await searchField(page).inputValue(), '')
+    assert.equal(await page.locator('a-inspector mark').count(), 0, 'the old query came back')
+  })
+
   test.fast(`${name}: the previous and next buttons step through matches`, async t => {
     const page = await pageFor(t, engine)
     const value = { countries: ['Peru'], nested: { countries: ['France'], note: 'two countries' } }
