@@ -137,14 +137,14 @@
   }
 
 
-  /* ⋯ sits 12px after the value. The margin goes on the button, not the
-     actions, so hidden actions can shrink to nothing. */
+  /* Cancel the row gap. The button's margin lets hidden actions shrink to
+     zero while preserving the gap after the value when shown. */
   a-inspector a-tree-actions {
     margin-inline-start: calc(-1 * var(--tree-gap));
   }
 
   a-inspector a-tree-actions > :first-child {
-    margin-inline-start: 12px;
+    margin-inline-start: var(--inspector-action-gap, 12px);
   }
 
   /* Hidden actions take no width, so they never widen a narrow row. Tree
