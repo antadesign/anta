@@ -114,6 +114,15 @@ const app = `
         cell('No account goes negative', { account: 'acct_2', balance: 12.5 }),
         cell('Leader elected after a partition', { term: 7, leader: 'api-1' }))), mount())
   }
+  // Search reads \`counted\` again each time, since its closed row has read only
+  // a few keys. Each read calls ownKeys, which is counted.
+  window.keyReads = 0
+  window.renderCountedSearch = () => {
+    const keys = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [\`k\${i}\`, i]))
+    const counted = new Proxy(keys, { ownKeys: target => { window.keyReads++; return Reflect.ownKeys(target) } })
+    const value = { note: 'abcdefghij'.repeat(20), counted }
+    render(React.createElement(Inspector, { data: value, searchable: true, defaultOpen: ['r', 'r/.note'], textPageSize: 50, 'aria-label': 'Run' }), mount())
+  }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
@@ -1161,6 +1170,20 @@ for (const engine of engines) {
     await until(page, async () => await items() === 20, 'Show more did not add a page')
     await searchField(page).fill('1')
     await until(page, async () => /^[\d,]+\+ matches$/.test(await countText(page)), `count is ${await countText(page)}`)
+  })
+
+  test.fast(`${name}: showing more of a long string doesn't search the value again`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderCountedSearch())
+    await searchField(page).fill('zzz')
+    await until(page, async () => await countText(page) === 'No matches', `count is ${await countText(page)}`)
+    const reads = await page.evaluate(() => window.keyReads)
+    assert.ok(reads > 0, 'the search did not read the counted object')
+    const more = page.locator('a-tree-item[item-id="r/.note~line+"] > a-tree-row')
+    const before = await more.textContent()
+    await more.click()
+    await until(page, async () => await more.textContent() !== before, 'Show more did not add characters')
+    assert.equal(await page.evaluate(() => window.keyReads), reads, 'the search ran again')
   })
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {

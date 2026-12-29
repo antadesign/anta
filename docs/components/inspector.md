@@ -143,9 +143,10 @@ still exist. In the example below, select **Show seed 43** to switch runs. The
 
 Inspector caches what it reads from `data`, so it doesn't show changes made
 to the same object in place. To show those changes, pass a new value to the
-`data` prop. Search reads the value again each time the query changes, so if
-the value contains a Proxy, its traps run on every change to the query.
-Getters never run.
+`data` prop. Search reads the value again each time the query changes, so it
+can match changes made in place that the rows don't show. If the value
+contains a Proxy, its traps run on every change to the query. Getters never
+run.
 
 ```tsx
 import { useState } from 'react'
