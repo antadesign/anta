@@ -275,8 +275,7 @@ export const Inspector = ({
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),
     [searchable, query, searchMatcher],
   )
-  // A custom type's list is searched only as far as its pages are shown. Only
-  // those pages count, so showing more of a string doesn't search again.
+  // A custom type's list is searched only as far as its pages are shown.
   const listPages = [...pages].filter(([key]) => /~g\d+$/.test(key))
   const listPagesKey = JSON.stringify(listPages)
   const searchPages = useMemo(() => new Map(listPages), [listPagesKey])

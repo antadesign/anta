@@ -24,8 +24,7 @@ type Timings = { load?: number; render?: number; search?: number; heap?: number 
 const DATA_URL = 'https://assets.anta.design/data/'
 const JSON_EXT = 'https://github.com/discoveryjs/json-ext'
 const LICENSE_URL = `${JSON_EXT}/blob/3872c34b/LICENSE`
-// json-ext's benchmark files, at commit 3872c34b. Download sizes are with zstd,
-// which Chrome and Firefox use; Safari's are about 10% larger.
+// json-ext's benchmark files. Download sizes are with zstd, which Chrome and Firefox use.
 const FILES: DemoFile[] = [
   { name: 'small.json', bytes: 2_077_471, downloadBytes: 164_084, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
   { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_535_187, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
@@ -117,8 +116,7 @@ export default function InspectorLargeValuesDemo() {
     }
   }
 
-  // Time each search from keystroke to paint. Inspector searches in the render
-  // this keystroke causes, which Preact runs before the next frame.
+  // Time each search from keystroke to paint. 
   const timeSearch = (event: { target: EventTarget | null }) => {
     if (!(event.target as Element | null)?.closest?.('a-inspector')) return
     const began = now()
