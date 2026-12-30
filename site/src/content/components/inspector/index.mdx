@@ -290,11 +290,12 @@ match's ancestors and scrolls to its highlighted row. In the search field,
 users can press Enter for the next match, Shift+Enter for the previous one, or
 Escape to clear the field. Focus stays in the search field.
 
-Search reads the whole value each time the query changes. On a recent laptop,
-that takes about 0.1 seconds for a 14 MB value and about 3-5 seconds for a
-100 MB one. A search that takes longer than 12 ms goes on in the background,
-so the page stays responsive, and a loader appears in the field after 200 ms.
-Typing a new query stops the search in progress.
+Each time the query changes, search reads the value until it finds 1,000
+matches or reaches the end. A query with few matches reads the whole value: on
+a recent laptop, that takes about 0.1 seconds for a 14 MB value and about 3-6
+seconds for a 100 MB one. A search that takes longer than 12 ms goes on in the
+background, so the page stays responsive, and a loader appears in the field
+after 200 ms. Typing a new query stops the search in progress.
 
 <Preview direction="column" align="stretch">
   <SearchDemo client:load />
@@ -455,11 +456,13 @@ its children. A Map's keys and values are on separate rows. Each row counts
 once, as a key match when both its key and its value match. Search skips
 array indices.
 
-Search finds up to 1,000 matches at a time, and the count reads **1,000+
-matches**. Stepping past the last match found finds more. Stepping back from
-the first match finds the last one, which can mean reading the rest of the
-value. A row on screen past the matches found is still highlighted when it
-matches.
+Search holds up to 1,000 matches at a time, and the count reads **1,000+
+matches** until search has read the whole value. Stepping past either end of
+those matches finds the next 1,000 in that direction, and the count starts
+again from 1. Past the end of the value, stepping wraps around to the start,
+and stepping back from the first match reads the value from its end, so it
+reaches the last match quickly. A row on screen that matches is highlighted
+whether or not it's among the matches held.
 
 A value that repeats the same object many times can hold far more rows than
 it shows, so search stops after reading 1,000 rows inside repeated
@@ -480,9 +483,9 @@ connecting a search field.
 
 Inspector reads a value only as users open its rows, and long lists open as
 ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
-laptop. [Search](#search) reads the whole value each time the query changes,
-in the background when that takes longer than a frame, so typing stays
-responsive while it runs.
+laptop. [Search](#search) reads the value until it finds 1,000 matches, in
+the background when that takes longer than a frame, so typing stays responsive
+while it runs.
 
 In the example below, load a file of up to 100 MB to see how long each step
 takes on your device.

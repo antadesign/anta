@@ -11,7 +11,7 @@ changes are not listed.
 
 ### Changed
 
-- [Inspector search](/inspector/#search) finds up to 1,000 matches at a time and runs long searches in the background, so the page stays responsive.
+- [Inspector search](/inspector/#search) finds matches a block at a time, wraps around the value, and runs long searches in the background, so the page stays responsive.
 
 ### Fixed
 

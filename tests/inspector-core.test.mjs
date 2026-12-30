@@ -1397,6 +1397,116 @@ test('a search run a slice at a time finds what one run finds', () => {
   }, settings)
 })
 
+test('a backward search walks the rows in reverse, and a search can start past any row', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+  // Every row matches, and a high repeat limit keeps every walk complete.
+  const walk = (value, start) => {
+    const cursor = core.searchCursor(core.describe(value, opts), () => true, 1e6, {}, start)
+    cursor.run()
+    return cursor.matches.map(m => core.inspectorPathKey(m.path))
+  }
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    const cursor = core.searchCursor(core.describe(value, opts), () => true, 1e6)
+    cursor.run()
+    const paths = cursor.matches.map(m => m.path)
+    const all = paths.map(core.inspectorPathKey)
+    assert.deepEqual(walk(value, { backward: true }), all.slice().reverse())
+    const i = tc.draw(gs.integers({ minValue: 0, maxValue: all.length - 1 }), 'from')
+    assert.deepEqual(walk(value, { from: paths[i] }), all.slice(i + 1))
+    assert.deepEqual(walk(value, { from: paths[i], backward: true }), all.slice(0, i).reverse())
+  }, settings)
+})
+
+test('a backward search reads the children rows have read as the rows show them', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    const forward = core.searchNodes(core.describe(value, opts), () => true).matches.map(m => core.inspectorPathKey(m.path))
+    const root = core.describe(value, opts)
+    const read = (node, depth) => {
+      if (depth > 2) return
+      for (const part of node.parts) {
+        if (part.type === 'value') read(part.node, depth + 1)
+        else if (part.type === 'group' && !part.group.paged) {
+          const n = tc.draw(gs.integers({ minValue: 0, maxValue: 4 }), 'read')
+          for (let i = 0; i < n; i++) { const child = part.group.childAt(i); if (child) read(child.value, depth + 1) }
+        }
+      }
+    }
+    read(root, 0)
+    const cursor = core.searchCursor(root, () => true, undefined, {}, { backward: true })
+    cursor.run()
+    // The repeat limit counts different copies in each direction, so compare only complete walks.
+    if (cursor.complete) assert.deepEqual(cursor.matches.map(m => core.inspectorPathKey(m.path)).reverse(), forward)
+  }, settings)
+})
+
+test('search blocks step through every match in order, wrapping at both ends', () => {
+  const key = m => m && core.inspectorPathKey(m.path)
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    const opts = { symbol_keys: true, map_entry_rows: true }
+    const matcher = tc.draw(gs.sampledFrom([/a/, /^\d+$/, () => true]), 'matcher')
+    const all = core.searchNodes(core.describe(value, opts), matcher, 1e6).matches.map(key)
+    const size = tc.draw(gs.integers({ minValue: 1, maxValue: 5 }), 'size')
+    const blocks = new core.SearchBlocks(core.describe(value, opts), matcher, { size, repeatLimit: 1e6 })
+    blocks.run()
+    let at = null
+    for (const direction of tc.draw(gs.arrays(gs.sampledFrom([1, -1]), { maxSize: 12 }), 'steps')) {
+      blocks.step(direction)
+      blocks.run()
+      assert.equal(blocks.busy, false)
+      assert.ok(blocks.matches.length <= size)
+      if (!all.length) { assert.equal(blocks.current, undefined); continue }
+      at = at === null ? (direction === 1 ? 0 : all.length - 1) : (at + direction + all.length) % all.length
+      assert.equal(key(blocks.current), all[at])
+      assert.equal(blocks.matches[blocks.index], blocks.current)
+    }
+    if (all.length < size) assert.equal(blocks.partial, false, 'a block that holds every match is exact')
+  }, settings)
+})
+
+test('search blocks pass over a match with no row, and go on from an earlier position', () => {
+  const value = ['x', 'y', 'x', 'x']
+  const root = core.describe(value)
+  const blocks = new core.SearchBlocks(root, /x/, { size: 2, reachable: path => core.inspectorPathKey(path) !== 'r/2' })
+  blocks.run()
+  const steps = []
+  for (let i = 0; i < 4; i++) { blocks.step(1); blocks.run(); steps.push(core.inspectorPathKey(blocks.current.path)) }
+  assert.deepEqual(steps, ['r/0', 'r/3', 'r/0', 'r/3'])
+  // With no match that has a row, stepping leaves no current match.
+  const none = new core.SearchBlocks(root, /^y$/, { reachable: () => false })
+  none.run()
+  none.step(1)
+  none.run()
+  assert.equal(none.current, undefined)
+  assert.equal(none.matches.length, 1)
+  // A new search of the same query steps on from where the last one was.
+  const next = new core.SearchBlocks(root, /x/, { size: 2, position: [{ type: 'index', index: 2 }] })
+  next.run()
+  assert.equal(next.index, null)
+  next.step(-1)
+  next.run()
+  assert.equal(core.inspectorPathKey(next.current.path), 'r/0')
+})
+
+test('a search block runs a slice at a time, and the shown matches stay until the next block has one', () => {
+  const value = Array.from({ length: 50 }, (_, i) => i % 10 ? i : 'x')
+  let tick = 0
+  const blocks = new core.SearchBlocks(core.describe(value), /x/, { size: 2, view: { clockEvery: 1, now: () => tick++ } })
+  while (blocks.busy) blocks.run({ deadline: tick + 1 })
+  assert.deepEqual(blocks.matches.map(m => core.inspectorPathKey(m.path)), ['r/0', 'r/10'])
+  assert.equal(blocks.partial, true)
+  blocks.step(-1)
+  // Back from the start reads from the end; until it finds one, the block shown stays.
+  assert.equal(blocks.busy, true)
+  assert.equal(blocks.matches.length, 2)
+  while (blocks.busy) blocks.run({ deadline: tick + 1 })
+  assert.equal(core.inspectorPathKey(blocks.current.path), 'r/40')
+  assert.equal(blocks.index, 1)
+})
+
 test('a closed search keeps the custom types it reached', () => {
   let reprs = 0
   class Point { [core.to_repr](v) { reprs++; v.class_object_like('Point', { x: 1 }) } }

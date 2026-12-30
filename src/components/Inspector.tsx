@@ -1,6 +1,6 @@
 import { useValueMirror, yieldToBrowser } from "../anta_helpers"
 import type { BaseProps } from "../general_types"
-import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchCursor, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
+import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, SearchBlocks, visibleTree, type InspectNode, type InspectorMatch, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
 import { canRunLayoutEffects, useMemo, useOptionalLayoutEffect, useRef, useState } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
@@ -112,8 +112,7 @@ type View = {
    *  row and fades it; `n` alternates its animation so a repeat jump replays. */
   reveal: { id: string; n: number } | null
 }
-// Search collects this many matches, then more as users step past them.
-const SEARCH_MATCH_LIMIT = 1_000
+const NO_MATCHES: InspectorMatch[] = []
 
 type CopyKeys = { value: number; json: number; path: number }
 const NO_COPY_KEYS: CopyKeys = { value: 0, json: 0, path: 0 }
@@ -266,12 +265,13 @@ export const Inspector = ({
     })
 
 
-  // Search: the matches are recomputed when the query or the value changes.
-  // `searchIndex` is the current match, null until the first step.
+  // Search holds a block of up to 1,000 matches. Stepping past either end
+  // finds the next block that way, wrapping around the value, so the count
+  // reads `1,000+` and the total is never needed. A new query starts again; a
+  // new value with the same query steps on from the current match.
   const [query, setQuery] = useState("")
-  const [searchIndex, setSearchIndex] = useState<number | null>(null)
   // Clear the query when search turns off.
-  if (!searchable && query) { setQuery(""); setSearchIndex(null) }
+  if (!searchable && query) setQuery("")
   const matcher = useMemo<InspectorMatcher | null>(
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),
     [searchable, query, searchMatcher],
@@ -283,30 +283,29 @@ export const Inspector = ({
   // Search runs in render for up to 12ms. A longer search goes on in slices
   // between frames, where effects can run it, and the next query cancels it.
   const slicing = canRunLayoutEffects()
-  const cursor = useMemo(() => {
+  const lastSearch = useRef<{ blocks: SearchBlocks | null; matcher: InspectorMatcher | null }>({ blocks: null, matcher: null })
+  const blocks = useMemo(() => {
     if (!matcher) return null
-    const next = searchCursor(root, matcher, undefined, { pages: searchPages, chunkSize })
-    next.run({ matches: SEARCH_MATCH_LIMIT, deadline: slicing ? performance.now() + 12 : undefined })
+    const position = lastSearch.current.matcher === matcher ? lastSearch.current.blocks?.current?.path : undefined
+    const next = new SearchBlocks(root, matcher, {
+      view: { pages: searchPages, chunkSize },
+      position,
+      reachable: path => nodeAt(root, inspectorPathKey(path)) !== undefined,
+    })
+    next.run({ deadline: slicing ? performance.now() + 12 : undefined })
     return next
   }, [root, matcher, searchPages, chunkSize])
-  // Without effects, the last search is closed when a new one replaces it.
-  const lastCursor = useRef<typeof cursor>(null)
-  if (!slicing && lastCursor.current !== cursor) {
-    lastCursor.current?.close()
-    lastCursor.current = cursor
+  if (lastSearch.current.blocks !== blocks) {
+    // Without effects, the last search is closed when a new one replaces it.
+    if (!slicing) lastSearch.current.blocks?.close()
+    lastSearch.current = { blocks, matcher }
   }
-  // How many matches users need: more when they step past the last one found.
-  const [want, setWant] = useState<{ cursor: typeof cursor; count: number } | null>(null)
-  const wanted = want?.cursor === cursor ? want.count : SEARCH_MATCH_LIMIT
-  // Bumped when the cursor finds more matches or finishes.
-  const [version, setVersion] = useState(0)
-  const matches = useMemo(() => cursor ? cursor.matches.slice() : [], [cursor, version])
-  const busy = !!cursor && !cursor.done && cursor.matches.length < wanted
-  const partial = !!cursor && (!cursor.done || !cursor.complete)
-  const matchFields = useMemo(
-    () => new Map(matches.map(match => [inspectorPathKey(match.path), match.field])),
-    [matches],
-  )
+  // Rendered when the search changes; `seen` is what was last rendered.
+  const [, setTick] = useState(0)
+  const seen = useRef<{ blocks: SearchBlocks | null; version: number; current: InspectorMatch | undefined }>({ blocks: null, version: -1, current: undefined })
+  if (seen.current.blocks !== blocks) seen.current = { blocks, version: blocks?.version ?? -1, current: undefined }
+  const matches = blocks?.matches ?? NO_MATCHES
+  const busy = !!blocks?.busy
   // A RegExp marks its hits; a function marks a matched field whole.
   const marker = useMemo<Marker>(() => {
     if (!matcher) return undefined
@@ -315,88 +314,50 @@ export const Inspector = ({
   }, [matcher])
   const test = useMemo(() => matcher ? matcherTest(matcher) : undefined, [matcher])
   const lineTest = matcher && typeof matcher === "function" ? test : undefined
-  // A new value can have fewer matches; past the end, stepping starts again.
-  const matchIndex = searchIndex !== null && searchIndex < matches.length ? searchIndex : null
-  const currentKey = matchIndex !== null
-    ? inspectorPathKey(matches[matchIndex].path)
+  const currentMatch = blocks?.current
+  const currentKey = currentMatch
+    ? inspectorPathKey(currentMatch.path)
     : currentPath && inspectorPathKey(currentPath)
-  // A key added to the value in place can match without a row to show it.
-  // Stepping skips such a match, moving on in the same direction, until it
-  // has passed every match.
-  const goTo = (index: number, direction: 1 | -1, skipped = 0) => {
-    const found = cursor?.matches[index]
-    if (!found) return
-    if (nodeAt(root, inspectorPathKey(found.path)) === undefined) {
-      if (skipped < cursor.matches.length) step(direction, index, skipped + 1)
-      return
-    }
-    setSearchIndex(index)
-    // Open the rows above the match, as a request, so a controlled Inspector decides.
-    const path = found.path
+  // Opens the rows above a match, as a request, so a controlled Inspector decides.
+  const reveal = (path: InspectorPath) => {
     const result = expandToPath(root, openKeys, path, chunkSize)
     if (result.length === openKeys.length) return
     // expandToPath appends, so the keys past the current ones are the ancestors
-    // it opens; the outermost is the requested row.
+    // it opened. Name the outermost.
     requestOpen(revealEvent(), { id: result[openKeys.length], state: "open", scope: "reveal" },
       open => expandToPath(root, open, path, chunkSize))
   }
-  // A step past the matches found waits for the search to find more. It
-  // applies once they're found: `next` at its index, `last` once the search ends.
-  const pending = useRef<{ cursor: NonNullable<typeof cursor>; to: "next" | "last"; index: number; skipped: number } | null>(null)
-  const settle = (live: NonNullable<typeof cursor>) => {
-    const step = pending.current
-    if (!step || step.cursor !== live) return
-    const count = live.matches.length
-    if (step.to === "next" && (count > step.index || live.done)) {
-      pending.current = null
-      if (count) goTo(count > step.index ? step.index : 0, 1, step.skipped)
-    } else if (step.to === "last" && live.done) {
-      pending.current = null
-      if (count) goTo(count - 1, -1, step.skipped)
-    }
+  // Renders what the search changed, and reveals a new current match.
+  const sync = (live: SearchBlocks) => {
+    const last = seen.current
+    if (last.blocks !== live || last.version === live.version) return
+    const moved = live.current !== last.current
+    seen.current = { blocks: live, version: live.version, current: live.current }
+    setTick(tick => tick + 1)
+    if (moved && live.current) reveal(live.current.path)
   }
-  const latest = useRef({ settle })
-  latest.current = { settle }
-  // `from` is the match to step from, the current one unless skipping.
-  const step = (direction: 1 | -1, from = matchIndex, skipped = 0) => {
-    if (!cursor) return
-    const count = cursor.matches.length
-    if (direction === 1) {
-      const index = from === null ? 0 : from + 1
-      if (index < count) return goTo(index, 1, skipped)
-      if (cursor.done) return goTo(0, 1, skipped)
-      pending.current = { cursor, to: "next", index, skipped }
-    } else {
-      if (from !== null && from > 0) return goTo(from - 1, -1, skipped)
-      if (cursor.done) return goTo(count - 1, -1, skipped)
-      pending.current = { cursor, to: "last", index: 0, skipped }
-    }
-    const more = direction === 1 ? count + SEARCH_MATCH_LIMIT : Infinity
-    if (slicing) setWant({ cursor, count: more })
-    else {
-      cursor.run({ matches: more })
-      setVersion(v => v + 1)
-      settle(cursor)
-    }
+  const latest = useRef({ sync })
+  latest.current = { sync }
+  const step = (direction: 1 | -1) => {
+    if (!blocks) return
+    blocks.step(direction)
+    if (!slicing) blocks.run()
+    sync(blocks)
   }
   // The background search. Each slice gives the thread back first, so input
   // and paint come between slices, and renders only when there's news.
-  const live = useRef<typeof cursor>(null)
+  const live = useRef<SearchBlocks | null>(null)
   useOptionalLayoutEffect(() => {
-    if (!cursor) return
-    live.current = cursor
+    if (!blocks) return
+    live.current = blocks
     let cancelled = false
-    if (!cursor.done && cursor.matches.length < wanted) {
+    if (blocks.busy) {
       void (async () => {
-        while (!cancelled && !cursor.done && cursor.matches.length < wanted) {
+        while (!cancelled && blocks.busy) {
           await yieldToBrowser()
           if (cancelled) return
-          const before = cursor.matches.length
-          cursor.run({ deadline: performance.now() + 8, matches: wanted })
-          if (cursor.matches.length > before || cursor.done) {
-            setVersion(v => v + 1)
-            latest.current.settle(cursor)
-          }
+          blocks.run({ deadline: performance.now() + 8 })
+          latest.current.sync(blocks)
         }
       })()
     }
@@ -404,22 +365,21 @@ export const Inspector = ({
       cancelled = true
       live.current = null
       // Strict Mode runs the effect again at once; only a replaced search closes.
-      queueMicrotask(() => { if (live.current !== cursor) cursor.close() })
+      queueMicrotask(() => { if (live.current !== blocks) blocks.close() })
     }
-  }, [cursor, wanted])
+  }, [blocks, busy])
 
   const openSet = useMemo(() => new Set(openKeys), [openKeys])
   const state = { ...rowState, open: openSet, pages }
-  // Until the search ends, shown rows test themselves, so a match past the
-  // ones found is still highlighted.
-  const rows = visibleTree(current.root, partial && test ? { ...state, searchTest: test } : state)
+  // Shown rows test themselves, so a match outside the block is highlighted too.
+  const rows = visibleTree(current.root, test ? { ...state, searchTest: test } : state)
   const shownFields = new Map<string, "key" | "value">()
   const collect = (list: InspectTreeRow[]) => list.forEach(row => {
     if (row.type === "node" && row.searchField) shownFields.set(row.id, row.searchField)
     if (row.children) collect(row.children)
   })
-  if (partial) collect(rows)
-  const fieldOf = (id: string) => matchFields.get(id) ?? shownFields.get(id)
+  if (test) collect(rows)
+  const fieldOf = (id: string) => shownFields.get(id)
 
   const toItem = (row: InspectTreeRow): TreeItem => {
     const revealed = current.reveal?.id === row.id ? (current.reveal.n % 2 ? "odd" : "even") : undefined
@@ -509,12 +469,12 @@ export const Inspector = ({
       {searchable && (
         <TreeSearchBar
           query={query}
-          onQueryChange={next => { setQuery(next); setSearchIndex(null) }}
+          onQueryChange={setQuery}
           count={matches.length}
-          partial={partial}
+          partial={!!blocks?.partial}
           busy={busy}
-          index={matchIndex}
-          onStep={direction => step(direction)}
+          index={blocks?.index ?? null}
+          onStep={step}
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
         />
       )}

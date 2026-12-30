@@ -481,18 +481,22 @@ export class InspectGroup {
    *  at a time and never counted. */
   readonly paged: boolean
   #source: () => Iterator<InspectChild>
+  #reverse: (() => Iterator<InspectChild>) | undefined
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
   // Custom-type children from `stream`, by segment key, kept so `to_repr` runs once.
   #kept = new Map<string, InspectChild>()
 
-  constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
+  /** `reverse`, if given, reads the children last first, as an array's are. */
+  constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false,
+    reverse?: () => Iterator<InspectChild>) {
     this.open = open
     this.close = close
     this.hideWhenEmpty = hideWhenEmpty
     this.paged = paged
     this.#source = source
+    this.#reverse = reverse
   }
 
   /** How many children have been read so far, without reading more. */
@@ -543,6 +547,39 @@ export class InspectGroup {
         if (!kept && holds_custom(child)) this.#kept.set(key ?? segment_key_of(child), child)
       }
     }
+  }
+
+  /** `stream` last child first. Without a reverse source, it reads every
+   *  child first. @internal */
+  *streamBack(): Generator<InspectChild> {
+    const read = this.#cache.slice()
+    if (!this.#done && !this.#reverse) {
+      const all = [...this.stream()]
+      for (let i = all.length - 1; i >= 0; i--) yield all[i]
+      return
+    }
+    if (!this.#done) {
+      // Positions past the last child read, which the rows haven't shown.
+      const last = read.at(-1)?.value.segments.at(-1)
+      const after = last && 'index' in last ? last.index : -1
+      let iterator: Iterator<InspectChild> | undefined
+      try { iterator = this.#reverse!() } catch { iterator = undefined }
+      while (iterator) {
+        const result = read_next(iterator)
+        if (result.done) break
+        const at = result.value.value.segments.at(-1)
+        if (at && 'index' in at && at.index <= after) break
+        const key = this.#kept.size ? segment_key_of(result.value) : undefined
+        const kept = key === undefined ? undefined : this.#kept.get(key)
+        const child = kept ?? result.value
+        try {
+          yield child
+        } finally {
+          if (!kept && holds_custom(child)) this.#kept.set(key ?? segment_key_of(child), child)
+        }
+      }
+    }
+    for (let i = read.length - 1; i >= 0; i--) yield read[i]
   }
 
   /** Whether `stream` kept any child. @internal */
@@ -707,22 +744,52 @@ class Node implements InspectNode {
       if (key === INACCESSIBLE) { yield { value: this.#inaccessible([...this.path, last + 1], { type: 'index', index: last + 1 }) }; return }
       if (!/^\d+$/.test(key)) break // numeric array keys come before other keys
       const index = +key
-      const skipped = index - last - 1
-      if (skipped > 0) yield { value: this.#leaf('empty-slots', [...this.path, last + 1], { type: 'index', index: last + 1 }, [{ text: empty_slots_text(skipped), type: 'empty_slot' }]) }
-      // Through the descriptor, as properties are read, so an accessor's getter never runs.
-      const desc = guard(() => find_descriptor(arr, key))
-      const path = [...this.path, index]
-      const at: InspectorPathSegment = { type: 'index', index }
-      yield {
-        value: desc === INACCESSIBLE ? this.#inaccessible(path, at)
-          : desc && !('value' in desc) ? this.#leaf('accessor', path, at, [{ text: GETTER_TEXT, type: 'inaccessible' }])
-          : this.#child(desc?.value, path, at),
-      }
+      if (index - last - 1 > 0) yield this.#empty_slots(last + 1, index - last - 1)
+      yield this.#array_element(arr, index)
       last = index
     }
     const length = guard(() => arr.length)
     if (length === INACCESSIBLE || last === length - 1) return
-    yield { value: this.#leaf('empty-slots', [...this.path, last + 1], { type: 'index', index: last + 1 }, [{ text: empty_slots_text(length - 1 - last), type: 'empty_slot' }]) }
+    yield this.#empty_slots(last + 1, length - 1 - last)
+  }
+
+  // `#array_elements` last first. It lists the indices before yielding any.
+  *#array_elements_back(arr: unknown[]): Generator<InspectChild> {
+    const indices: number[] = []
+    let failed = false
+    for (const key of guarded(keys_in(arr))) {
+      if (key === INACCESSIBLE) { failed = true; break }
+      if (!/^\d+$/.test(key)) break
+      indices.push(+key)
+    }
+    const last = indices.length ? indices[indices.length - 1] : -1
+    if (failed) yield { value: this.#inaccessible([...this.path, last + 1], { type: 'index', index: last + 1 }) }
+    else {
+      const length = guard(() => arr.length)
+      if (length !== INACCESSIBLE && last !== length - 1) yield this.#empty_slots(last + 1, length - 1 - last)
+    }
+    for (let i = indices.length - 1; i >= 0; i--) {
+      const index = indices[i]
+      yield this.#array_element(arr, index)
+      const before = i > 0 ? indices[i - 1] : -1
+      if (index - before - 1 > 0) yield this.#empty_slots(before + 1, index - before - 1)
+    }
+  }
+
+  #empty_slots(index: number, count: number): InspectChild {
+    return { value: this.#leaf('empty-slots', [...this.path, index], { type: 'index', index }, [{ text: empty_slots_text(count), type: 'empty_slot' }]) }
+  }
+
+  #array_element(arr: unknown[], index: number): InspectChild {
+    // Through the descriptor, as properties are read, so an accessor's getter never runs.
+    const desc = guard(() => find_descriptor(arr, String(index)))
+    const path = [...this.path, index]
+    const at: InspectorPathSegment = { type: 'index', index }
+    return {
+      value: desc === INACCESSIBLE ? this.#inaccessible(path, at)
+        : desc && !('value' in desc) ? this.#leaf('accessor', path, at, [{ text: GETTER_TEXT, type: 'inaccessible' }])
+        : this.#child(desc?.value, path, at),
+    }
   }
 
   // Properties as keyed children. `skip_indices` leaves out an array's elements.
@@ -823,8 +890,9 @@ class Node implements InspectNode {
     }
   }
 
-  #group(open: string, close: string, source: () => Iterator<InspectChild>, hide_when_empty = false, paged = false): InspectPart {
-    return { type: 'group', group: new InspectGroup(open, close, hide_when_empty, source, paged) }
+  #group(open: string, close: string, source: () => Iterator<InspectChild>, hide_when_empty = false, paged = false,
+    reverse?: () => Iterator<InspectChild>): InspectPart {
+    return { type: 'group', group: new InspectGroup(open, close, hide_when_empty, source, paged, reverse) }
   }
   #keyable(it: object, skip_indices = false): InspectPart {
     return this.#group('{', '}', () => this.#properties(it, true, skip_indices), true)
@@ -923,7 +991,7 @@ class Node implements InspectNode {
           case 'custom': return this.#custom(value as ToRepr)
           case 'array': {
             const arr = value as unknown[]
-            parts.push(this.#group('[', ']', () => this.#array_elements(arr)), this.#keyable(arr, true))
+            parts.push(this.#group('[', ']', () => this.#array_elements(arr), false, false, () => this.#array_elements_back(arr)), this.#keyable(arr, true))
             const size = guard(() => arr.length)
             return { kind: 'array', parts, size: size === INACCESSIBLE ? undefined : size }
           }
@@ -1855,7 +1923,7 @@ export function rowMatch(node: InspectNode, key: string | undefined, test: (text
 
 /** A search that can pause and resume. @internal */
 export type SearchCursor = {
-  /** The matches so far, in order. It grows as the search runs. */
+  /** The matches so far, in the order walked. It grows as the search runs. */
   readonly matches: InspectorMatch[]
   /** The walk reached the end, or stopped at the repeat limit. */
   readonly done: boolean
@@ -1864,6 +1932,8 @@ export type SearchCursor = {
   readonly closed: boolean
   /** Walks on until the end, `deadline` (a `now()` time), or `matches` found in all. */
   run(until?: { deadline?: number; matches?: number }): void
+  /** Empties `matches`. The walk goes on from where it paused. */
+  clear(): void
   /** Ends the search. Custom types it reached stay kept. */
   close(): void
 }
@@ -1876,26 +1946,45 @@ export type SearchView = {
   now?: () => number
 }
 
+/** Where a search walk starts, and which way it goes. @internal */
+export type SearchStart = {
+  /** Walk the rows last first: the exact reverse of the forward order. */
+  backward?: boolean
+  /** Start just past this node, in the walk's direction, leaving the node out.
+   *  Without it, the walk starts at the end it walks from. */
+  from?: InspectorPath
+}
+
 type SearchFrame = {
   node: InspectNode
+  key: string | undefined
   repeat: boolean
+  /** A backward walk tests a node after its children, which come before it. */
+  test: boolean
   part: number
   stream?: Iterator<InspectChild>
   items?: InspectChild[]
   next?: number
+  /** While seeking `from`, the index in it of the child to find here. */
+  hop?: number
 }
 
 /**
  * Searches a described value from `root`, a slice at a time. The walk and its
- * rules are `searchNodes`'s. @internal
+ * rules are `searchNodes`'s; `start` can begin it past a node, or run it last
+ * first. A repeated reference counts as repeated from the second copy the walk
+ * reaches, so a walk from another place can count a different copy. @internal
  */
-export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT, view: SearchView = {}): SearchCursor {
+export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT, view: SearchView = {},
+  start: SearchStart = {}): SearchCursor {
   const test = matcherTest(matcher)
   const matches: InspectorMatch[] = []
   const pages = view.pages ?? new Map<string, number>()
   const page_size = paged_page_size(view.chunkSize ?? 100)
   const clock_every = Math.max(1, view.clockEvery ?? 1024)
   const now = view.now ?? (() => performance.now())
+  const backward = !!start.backward
+  const hops = start.from?.map(segmentKey)
   // A cycle comes back as a `circular` node, which has no children, so the
   // walk ends there. A repeated reference is searched where each copy appears,
   // as the rows show it, but n nested `[x, x]` pairs make 2^n rows. Rows inside
@@ -1911,21 +2000,41 @@ export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit
   let visited = 0
   const stack: SearchFrame[] = []
 
-  const enter = (node: InspectNode, key: string | undefined, repeat: boolean) => {
+  const match = (node: InspectNode, key: string | undefined) => {
+    const field = rowMatch(node, key, test)
+    if (field) matches.push({ path: node.segments, field })
+  }
+
+  const enter = (node: InspectNode, key: string | undefined, repeat: boolean, tested = true, hop?: number) => {
     if (repeat && --budget < 0) {
       stopped = true
       return
     }
-    const field = rowMatch(node, key, test)
-    if (field) matches.push({ path: node.segments, field })
-    if (LEAF_KINDS.has(node.kind)) return
+    if (tested && !backward) match(node, key)
+    if (LEAF_KINDS.has(node.kind)) {
+      if (tested && backward) match(node, key)
+      return
+    }
     const identity = node.identity
     let inner = repeat
     if (typeof identity === 'object' || typeof identity === 'function') {
       if (seen.has(identity)) inner = true
       else seen.add(identity)
     }
-    stack.push({ node, repeat: inner, part: 0 })
+    stack.push({ node, key, repeat: inner, test: tested && backward, part: 0, hop })
+  }
+
+  // A child of `frame`'s node. While seeking, the children before the next
+  // step of `from`, in the walk's direction, are passed over.
+  const visit = (frame: SearchFrame, node: InspectNode, key: string | undefined) => {
+    if (frame.hop === undefined) { enter(node, key, frame.repeat); return }
+    if (segmentKey(node.segments[node.segments.length - 1]) !== hops![frame.hop]) return
+    const hop = frame.hop
+    frame.hop = undefined
+    // A forward walk has passed the ancestors; a backward one meets them after their children.
+    if (hop < hops!.length - 1) enter(node, key, frame.repeat, backward, hop + 1)
+    // `from` itself: its rows follow it, so only a forward walk goes in.
+    else if (!backward) enter(node, key, frame.repeat, false)
   }
 
   // Runs open streams' `finally`, which keeps the custom types they reached.
@@ -1940,28 +2049,40 @@ export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit
     if (frame.stream) {
       const result = frame.stream.next()
       if (result.done) { frame.stream = undefined; frame.part++ }
-      else enter(result.value.value, keyText(result.value), frame.repeat)
+      else visit(frame, result.value.value, keyText(result.value))
       return
     }
     if (frame.items) {
       const child = frame.items[frame.next!]
-      if (child) { frame.next!++; enter(child.value, keyText(child), frame.repeat) }
+      if (child) { frame.next!++; visit(frame, child.value, keyText(child)) }
       else { frame.items = undefined; frame.part++ }
       return
     }
     const parts = frame.node.parts
-    if (frame.part >= parts.length) { stack.pop(); return }
-    const part = parts[frame.part]
-    if (part.type === 'value') { frame.part++; enter(part.node, undefined, frame.repeat) }
+    if (frame.part >= parts.length) {
+      stack.pop()
+      if (frame.test) match(frame.node, frame.key)
+      return
+    }
+    const index = backward ? parts.length - 1 - frame.part : frame.part
+    const part = parts[index]
+    if (part.type === 'value') { frame.part++; visit(frame, part.node, undefined) }
     else if (part.type === 'group' && part.group.paged) {
       // Only the pages shown, as the rows have them: the list may not end.
-      const shown = Math.max(1, pages.get(`${inspectorPathKey(frame.node.segments)}~g${frame.part}`) ?? 1) * page_size
+      const shown = Math.max(1, pages.get(`${inspectorPathKey(frame.node.segments)}~g${index}`) ?? 1) * page_size
       const { items, more } = part.group.children(0, shown)
       if (more) partial = true
-      frame.items = items
+      frame.items = backward ? items.slice().reverse() : items
       frame.next = 0
-    } else if (part.type === 'group') frame.stream = part.group.stream()
+    } else if (part.type === 'group') frame.stream = backward ? part.group.streamBack() : part.group.stream()
     else frame.part++
+  }
+
+  const begin = () => {
+    if (!hops) enter(root, undefined, false)
+    // Past the root, a backward walk has nothing left.
+    else if (!hops.length) { if (!backward) enter(root, undefined, false, false) }
+    else enter(root, undefined, false, backward, 0)
   }
 
   return {
@@ -1973,7 +2094,7 @@ export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit
       if (done || closed) return
       const cap = until.matches ?? Infinity
       const deadline = until.deadline ?? Infinity
-      if (!started) { started = true; enter(root, undefined, false) }
+      if (!started) { started = true; begin() }
       while (!stopped && stack.length) {
         if (matches.length >= cap) return
         step()
@@ -1981,6 +2102,9 @@ export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit
       }
       if (stopped) release()
       done = true
+    },
+    clear() {
+      matches.length = 0
     },
     close() {
       if (closed) return
@@ -2002,6 +2126,238 @@ export function searchNodes(
   const cursor = searchCursor(root, matcher, limit, view)
   cursor.run()
   return { matches: cursor.matches, complete: cursor.complete }
+}
+
+/** Most matches `SearchBlocks` holds at once. @internal */
+export const SEARCH_BLOCK_SIZE = 1_000
+
+type SearchBlock = {
+  cursor: SearchCursor
+  backward: boolean
+  /** The walk started at an end of the value, not past a match. */
+  edge: boolean
+  /** The matches, once the cursor has moved on to the next block. */
+  frozen?: InspectorMatch[]
+}
+
+// A step waiting for `block` to find the match at walk index `index`.
+type SearchStep = { block: SearchBlock; index: number; direction: 1 | -1; skipped: number }
+
+/** Options for `SearchBlocks`. @internal */
+export type SearchBlocksOptions = {
+  /** Matches per block. Defaults to `SEARCH_BLOCK_SIZE`. */
+  size?: number
+  repeatLimit?: number
+  view?: SearchView
+  /** Whether a match has a row to go to. Stepping passes over one that doesn't. */
+  reachable?: (path: InspectorPath) => boolean
+  /** Where an earlier search of the same query left off. The first step goes on from it. */
+  position?: InspectorPath
+}
+
+/**
+ * Inspector's search: at most `size` matches at a time, found from a starting
+ * place in one direction. Stepping past either end of the block finds the next
+ * block that way, and past the end of the value it wraps around, so the
+ * search never needs the total. @internal
+ */
+export class SearchBlocks {
+  /** Changes whenever what the getters return does. */
+  version = 0
+  #root: InspectNode
+  #matcher: InspectorMatcher
+  #size: number
+  #limit: number | undefined
+  #view: SearchView
+  #reachable: ((path: InspectorPath) => boolean) | undefined
+  #position: InspectorPath | undefined
+  #block: SearchBlock
+  // The current match, by its index in the order the block's walk found it.
+  #active: number | null = null
+  #pending: SearchStep | null = null
+  #shown: { version: number; matches: InspectorMatch[] } | undefined
+  #closed = false
+
+  constructor(root: InspectNode, matcher: InspectorMatcher, options: SearchBlocksOptions = {}) {
+    this.#root = root
+    this.#matcher = matcher
+    this.#size = Math.max(1, options.size ?? SEARCH_BLOCK_SIZE)
+    this.#limit = options.repeatLimit
+    this.#view = options.view ?? {}
+    this.#reachable = options.reachable
+    this.#position = options.position
+    this.#block = this.#open(false)
+  }
+
+  /** The block's matches, in the order the rows show them. */
+  get matches(): InspectorMatch[] {
+    if (this.#shown?.version !== this.version) {
+      const found = this.#found(this.#block)
+      this.#shown = { version: this.version, matches: this.#block.backward ? found.slice().reverse() : found.slice() }
+    }
+    return this.#shown.matches
+  }
+
+  /** The current match's index in `matches`, or null before the first step. */
+  get index(): number | null {
+    if (this.#active === null) return null
+    return this.#block.backward ? this.#found(this.#block).length - 1 - this.#active : this.#active
+  }
+
+  /** The current match. */
+  get current(): InspectorMatch | undefined {
+    return this.#active === null ? undefined : this.#found(this.#block)[this.#active]
+  }
+
+  /** More matches may exist than `matches` holds. */
+  get partial(): boolean {
+    return !this.#covers(this.#block)
+  }
+
+  /** A step is waiting, or the block is still filling. */
+  get busy(): boolean {
+    return !!this.#pending || this.#wants(this.#block)
+  }
+
+  /** Moves to the next match in the rows' order, or the previous one. When
+   *  the block doesn't hold it, the move waits for `run` to find it. */
+  step(direction: 1 | -1): void {
+    if (this.#closed) return
+    this.#move(this.#active, direction, 0)
+  }
+
+  /** Searches until `deadline`, a `view.now()` time, or until the work in
+   *  hand is done. Without a deadline it runs that work to the end. */
+  run(until: { deadline?: number } = {}): void {
+    if (this.#closed) return
+    for (;;) {
+      const pending = this.#pending
+      const block = pending?.block ?? this.#block
+      if (!pending && !this.#wants(block)) return
+      if (block.cursor.closed) { this.#pending = null; return }
+      const before = block.cursor.matches.length
+      block.cursor.run({ deadline: until.deadline, matches: this.#size })
+      if (block.cursor.matches.length !== before || block.cursor.done) this.version++
+      if (pending) this.#settle(pending)
+      if (until.deadline !== undefined && (this.#view.now ?? (() => performance.now()))() >= until.deadline) return
+    }
+  }
+
+  /** Ends the search, closing every walk. */
+  close(): void {
+    if (this.#closed) return
+    this.#closed = true
+    this.#block.cursor.close()
+    this.#pending?.block.cursor.close()
+  }
+
+  #open(backward: boolean, from?: InspectorPath, cursor?: SearchCursor): SearchBlock {
+    cursor ??= searchCursor(this.#root, this.#matcher, this.#limit, this.#view, { backward, from })
+    return { cursor, backward, edge: from === undefined }
+  }
+
+  #found(block: SearchBlock): InspectorMatch[] {
+    return block.frozen ?? block.cursor.matches
+  }
+
+  #wants(block: SearchBlock): boolean {
+    return !block.frozen && !block.cursor.done && block.cursor.matches.length < this.#size
+  }
+
+  // The block started at an end and walked to the other: it holds every match.
+  #covers(block: SearchBlock): boolean {
+    return block.edge && !block.frozen && block.cursor.done && block.cursor.complete
+  }
+
+  // Moves from the match at walk index `from` of the shown block.
+  #move(from: number | null, direction: 1 | -1, skipped: number) {
+    const block = this.#block
+    const found = this.#found(block)
+    if (this.#covers(block) && !found.length) return
+    if (from === null) {
+      const position = this.#position
+      this.#position = undefined
+      if (position) return this.#wait(this.#open(direction === -1, position), 0, direction, skipped)
+      if (direction === 1 && !block.backward && block.edge) return this.#goto(block, 0, direction, skipped)
+      if (direction === -1 && this.#covers(block)) return this.#goto(block, found.length - 1, direction, skipped)
+      return this.#wait(this.#open(direction === -1), 0, direction, skipped)
+    }
+    // +1 goes on along the block's walk, -1 back toward where it started.
+    const along = block.backward ? -direction : direction
+    const next = from + along
+    if (next >= 0 && next < found.length) return this.#goto(block, next, direction, skipped)
+    if (next < 0) {
+      if (this.#covers(block)) return this.#goto(block, found.length - 1, direction, skipped)
+      // Back past the start of a block that began at an end: wrap to the other end.
+      if (block.edge) return this.#wait(this.#open(!block.backward), 0, direction, skipped)
+      return this.#wait(this.#open(!block.backward, found[0].path), 0, direction, skipped)
+    }
+    if (!block.cursor.done && found.length < this.#size) return this.#goto(block, next, direction, skipped)
+    if (this.#covers(block)) return this.#goto(block, 0, direction, skipped)
+    if (!block.cursor.done) {
+      // The walk paused just past the block's last match: the next block goes on from there.
+      block.frozen = found.slice()
+      block.cursor.clear()
+      return this.#wait(this.#open(block.backward, block.frozen.at(-1)!.path, block.cursor), 0, direction, skipped)
+    }
+    // At the end of the value: wrap around to the end it started from.
+    this.#wait(this.#open(block.backward), 0, direction, skipped)
+  }
+
+  // Goes to walk index `index` of `block`, waiting if it isn't found yet.
+  #goto(block: SearchBlock, index: number, direction: 1 | -1, skipped: number) {
+    if (index < this.#found(block).length) return this.#activate(block, index, direction, skipped)
+    this.#wait(block, index, direction, skipped)
+  }
+
+  #wait(block: SearchBlock, index: number, direction: 1 | -1, skipped: number) {
+    const old = this.#pending
+    if (old && old.block.cursor !== block.cursor && old.block.cursor !== this.#block.cursor) old.block.cursor.close()
+    this.#pending = { block, index, direction, skipped }
+    this.version++
+    this.#settle(this.#pending)
+  }
+
+  #settle(pending: SearchStep) {
+    if (this.#pending !== pending) return
+    const { block, index, direction, skipped } = pending
+    const found = this.#found(block)
+    if (index < found.length) {
+      this.#pending = null
+      return this.#activate(block, index, direction, skipped)
+    }
+    if (!block.cursor.done) return
+    this.#pending = null
+    // The shown block ended before the match wanted: step on from its last one.
+    if (block === this.#block) {
+      if (found.length) this.#move(found.length - 1, direction, skipped)
+      else { this.#active = null; this.version++ }
+      return
+    }
+    // A walk from a match found nothing more: wrap to the end it walks from.
+    if (!block.edge) return this.#wait(this.#open(block.backward), 0, direction, skipped)
+    // No match anywhere.
+    this.#show(block)
+    this.#active = null
+    this.version++
+  }
+
+  #show(block: SearchBlock) {
+    if (block.cursor !== this.#block.cursor) this.#block.cursor.close()
+    this.#block = block
+  }
+
+  #activate(block: SearchBlock, index: number, direction: 1 | -1, skipped: number) {
+    this.#show(block)
+    this.#active = index
+    this.version++
+    const found = this.#found(block)
+    // A key added in place can match without a row; pass over it, until
+    // stepping has passed every match the block can hold.
+    if (!this.#reachable || this.#reachable(found[index].path)) return
+    if (skipped < (this.#covers(block) ? found.length - 1 : this.#size)) this.#move(index, direction, skipped + 1)
+    else this.#active = null
+  }
 }
 
 /**

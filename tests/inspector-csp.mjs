@@ -1321,12 +1321,13 @@ for (const engine of engines) {
     await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
     // r/.b is the 1,001st match, which the search hasn't reached.
     assert.deepEqual(await marks(page, 'r/.b'), ['needle'])
-    // Back from the first match goes to the last one, which ends the search.
+    // Back from the first match reads from the end, so it finds the last match first.
     await searchField(page).press('Shift+Enter')
-    await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '1,000 of 1,000+', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b')
     await searchField(page).press('Enter')
-    await until(page, async () => await countText(page) === '1 of 1,001', 'Enter did not wrap to the first match')
+    await until(page, async () => await countText(page) === '1 of 1,000+', 'Enter did not wrap to the first match')
+    assert.equal(await currentId(page), 'r/.a/0')
   })
 
   test(`${name}: stepping past the 1,000th match finds the next`, async t => {
@@ -1342,9 +1343,12 @@ for (const engine of engines) {
       }
     })
     await until(page, async () => await countText(page) === '1,000 of 1,000+', `count is ${await countText(page)}`)
+    // The next block holds the 1,001st match. Matches may wrap around before it, so the count stays partial.
     await searchField(page).press('Enter')
-    await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '1 of 1+', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b')
+    await searchField(page).press('Enter')
+    await until(page, async () => await currentId(page) === 'r/.a/0', 'Enter did not wrap to the first match')
   })
 
   test.fast(`${name}: a long search runs between frames, with a loader`, async t => {
