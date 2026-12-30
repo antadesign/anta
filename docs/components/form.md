@@ -211,7 +211,7 @@ import { Button, Dialog, Form, Input, Select, Text, Title } from '@antadesign/an
 export default function Demo() {
   const [open, setOpen] = useState(false)
   const [created, setCreated] = useState<string | null>(null)
-  const createKey = (event: SubmitEvent) => {
+  const createReportLink = (event: SubmitEvent) => {
     event.preventDefault()
     setCreated(String(new FormData(event.currentTarget as HTMLFormElement).get('name')))
     setOpen(false)
@@ -219,21 +219,21 @@ export default function Demo() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Create API key</Button>
+      <Button onClick={() => setOpen(true)}>Create report link</Button>
       {created && <Text>Created {created}.</Text>}
       <Dialog
         open={open}
         onStateChange={(_e, { next }) => setOpen(next)}
-        header={<Title level={4}>Create API key</Title>}
+        header={<Title level={4}>Create report link</Title>}
         footer={
           <>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" form="create-key" priority="primary">Create key</Button>
+            <Button type="submit" form="create-report-link" priority="primary">Create link</Button>
           </>
         }
       >
-        <Form id="create-key" onSubmit={createKey}>
-          <Input name="name" label="Name" required placeholder="key_xxxxxxxx" hint="Change it to something recognizable, like where the key is used." />
+        <Form id="create-report-link" onSubmit={createReportLink}>
+          <Input name="name" label="Name" required placeholder="Weekly status report" hint="Choose a name that helps you find the link later." />
           <Select
             name="expiration"
             label="Expiration"
@@ -251,7 +251,7 @@ export default function Demo() {
 }
 ```
 
-Select **Create API key**, leave **Name** empty, and select **Create key**.
+Select **Create report link**, leave **Name** empty, and select **Create link**.
 The browser blocks submission and keeps the dialog open. Enter a name and
 submit again.
 
@@ -598,7 +598,7 @@ form attributes, validation, and the `submit` event as usual.
 <form data-anta>
   <a-input name="name"><span slot="label">Name</span></a-input>
   <a-button role="button" tabindex="0" type="submit" priority="primary">
-    <a-button-label>Create key</a-button-label>
+    <a-button-label>Create link</a-button-label>
   </a-button>
 </form>
 ```
