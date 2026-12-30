@@ -511,7 +511,7 @@ details such as validation or the option that changed.
 | --- | --- | --- | --- |
 | Input, InputTime | `value` | Text or time as you edit. Committing the edit alone doesn’t report it again. | `input` while editing, `change` on commit |
 | InputAutocomplete | `value` | Text as you edit or choose a suggestion | The inner Input emits `input`, and menu items emit `click`. |
-| InputDate | `value` | The resolved ISO date or date-time. Unreadable text stays a draft. | The inner Input emits `input` and `change`. The Calendar emits `statechange` for a pick. |
+| InputDate | `value` | The ISO date or date-time as typed text resolves or you pick a date, and `''` on clear. Unreadable text stays a draft and makes the field invalid. | The inner Input emits `input` and `change`. The Calendar emits `statechange` for a pick. |
 | Select, SelectFaceted | `value` | The requested option, options, or filter values | Menu item activation uses `click`. The wrapper calls `onValueChange` for selection changes. |
 | Slider | `value` | The requested number or range during a drag or keyboard step | `input` carries the request. `change` carries the final request, also available through `onValueCommit`. |
 | Checkbox, Switch | `checked` | The requested checked state | `statechange` requests a toggle. `change` reports an applied toggle. |
@@ -542,7 +542,7 @@ read `event.type`.
 | Checkbox, Switch, RadioGroup, or Calendar updates its controlled prop using `onStateChange`. | Use `onValueChange` for the requested value. Pass the result back as `checked` or `value`. Keep `onStateChange` where you veto requests or handle Calendar or RadioGroup reset and restore details. |
 | Checkbox, Switch, RadioGroup, or Calendar uses `onValueChange` to observe a change already applied. | Use `onChange`. Read the applied value from the event’s current target. Read `checked` and, for Checkbox, `indeterminate` to inspect the applied checked state. |
 | Select reads `attrs.value` for the option that changed. | Check `'all' in details` first. For a single option pick or toggle, use `details.option.value`. The first argument is the full selection. |
-| InputDate reads `attrs.value`. | Read the ISO string from the first argument. The second argument still carries `name`. |
+| InputDate reads `attrs.value` or saves from `onValueChange` on blur. | Read the ISO string from the first argument. The second argument still carries `name`. The callback reports recognized dates as you type. Use the form's `onSubmit` to save the value when the user submits. |
 
 ```tsx
 // Before

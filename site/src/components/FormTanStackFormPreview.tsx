@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { useForm, useStore, type AnyFieldApi } from '@tanstack/react-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
+import type { AInputElement } from '@antadesign/anta/elements/a-input'
 import { focusFirstError } from './focus-first-form-error'
 import { useElements } from './useElements'
 
@@ -58,8 +59,8 @@ const FORM_ID = 'launch-tanstack-form'
 // The browser's own rule for an email address, the one `type="email"` applies.
 const isEmail = (text: string) => Object.assign(document.createElement('input'), { type: 'email', value: text }).checkValidity()
 
-// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
-const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
+// With noValidate, ask the date field to report an unreadable draft.
+const dateIsValid = () => document.querySelector<AInputElement>(`#${FORM_ID} [name="startDate"]`)?.reportValidity() ?? true
 
 // A critical status shows the field's first message in place of the hint, once the field was visited.
 const feedback = (field: AnyFieldApi, hint?: string) => field.state.meta.isTouched && field.state.meta.errors.length ? { status: 'critical' as const, hint: String(field.state.meta.errors[0]) } : { hint }
@@ -79,7 +80,7 @@ export default function FormTanStackFormPreview() {
       // The output is set here too, from the values this call was given. TanStack Form calls `onSubmit`
       // only if every field is still valid afterward, and a field can change while the server answers.
       onSubmitAsync: async ({ value }) => {
-        if (dateIsUnread()) return 'Start date is not a date'
+        if (!dateIsValid()) return 'Start date is not a date'
         const refused = await launch(value)
         if (refused) return { fields: { image: refused } }
         setLaunched(value)

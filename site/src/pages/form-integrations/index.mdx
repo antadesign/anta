@@ -48,10 +48,12 @@ React Hook Form keeps a server error until you edit the field. In the Formik
 and TanStack Form examples, moving focus out of the field also clears the
 server message when the next validation passes.
 
-InputDate keeps unreadable text while the library holds the last parsed date.
-The field marks the draft invalid when parsing fails on blur or Enter. The
-examples check the field with `:invalid` after focus moves to the submit button.
-They also change the field's `key` on reset to clear the draft.
+InputDate reports recognized dates as you type and an empty string when you
+clear the field. An unreadable draft invalidates the field while the library
+still holds the last recognized date. With `noValidate`, the examples call the
+date field's `reportValidity()` before sending the library's values. When it
+returns `false`, the field shows the format hint and the example stops the submission.
+The examples change InputDate's `key` on reset to clear the draft.
 
 ## Reset
 

@@ -94,7 +94,7 @@ export class AInputElement extends HTMLElementBase {
   static observedAttributes = [
     ...FORWARDED, ...SHADOW_ARIA_ATTRIBUTES,
     'value', 'defaultvalue', 'multiline', 'button', 'rows', 'maxrows', 'status', 'disabled',
-    'form-value',
+    'form-value', 'data-anta-input-error',
   ]
 
   private internals?: ElementInternals
@@ -310,6 +310,7 @@ export class AInputElement extends HTMLElementBase {
       return
     }
     if (name === 'status') { this.syncStatus(); this.updateValidity(); return }
+    if (name === 'data-anta-input-error') { this.updateValidity(); return }
     if (name === 'disabled') { this.syncDisabled(); return }
     // Controlled value: apply only when the attribute is PRESENT. Removing it
     // (controlled → uncontrolled) keeps the current text, like a native input —
@@ -682,8 +683,10 @@ export class AInputElement extends HTMLElementBase {
     // tooShort/tooLong, … — onto the host so the surrounding <form> sees them.
     // An explicit `status="critical"` layers a customError on top when the
     // control is otherwise valid (so an app-level error still blocks submission).
-    if (this.getAttribute('status') === 'critical' && c.validity.valid) {
-      this.internals.setValidity({ customError: true }, 'Invalid value.', c)
+    const error = this.getAttribute('data-anta-input-error')
+      || (this.getAttribute('status') === 'critical' ? 'Invalid value.' : '')
+    if (error && c.validity.valid) {
+      this.internals.setValidity({ customError: true }, error, c)
     } else {
       this.internals.setValidity(c.validity, c.validationMessage, c)
     }

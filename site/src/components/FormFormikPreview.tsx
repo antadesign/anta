@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { FieldArray, FormikProvider, getIn, useFormik, type FormikErrors, type FormikProps } from 'formik'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
+import type { AInputElement } from '@antadesign/anta/elements/a-input'
 import { focusFirstError } from './focus-first-form-error'
 import { useElements } from './useElements'
 
@@ -71,8 +72,8 @@ function validate(run: Run) {
 
 const FORM_ID = 'launch-formik'
 
-// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
-const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
+// With noValidate, ask the date field to report an unreadable draft.
+const dateIsValid = () => document.querySelector<AInputElement>(`#${FORM_ID} [name="startDate"]`)?.reportValidity() ?? true
 
 /** Formik handlers shared by the fields in this example. */
 const handlers = (formik: FormikProps<Run>, name: string) => ({
@@ -100,7 +101,7 @@ export default function FormFormikPreview() {
     validate,
     onSubmit: async (run, { setFieldError }) => {
       setLaunched(null)
-      if (dateIsUnread()) return
+    if (!dateIsValid()) return
       const refused = await launch(run)
       if (refused) setFieldError('image', refused)
       else setLaunched(run)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Controller, useFieldArray, useForm, useWatch, type ControllerFieldState } from 'react-hook-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
+import type { AInputElement } from '@antadesign/anta/elements/a-input'
 import { focusFirstError } from './focus-first-form-error'
 import { useElements } from './useElements'
 
@@ -58,8 +59,8 @@ const FORM_ID = 'launch-react-hook-form'
 // The browser's own rule for an email address, the one `type="email"` applies.
 const isEmail = (text: string) => Object.assign(document.createElement('input'), { type: 'email', value: text }).checkValidity()
 
-// InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
-const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
+// With noValidate, ask the date field to report an unreadable draft.
+const dateIsValid = () => document.querySelector<AInputElement>(`#${FORM_ID} [name="startDate"]`)?.reportValidity() ?? true
 
 // A critical status shows the library's message in place of the hint.
 const feedback = (state: ControllerFieldState, hint?: string) => state.error ? { status: 'critical' as const, hint: state.error.message } : { hint }
@@ -81,7 +82,7 @@ export default function FormReactHookFormPreview() {
 
   const submit = handleSubmit(async run => {
     setLaunched(null)
-    if (dateIsUnread()) return
+    if (!dateIsValid()) return
     const refused = await launch(run)
     if (refused) setError('image', { type: 'server', message: refused })
     else setLaunched(run)
