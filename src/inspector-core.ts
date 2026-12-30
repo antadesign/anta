@@ -2230,17 +2230,28 @@ export class SearchBlocks {
    *  hand is done. Without a deadline it runs that work to the end. */
   run(until: { deadline?: number } = {}): void {
     if (this.#closed) return
-    for (;;) {
+    let block = this.#work()
+    while (block) {
       const pending = this.#pending
-      const block = pending?.block ?? this.#block
-      if (!pending && !this.#wants(block)) return
-      if (block.cursor.closed) { this.#pending = null; return }
       const before = block.cursor.matches.length
       block.cursor.run({ deadline: until.deadline, matches: this.#size })
       if (block.cursor.matches.length !== before || block.cursor.done) this.version++
       if (pending) this.#settle(pending)
-      if (until.deadline !== undefined && (this.#view.now ?? (() => performance.now()))() >= until.deadline) return
+      block = this.#past(until.deadline) ? undefined : this.#work()
     }
+  }
+
+  // The block with search left to do: a waiting step's, or the current block
+  // while it fills. A waiting step whose walk was closed is dropped.
+  #work(): SearchBlock | undefined {
+    const block = this.#pending?.block ?? this.#block
+    if (block.cursor.closed) { this.#pending = null; return undefined }
+    if (!this.#pending && !this.#wants(block)) return undefined
+    return block
+  }
+
+  #past(deadline: number | undefined): boolean {
+    return deadline !== undefined && (this.#view.now ?? (() => performance.now()))() >= deadline
   }
 
   /** Ends the search, closing every walk. */
