@@ -143,8 +143,9 @@ still exist. In the example below, select **Show seed 43** to switch runs. The
 
 Inspector caches what it reads from `data`, so it doesn't show changes made
 to the same object in place. To show those changes, pass a new value to the
-`data` prop. Search reads the value again each time the query changes, so it
-can match changes made in place that the rows don't show. If the value
+`data` prop. Search matches the rows as they show the value. Past the rows
+read so far, it reads the current value, so it can count a key added in place
+that no row shows. Stepping through matches skips that key. If the value
 contains a Proxy, its traps run on every change to the query. Getters never
 run. A search of a large value runs in the background, so a change made in
 place while it runs can show in some of its results and not others.

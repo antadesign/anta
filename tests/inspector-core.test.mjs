@@ -1421,6 +1421,54 @@ test('rowMatch picks the key, then the value', () => {
   assert.equal(core.rowMatch(none.value, core.keyText(none), test), undefined)
 })
 
+test('rows reading part of the value first leave search\'s results unchanged', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    const fresh = core.searchNodes(core.describe(value, opts), () => true)
+    const root = core.describe(value, opts)
+    // Read a prefix of every group the rows would show, down two levels.
+    const read = (node, depth) => {
+      if (depth > 2) return
+      for (const part of node.parts) {
+        if (part.type === 'value') read(part.node, depth + 1)
+        else if (part.type === 'group' && !part.group.paged) {
+          const n = tc.draw(gs.integers({ minValue: 0, maxValue: 4 }), 'read')
+          for (let i = 0; i < n; i++) { const child = part.group.childAt(i); if (child) read(child.value, depth + 1) }
+        }
+      }
+    }
+    read(root, 0)
+    assert.deepEqual(core.searchNodes(root, () => true), fresh)
+  }, settings)
+})
+
+test('search reads the children rows have read as the rows show them, after a change in place', () => {
+  const keys = value => core.searchNodes(core.describe(value), /needle/).matches.map(m => core.inspectorPathKey(m.path))
+  // Rows read a and b; then a is deleted and d added. Search still finds c.
+  const moved = { a: 1, b: 2, c: 'needle' }
+  let root = core.describe(moved)
+  root.groups[0].childAt(1)
+  delete moved.a
+  moved.d = 'x'
+  assert.deepEqual(core.searchNodes(root, /needle/).matches.map(m => core.inspectorPathKey(m.path)), ['r/.c'])
+  // A child the rows have read matches as they show it.
+  const changed = { a: 'needle', b: 1 }
+  root = core.describe(changed)
+  root.groups[0].childAt(0)
+  changed.a = 'x'
+  assert.deepEqual(core.searchNodes(root, /needle/).matches.map(m => core.inspectorPathKey(m.path)), ['r/.a'])
+  // Past the children read, search reads the current value. A key added after
+  // the rows began reading has no row: Inspector skips it when stepping.
+  const added = { a: 1, b: 2 }
+  root = core.describe(added)
+  root.groups[0].childAt(0)
+  added.z = 'needle'
+  assert.deepEqual(core.searchNodes(root, /needle/).matches.map(m => core.inspectorPathKey(m.path)), ['r/.z'])
+  assert.equal(core.nodeAt(root, 'r/.z'), undefined)
+  assert.deepEqual(keys({ a: 'needle' }), ['r/.a'])
+})
+
 test('a row matches once, and its key wins over its value', () => {
   assert.deepEqual(searchKeys({ x: 'x', y: 'x' }, /x/), ['r/.x key', 'r/.y value'])
 })

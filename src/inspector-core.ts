@@ -484,8 +484,8 @@ export class InspectGroup {
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
-  // Custom-type children from `stream`, kept so `to_repr` runs once.
-  #kept = new Map<number, InspectChild>()
+  // Custom-type children from `stream`, by segment key, kept so `to_repr` runs once.
+  #kept = new Map<string, InspectChild>()
 
   constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
     this.open = open
@@ -507,7 +507,8 @@ export class InspectGroup {
         this.#iterator ??= this.#source()
         const result = this.#iterator.next()
         if (result.done) this.#done = true
-        else this.#cache.push(this.#kept.get(this.#cache.length) ?? result.value)
+        // Keys are built only while something is kept, so plain reads cost nothing extra.
+        else this.#cache.push((this.#kept.size ? this.#kept.get(segment_key_of(result.value)) : undefined) ?? result.value)
       } catch {
         this.#done = true
       }
@@ -515,21 +516,34 @@ export class InspectGroup {
     return this.#cache[index]
   }
 
-  /** Every child in order, without caching them. @internal */
+  /** Every child in order, without caching them: the children read so far,
+   *  as the rows show them, then the rest of the current value. @internal */
   *stream(): Generator<InspectChild> {
     if (this.#done) { yield* this.#cache; return }
+    const read = this.#cache.slice()
+    yield* read
     let iterator: Iterator<InspectChild>
     try { iterator = this.#source() } catch { return }
-    for (let i = 0; ; i++) {
+    // Children named by position, as an array's are, skip the ones read by
+    // count. A property can move when the value changes in place, so those
+    // skip by key.
+    const positional = read.length > 0 && POSITIONAL.has(read[0].value.segments[read[0].value.segments.length - 1].type)
+    const shown = read.length && !positional ? new Set(read.map(segment_key_of)) : undefined
+    let skip = positional ? read.length : 0
+    for (;;) {
       let result: IteratorResult<InspectChild>
       try { result = iterator.next() } catch { return }
       if (result.done) return
-      const child = this.#cache[i] ?? this.#kept.get(i) ?? result.value
+      if (skip > 0) { skip--; continue }
+      const key = shown || this.#kept.size ? segment_key_of(result.value) : undefined
+      if (key !== undefined && shown?.has(key)) continue
+      const kept = key === undefined ? undefined : this.#kept.get(key)
+      const child = kept ?? result.value
       // Keep the child even when the caller stops early, which returns here.
       try {
         yield child
       } finally {
-        if (i >= this.#cache.length && !this.#kept.has(i) && holds_custom(child)) this.#kept.set(i, child)
+        if (!kept && holds_custom(child)) this.#kept.set(key ?? segment_key_of(child), child)
       }
     }
   }
@@ -558,6 +572,9 @@ export class InspectGroup {
     return { items, more: this.childAt(offset + items.length) !== undefined }
   }
 }
+
+const POSITIONAL: ReadonlySet<InspectorPathSegment['type']> = new Set(['index', 'item', 'part'])
+const segment_key_of = (child: InspectChild) => segmentKey(child.value.segments[child.value.segments.length - 1])
 
 const holds_custom = (child: InspectChild) =>
   Node.retains(child.value) || (child.key !== undefined && !Array.isArray(child.key) && Node.retains(child.key as InspectNode))

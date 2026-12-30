@@ -320,9 +320,16 @@ export const Inspector = ({
   const currentKey = matchIndex !== null
     ? inspectorPathKey(matches[matchIndex].path)
     : currentPath && inspectorPathKey(currentPath)
-  const goTo = (index: number) => {
+  // A key added to the value in place can match without a row to show it.
+  // Stepping skips such a match, moving on in the same direction, until it
+  // has passed every match.
+  const goTo = (index: number, direction: 1 | -1, skipped = 0) => {
     const found = cursor?.matches[index]
     if (!found) return
+    if (nodeAt(root, inspectorPathKey(found.path)) === undefined) {
+      if (skipped < cursor.matches.length) step(direction, index, skipped + 1)
+      return
+    }
     setSearchIndex(index)
     // Open the rows above the match, as a request, so a controlled Inspector decides.
     const path = found.path
@@ -335,33 +342,34 @@ export const Inspector = ({
   }
   // A step past the matches found waits for the search to find more. It
   // applies once they're found: `next` at its index, `last` once the search ends.
-  const pending = useRef<{ cursor: NonNullable<typeof cursor>; to: "next" | "last"; index: number } | null>(null)
+  const pending = useRef<{ cursor: NonNullable<typeof cursor>; to: "next" | "last"; index: number; skipped: number } | null>(null)
   const settle = (live: NonNullable<typeof cursor>) => {
     const step = pending.current
     if (!step || step.cursor !== live) return
     const count = live.matches.length
     if (step.to === "next" && (count > step.index || live.done)) {
       pending.current = null
-      if (count) goTo(count > step.index ? step.index : 0)
+      if (count) goTo(count > step.index ? step.index : 0, 1, step.skipped)
     } else if (step.to === "last" && live.done) {
       pending.current = null
-      if (count) goTo(count - 1)
+      if (count) goTo(count - 1, -1, step.skipped)
     }
   }
   const latest = useRef({ settle })
   latest.current = { settle }
-  const step = (direction: 1 | -1) => {
+  // `from` is the match to step from, the current one unless skipping.
+  const step = (direction: 1 | -1, from = matchIndex, skipped = 0) => {
     if (!cursor) return
     const count = cursor.matches.length
     if (direction === 1) {
-      const index = matchIndex === null ? 0 : matchIndex + 1
-      if (index < count) return goTo(index)
-      if (cursor.done) return goTo(0)
-      pending.current = { cursor, to: "next", index }
+      const index = from === null ? 0 : from + 1
+      if (index < count) return goTo(index, 1, skipped)
+      if (cursor.done) return goTo(0, 1, skipped)
+      pending.current = { cursor, to: "next", index, skipped }
     } else {
-      if (matchIndex !== null && matchIndex > 0) return goTo(matchIndex - 1)
-      if (cursor.done) return goTo(count - 1)
-      pending.current = { cursor, to: "last", index: 0 }
+      if (from !== null && from > 0) return goTo(from - 1, -1, skipped)
+      if (cursor.done) return goTo(count - 1, -1, skipped)
+      pending.current = { cursor, to: "last", index: 0, skipped }
     }
     const more = direction === 1 ? count + SEARCH_MATCH_LIMIT : Infinity
     if (slicing) setWant({ cursor, count: more })
@@ -506,7 +514,7 @@ export const Inspector = ({
           partial={partial}
           busy={busy}
           index={matchIndex}
-          onStep={step}
+          onStep={direction => step(direction)}
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
         />
       )}
