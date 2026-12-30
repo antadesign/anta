@@ -1,10 +1,13 @@
 # Form
 
-`Form` renders a native `<form>` and aligns field labels. The layout follows the width available to the form.
+Use Form to align field labels and arrange controls in columns. Labels stack
+above their controls when space runs out. The browser handles validation and
+submission through the native `<form>`.
 
 ## Label and field
 
-In the wide example, **Config image** sits beside the input. In the narrow one, it moves above it.
+**Config image** sits beside its input when the form has enough room for both.
+In a narrow form, the label moves above the input.
 
 **Up to 500px**
 
@@ -19,7 +22,10 @@ In the wide example, **Config image** sits beside the input. In the narrow one, 
 </Form>
 ```
 
-Place fields directly inside `Form` to align them. An `Input`, `InputTime`, or `RadioGroup` can share a label column. Checkboxes, switches, sliders, and buttons line up with the controls. Fields inside a `<fieldset>` or `<div>` keep their own layout.
+Place fields directly inside Form to align them. Input, InputTime, and
+RadioGroup share a label column. Checkboxes, switches, sliders, and buttons
+align with the controls. Fields inside a `<fieldset>` or `<div>` keep their
+own layout.
 
 For a group of radio buttons, give the group a label such as **Session duration**.
 
@@ -43,7 +49,9 @@ For a group of radio buttons, give the group a label such as **Session duration*
 
 ## Label width
 
-Use `labelWidth` to give short labels like **Key** and **Value** a narrower column. Set it to `'100%'` to stack separate field labels at every width. `fieldMin` sets how narrow an input can get beside its label before the label moves above it.
+Use `labelWidth` to narrow the label column for short labels such as **Key**
+and **Value**. Set it to `'100%'` to stack labels at any width. Use `fieldMin`
+to set the target minimum width of a control beside its label.
 
 **72px label column**
 
@@ -65,7 +73,8 @@ Use `labelWidth` to give short labels like **Key** and **Value** a narrower colu
 
 ## Columns
 
-Use `columns={2}` to put two fields on a row when there's room. The form drops to one column when two columns of `fieldMin` and the gap between them no longer fit.
+Set `columns={2}` to fit up to two fields per row. The form uses one column
+when there’s too little room for two columns at `fieldMin` plus the gap.
 
 **Up to 720px**
 
@@ -81,11 +90,15 @@ Use `columns={2}` to put two fields on a row when there's room. The form drops t
 </Form>
 ```
 
-If a hint makes its row taller, all the fields in the following row move down together.
+The tallest field sets the row height. If a hint wraps, the fields in the
+following row stay aligned.
 
 ## Actions
 
-To put buttons on one row, put a `Box` with `display="flex"` directly inside `Form`, with the submit `Button` directly inside the `Box`. `Form` lines the row up with the first column of controls. On a long form, use `position: sticky` in your own CSS to keep the row in view while the fields scroll.
+To group actions on one row, place a flex Box directly inside Form and put
+the submit button directly inside the Box. Form aligns the row with the
+first column of controls. On long forms, use `position: sticky` to keep the
+actions visible while the fields scroll.
 
 ```tsx
 <div style={{ blockSize: '220px', overflow: 'auto', overscrollBehavior: 'none', paddingInlineEnd: '16px' }}>
@@ -116,11 +129,13 @@ To put buttons on one row, put a `Box` with `display="flex"` directly inside `Fo
 }
 ```
 
-Scroll through the setup fields. The buttons stay at the bottom of the scroll area, and the fields pass under them.
+Scroll through the setup fields to see the actions stay at the bottom.
 
 ## Submit hotkey
 
-`Form` has no submit hotkey of its own. To submit with Ctrl+Enter or Cmd+Enter, handle `onKeyDown` on the form and click its submit `Button`.
+To add a submit shortcut, handle `onKeyDown` on the form. When the user
+presses Ctrl+Enter or
+Cmd+Enter, call `click()` on the submit button.
 
 ```tsx
 import { useState } from 'preact/hooks'
@@ -135,8 +150,7 @@ export default function Demo() {
 
   const submitOnModEnter = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
-    // A focused Button, radio, or InputDate has already used Enter. Skip a
-    // held key and an IME composition too.
+    // Skip keystrokes a control handled, key repeats, and text composition.
     if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return
     // An open Select menu sits inside the form, and its search field is an Input.
     if ((event.target as Element).closest('a-menu')) return
@@ -168,20 +182,27 @@ export default function Demo() {
 
 In **Notes**, press Enter to start a new line. Press Ctrl+Enter or Cmd+Enter to save.
 
-Before you add the hotkey to another form, check what Enter does in each of its fields. These controls use the key themselves, with or without the modifier, and the handler leaves it to them:
+The example skips events a focused control has handled and events from
+inside a menu. Before copying the shortcut, test it from the controls in
+your form. With plain Enter, a focused radio selects its option,
+InputDate commits a typed date, and InputAutocomplete accepts a highlighted
+suggestion.
 
-- A focused `Button` takes the key. Move focus to **Reset** and press Ctrl+Enter: the form resets and nothing is saved.
-- In a `RadioGroup`, Enter selects the focused option.
-- An `InputDate` commits the date being typed. An `InputAutocomplete` with a suggestion highlighted takes the suggestion.
-- An open `Select` menu keeps its keys. Without the `a-menu` check, the hotkey would submit from its search field.
+By default, the example selects the first submit button inside the form. It
+also checks for a button associated by the form’s `id` if needed. When a form
+has separate **Save draft** and **Publish** actions, select the intended
+button explicitly in your handler.
 
-The handler clicks the first submit `Button` inside the form, or the first one outside it that names the form by `id`. It doesn't read `priority`. In a form with both a Save draft and a Publish button, choose which one the hotkey activates. With no submit `Button`, the handler leaves the key alone.
-
-The hotkey submits before a focused text field fires `change`, which follows when the field loses focus. Read the values from the form in `onSubmit`.
+The shortcut can submit while a text field still has focus. Read its latest
+text from `FormData` in `onSubmit`. If a form library owns the value, connect
+the field’s `onValueChange` so the library receives edits while you type.
 
 ## Submit button outside the form
 
-To submit from a `Dialog` footer, give the form an `id` and pass the same value to the submit `Button`'s `form` prop. `Button` looks the form up by that `id` in the document and collects its values from there. It can't reach a form inside a shadow root. For that form, use a native submit button inside it.
+To submit from a Dialog footer, give the form an `id` and pass that value
+to the submit button’s `form` prop. Anta’s Button looks up that ID in the
+document. When the form is inside a shadow root, use a native submit button
+inside the form.
 
 ```tsx
 import { useState } from 'preact/hooks'
@@ -230,15 +251,20 @@ export default function Demo() {
 }
 ```
 
-Open **Create API key**, leave **Name** empty, and select **Create key**. The required field keeps the dialog open until you enter a name and submit.
+Select **Create API key**, leave **Name** empty, and select **Create key**.
+The browser blocks submission and keeps the dialog open. Enter a name and
+submit again.
 
 ## Composed example
 
-This example groups run settings into sections. Under **Custom attributes**, entering a key adds another row, and each attribute needs both a key and a value. Select **Setup mode** and **Faults** is disabled. Its selected values are left out when you submit the form.
+Group related run settings with Expander. Fields inside a section use their
+own layout. Set `labelWidth="100%"` to stack labels on the fields directly
+inside Form as well.
 
-Each section is an `Expander`. Fields inside a section keep their own stacked layout, so `labelWidth="100%"` stacks the fields outside the sections the same way. The footer's submit `Button` names the form by `id`.
-
-The form uses `Input`, `Select`, `Slider`, `RadioGroup`, `InputDate`, `InputTime`, `InputAutocomplete`, `Checkbox`, and `Switch`. Give each one a `name` to submit its value. A disabled field, an unchecked `Checkbox` or `Switch`, and a multiple `Select` with nothing selected add no entry to the form's data.
+Give each field a `name` to include its value in `FormData`. The browser
+omits disabled fields, unchecked checkboxes and switches, and multiple
+selects with no selection. In this example, **Setup mode** disables
+**Faults**, so the submitted data omits its selections.
 
 ```tsx
 import { useState } from 'preact/hooks'
@@ -382,11 +408,18 @@ export default function Demo() {
 }
 ```
 
-Open **Launch a test run** and enter a config image. Under **Custom attributes**, type `team` in **Key**, leave **Value** empty, and select **Launch the test run**. The dialog stays open and shows **Value is required**. Enter a value or clear the key, select **Setup mode**, and launch again. The launch message reports no faults.
+Select **Launch a test run** and fill in **Config image**. Under
+**Custom attributes**, enter `team` in **Key** to add another row.
+Leave **Value** empty and select **Launch the test run**. The dialog stays open and shows
+**Value is required**. Enter a value or clear the key, then try again with
+**Setup mode** selected. The confirmation reports no faults.
 
 ## Field errors
 
-`Form` adds no validation of its own. To show an error from your own check, set `status="critical"` on the field and put the message in its `hint`. `Input` exposes the hint as the field's accessible description.
+When an application check finds an error, set `status="critical"` and pass
+the message as the field’s `hint`. Input exposes that hint as its accessible
+description. A critical Input also fails browser validation. Clear the error
+when the field is corrected so the browser can submit it again.
 
 ```tsx
 import { useState } from 'preact/hooks'
@@ -458,13 +491,16 @@ export default function Demo() {
 }
 ```
 
-Type `team` in **Key**, leave **Value** empty, and select **Save attributes**. Focus moves to **Value**, which shows **Value is required**. Enter `platform` and save again to see **Saved 1 attribute.** A row with both fields empty is skipped. The rows below move down while the message shows.
+Enter `team` in **Key**, leave **Value** empty, and select **Save
+attributes**. Focus moves to **Value**, which shows **Value is required**.
+Enter `platform` and save again to see **Saved 1 attribute.** The form skips
+rows with both fields empty.
 
 ## Field events and callbacks
 
-Use `onValueChange={setValue}` to store edits in a controlled form. The first
-argument is the next value. A second argument, where present, gives context such
-as validation or the option that changed.
+Use `onValueChange` to store edits in a controlled form. Its first argument
+is the next value. Where a field supplies a second argument, it carries
+details such as validation or the option that changed.
 
 ```tsx
 <Input name="image" value={image} onValueChange={setImage} />
@@ -481,10 +517,10 @@ as validation or the option that changed.
 | Checkbox, Switch | `checked` | The requested checked state | `statechange` requests a toggle. `change` reports an applied toggle. |
 | RadioGroup, Calendar | `value` | The requested option or date | `statechange` requests a selection. `change` reports an applied selection. |
 
-Use `onInput` or `onChange` to receive the corresponding event. On Checkbox,
-Switch, RadioGroup, and Calendar, `onStateChange` receives the cancelable
-`statechange` event for a user action. It runs before `onValueChange`, so
-`event.preventDefault()` also skips the value callback.
+Use `onInput` to receive the editing event and `onChange` to receive the
+commit or applied change event. On Checkbox, Switch, RadioGroup, and
+Calendar, use `onStateChange` to intercept a user request. When you call
+`event.preventDefault()` there, the field skips `onValueChange`.
 
 ## Form libraries
 
@@ -495,9 +531,9 @@ bindings for [React Hook Form](https://anta.design/form-integrations/react-hook-
 
 ## Migrate field callbacks
 
-Search for `onValueChange`, `onStateChange`, and handlers that read
-`event.type` in forms. Check which component owns each callback, including
-calls inside shared field wrappers. Use this table to choose the replacement.
+When migrating a form, check which component owns each `onValueChange`
+or `onStateChange` handler. Include shared field wrappers and handlers that
+read `event.type`.
 
 | Existing code | Migration |
 | --- | --- |
@@ -528,10 +564,11 @@ annotation and let the callback infer its value type. Slider’s
 `onValueCommit` still accepts the event and a snapshot. For Tabs and Steps,
 keep their existing event-first handlers.
 
-When updating an app, verify a focused field submits its latest edit, blur
-doesn’t repeat the value callback, and any existing commit or veto behavior
-still works. A controlled field reports a request even when its parent chooses
-to keep the current value.
+After migrating, submit with a text field still focused to check that you
+receive the latest edit. Check that blurring the field leaves the value
+callback silent and that any commit or cancellation handlers still work.
+A controlled field reports the request even when its parent keeps the current
+value.
 
 ## Component props
 
@@ -552,7 +589,10 @@ to keep the current value.
 
 ## Native HTML
 
-`Form` renders a native `<form data-anta>` and no custom element. Outside JSX, add `data-anta` to a `<form>` and import `@antadesign/anta/elements/a-form` for the same layout. The `a-input` and `a-button` below also need `@antadesign/anta/elements`. The form keeps its own attributes, its validation, and its `submit` event.
+To apply the layout in HTML, add `data-anta` to a native `<form>` and import
+`@antadesign/anta/elements/a-form`. The example also needs
+`@antadesign/anta/elements` to register `a-input` and `a-button`. Use native
+form attributes, validation, and the `submit` event as usual.
 
 ```html
 <form data-anta>
@@ -565,7 +605,11 @@ to keep the current value.
 
 ## Styling
 
-To share a layout across forms, set the CSS variables on a common ancestor. `--form-label-width` and `--form-label-gap` default to `140px` and `12px`. `--form-field-min` defaults to `200px`, and `--form-columns` defaults to `1`. Use `row-gap` to change the space between rows. The default column gap is `24px`.
+Set the layout variables on a common ancestor to share settings across
+forms. The defaults are `140px` for `--form-label-width`, `12px` for
+`--form-label-gap`, `200px` for `--form-field-min`, and `1` for
+`--form-columns`. Use `row-gap` to change the space between rows. The
+default column gap is `24px`.
 
 ```css
 /* The class is only for the demo. Put the variables on any ancestor of the forms. */

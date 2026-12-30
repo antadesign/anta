@@ -13,8 +13,7 @@ export default function FormKeysPreview() {
 
   const submitOnModEnter = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
-    // A focused Button, radio, or InputDate has already used Enter. Skip a
-    // held key and an IME composition too.
+    // Skip keystrokes a control handled, key repeats, and text composition.
     if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return
     // An open Select menu sits inside the form, and its search field is an Input.
     if ((event.target as Element).closest('a-menu')) return
