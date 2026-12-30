@@ -530,10 +530,7 @@ export class InspectGroup {
     const positional = read.length > 0 && POSITIONAL.has(read[0].value.segments[read[0].value.segments.length - 1].type)
     const shown = read.length && !positional ? new Set(read.map(segment_key_of)) : undefined
     let skip = positional ? read.length : 0
-    for (;;) {
-      let result: IteratorResult<InspectChild>
-      try { result = iterator.next() } catch { return }
-      if (result.done) return
+    for (let result = read_next(iterator); !result.done; result = read_next(iterator)) {
       if (skip > 0) { skip--; continue }
       const key = shown || this.#kept.size ? segment_key_of(result.value) : undefined
       if (key !== undefined && shown?.has(key)) continue
@@ -578,6 +575,11 @@ const segment_key_of = (child: InspectChild) => segmentKey(child.value.segments[
 
 const holds_custom = (child: InspectChild) =>
   Node.retains(child.value) || (child.key !== undefined && !Array.isArray(child.key) && Node.retains(child.key as InspectNode))
+
+// The iterator's next result, or done if reading it throws.
+function read_next<T>(iterator: Iterator<T>): IteratorResult<T> {
+  try { return iterator.next() } catch { return { done: true, value: undefined } }
+}
 
 const empty_slots_text = (count: number) => `<${count} empty slot${count === 1 ? '' : 's'}>`
 
@@ -1696,15 +1698,21 @@ export function deepOpen(root: InspectNode, state: RowState, id: string, open: b
   if (!open || !subtree) return result
   result.add(id)
   if (subtree.node?.kind === 'string') return result
-  for (;;) {
-    const rows = visibleRows(root, { ...state, open: result }).filter(row => within(row.id))
-    if (rows.length >= limit) break
-    let next: Openable | undefined
-    for (const row of rows) if (opens_deep(row) && (!next || row.depth < next.depth)) next = row
-    if (!next) break
+  let next = next_to_open(root, state, result, within, limit)
+  while (next) {
     result.add(next.id)
+    next = next_to_open(root, state, result, within, limit)
   }
   return result
+}
+
+// The shallowest row in the subtree that can open, or none once it shows `limit` rows.
+function next_to_open(root: InspectNode, state: RowState, open: Set<string>, within: (id: string) => boolean, limit: number): Openable | undefined {
+  const rows = visibleRows(root, { ...state, open }).filter(row => within(row.id))
+  if (rows.length >= limit) return undefined
+  let next: Openable | undefined
+  for (const row of rows) if (opens_deep(row) && (!next || row.depth < next.depth)) next = row
+  return next
 }
 
 /** Options for `inspectorExpandToPath`, matching the Inspector it's for. */
@@ -1753,12 +1761,12 @@ export function expandToPath(root: InspectNode, open: readonly string[], path: I
         if (child && segmentKey(child.value.segments[child.value.segments.length - 1]) === step) next = child.value
         return
       }
-      for (let position = 0; ; position++) {
+      const count = part.group.count()
+      for (let position = 0; position < count; position++) {
         const child = part.group.childAt(position)
-        if (!child) return
-        if (segmentKey(child.value.segments[child.value.segments.length - 1]) !== step) continue
+        if (!child || segmentKey(child.value.segments[child.value.segments.length - 1]) !== step) continue
         next = child.value
-        for (const [start, end] of chunkPath(part.group.count(), position, chunkSize)) add(`${key}~g${p}~${start}-${end}`)
+        for (const [start, end] of chunkPath(count, position, chunkSize)) add(`${key}~g${p}~${start}-${end}`)
         return
       }
     })
