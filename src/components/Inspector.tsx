@@ -269,14 +269,19 @@ export const Inspector = ({
   // `searchIndex` is the current match, null until the first step.
   const [query, setQuery] = useState("")
   const [searchIndex, setSearchIndex] = useState<number | null>(null)
+  // Clear the query when search turns off.
+  if (!searchable && query) { setQuery(""); setSearchIndex(null) }
   const matcher = useMemo<InspectorMatcher | null>(
     () => !searchable || !query.trim() ? null : searchMatcher ? searchMatcher(query) : matchQueryRegex(query),
     [searchable, query, searchMatcher],
   )
   // A custom type's list is searched only as far as its pages are shown.
+  const listPages = [...pages].filter(([key]) => /~g\d+$/.test(key))
+  const listPagesKey = JSON.stringify(listPages)
+  const searchPages = useMemo(() => new Map(listPages), [listPagesKey])
   const search = useMemo(
-    () => matcher ? searchNodes(root, matcher, undefined, { pages, chunkSize }) : NO_SEARCH,
-    [root, matcher, pages, chunkSize],
+    () => matcher ? searchNodes(root, matcher, undefined, { pages: searchPages, chunkSize }) : NO_SEARCH,
+    [root, matcher, searchPages, chunkSize],
   )
   const matches = search.matches
   const matchFields = useMemo(
@@ -298,7 +303,11 @@ export const Inspector = ({
   const step = (direction: 1 | -1) => {
     const count = matches.length
     if (!count) return
-    const index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
+    // A key added to the value in place can match without a row to show it; skip it.
+    const shown = (i: number) => nodeAt(root, inspectorPathKey(matches[i].path)) !== undefined
+    let index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
+    for (let tries = 1; tries < count && !shown(index); tries++) index = (index + direction + count) % count
+    if (!shown(index)) return
     setSearchIndex(index)
     // Open the rows above the match, as a request, so a controlled Inspector decides.
     const path = matches[index].path

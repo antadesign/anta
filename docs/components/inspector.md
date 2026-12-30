@@ -143,7 +143,11 @@ still exist. In the example below, select **Show seed 43** to switch runs. The
 
 Inspector caches what it reads from `data`, so it doesn't show changes made
 to the same object in place. To show those changes, pass a new value to the
-`data` prop.
+`data` prop. Search matches the rows as they show the value. Past the rows
+read so far, it reads the current value, so it can count a key added in place
+that no row shows. Stepping through matches skips that key. If the value
+contains a Proxy, its traps run on every change to the query. Getters never
+run.
 
 ```tsx
 import { useState } from 'react'
@@ -242,6 +246,11 @@ When users select **Next match** or **Previous match**, Inspector opens the
 match's ancestors and scrolls to its highlighted row. In the search field,
 users can press Enter for the next match, Shift+Enter for the previous one, or
 Escape to clear the field. Focus stays in the search field.
+
+Search reads the whole value each time the query changes. On a recent laptop,
+that takes about 0.1 seconds for a 14 MB value and about 3-5 seconds for a
+100 MB one. For values larger than about 20 MB, leave out the `searchable`
+prop.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -394,6 +403,39 @@ flag. Pass `!complete` to the `partial` prop on a `TreeSearchBar` component,
 so the count shows that more matches may exist. See the
 [Search](./tree.md#search) section of the Tree docs for more information on
 connecting a search field.
+
+## Large values
+
+Inspector reads a value only as users open its rows, and long lists open as
+ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
+laptop. [Search](#search) is an exception to this, since it reads the whole
+value each time the query changes. Leave out the `searchable` prop when
+Inspector might encounter values larger than about 20 MB, as search performance
+will be negatively affected.
+
+In the example below, load a file of up to 100 MB to see how long each step
+takes on your device.
+
+```tsx
+import { useState } from 'react'
+import { Box, Button, Inspector } from '@antadesign/anta'
+
+function Demo({ url }: { url: string }) {
+  const [data, setData] = useState<unknown>()
+  const load = async () => {
+    const response = await fetch(url)
+    setData(await response.json())
+  }
+  return (
+    <Box display="grid" gap={12} style={{ width: '100%' }}>
+      <Box>
+        <Button size="small" label="Load" onClick={load} />
+      </Box>
+      {data !== undefined && <Inspector data={data} aria-label="Loaded file" />}
+    </Box>
+  )
+}
+```
 
 ## Showing a value inline
 

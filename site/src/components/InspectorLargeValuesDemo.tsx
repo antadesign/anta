@@ -1,0 +1,242 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import { Button, ButtonCopy, Inspector, Loader, RadioGroup, Switch, Text } from '@antadesign/anta'
+import styles from './InspectorLargeValuesDemo.module.css'
+
+// Loads large JSON files into Inspector and times each step.
+
+type DemoFile = {
+  name: string
+  bytes: number
+  downloadBytes: number
+  terms: { term: string; matches: number }[]
+}
+
+type Phase =
+  | { kind: 'idle' }
+  | { kind: 'confirm' }
+  | { kind: 'loading'; received: number; total: number }
+  | { kind: 'parsing' }
+  | { kind: 'ready' }
+  | { kind: 'error'; message: string }
+
+type Timings = { load?: number; render?: number; search?: number; heap?: number }
+
+const DATA_URL = 'https://assets.anta.design/data/'
+const JSON_EXT = 'https://github.com/discoveryjs/json-ext'
+const LICENSE_URL = `${JSON_EXT}/blob/3872c34b/LICENSE`
+// json-ext's benchmark files. Download sizes are with zstd, which Chrome and Firefox use.
+const FILES: DemoFile[] = [
+  { name: 'small.json', bytes: 2_077_471, downloadBytes: 164_084, terms: [{ term: 'dpmxyubj', matches: 1008 }, { term: 'snzopdut', matches: 1 }] },
+  { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_535_187, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
+  { name: 'big.json', bytes: 99_947_225, downloadBytes: 10_489_565, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
+]
+// Search is off by default above this size.
+const SEARCH_LIMIT = 20e6
+const WARN_LIMIT = 50e6
+
+const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 10e6 ? 1 : 0)} MB`
+const ms = (value: number) => value < 1000 ? `${Math.round(value)} ms` : `${(value / 1000).toFixed(1)} s`
+const now = () => performance.now()
+const heapUsed = () => (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize
+const lowMemory = () => ((navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8) <= 4
+
+/** Runs `done` after the next paint. */
+function afterPaint(done: () => void) {
+  requestAnimationFrame(() => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => done()
+    channel.port2.postMessage(null)
+  })
+}
+
+export default function InspectorLargeValuesDemo() {
+  const [choice, setChoice] = useState(FILES[0].name)
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
+  const [data, setData] = useState<unknown>(undefined)
+  const [loaded, setLoaded] = useState<DemoFile | null>(null)
+  const [timings, setTimings] = useState<Timings>({})
+  const [searchAnyway, setSearchAnyway] = useState(false)
+  const abort = useRef<AbortController | null>(null)
+
+  // Stop loading and free the value when leaving the page.
+  useEffect(() => {
+    const stop = () => { abort.current?.abort(); setData(undefined) }
+    document.addEventListener('astro:before-swap', stop)
+    return () => { document.removeEventListener('astro:before-swap', stop); abort.current?.abort() }
+  }, [])
+
+  const selected = FILES.find(file => file.name === choice) ?? FILES[0]
+  const busy = phase.kind === 'loading' || phase.kind === 'parsing'
+
+  const start = () => {
+    if (selected.bytes > WARN_LIMIT && lowMemory() && phase.kind !== 'confirm') {
+      setPhase({ kind: 'confirm' })
+      return
+    }
+    void load()
+  }
+
+  const load = async () => {
+    abort.current?.abort()
+    const controller = new AbortController()
+    abort.current = controller
+    const file = selected
+    // Free the previous value first.
+    setData(undefined)
+    setTimings({})
+    setSearchAnyway(false)
+    setPhase({ kind: 'loading', received: 0, total: file.bytes })
+    try {
+      const began = now()
+      const response = await fetch(DATA_URL + file.name, { signal: controller.signal })
+      if (!response.ok || !response.body) throw new Error(`The server answered ${response.status}.`)
+      // The load time covers both download and parse.
+      let received = 0
+      const counted = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, out) {
+          received += chunk.byteLength
+          setPhase({ kind: 'loading', received, total: file.bytes })
+          out.enqueue(chunk)
+        },
+        flush() { setPhase({ kind: 'parsing' }) },
+      }), { signal: controller.signal })
+      const value = await new Response(counted).json()
+      if (controller.signal.aborted) return
+      setTimings({ load: now() - began })
+      setLoaded(file)
+      const renderStart = now()
+      setData(value)
+      setPhase({ kind: 'ready' })
+      afterPaint(() => {
+        if (!controller.signal.aborted) setTimings(t => ({ ...t, render: now() - renderStart, heap: heapUsed() }))
+      })
+    } catch (error) {
+      if (controller.signal.aborted) return
+      setPhase({ kind: 'error', message: describeError(error) })
+    }
+  }
+
+  // Time each search from keystroke to paint. 
+  const timeSearch = (event: { target: EventTarget | null }) => {
+    if (!(event.target as Element | null)?.closest?.('a-inspector')) return
+    const began = now()
+    afterPaint(() => setTimings(t => ({ ...t, search: now() - began, heap: heapUsed() })))
+  }
+
+  const cancel = () => {
+    abort.current?.abort()
+    setPhase({ kind: 'idle' })
+  }
+
+  const tooLargeToSearch = loaded !== null && loaded.bytes > SEARCH_LIMIT
+  const searchable = data !== undefined && (!tooLargeToSearch || searchAnyway)
+  const options = FILES.map(file => ({
+    value: file.name,
+    label: file.name,
+    hint: `${mb(file.bytes)}, about ${mb(file.downloadBytes)} to download${file.bytes > WARN_LIMIT ? ' · stress test' : ''}`,
+  }))
+
+  return (
+    <div className={styles.demo} data-no-search onInputCapture={timeSearch}>
+      <RadioGroup
+        label="File"
+        orientation="horizontal"
+        size="small"
+        options={options}
+        value={choice}
+        disabled={busy}
+        onStateChange={(_, { next }) => { if (next) { setChoice(next); setPhase({ kind: 'idle' }) } }}
+      />
+      {selected.bytes > WARN_LIMIT && (
+        <Text size="small" priority="tertiary">
+          {`${selected.name} downloads about ${mb(selected.downloadBytes)} and needs about 1 GB of memory once loaded.`}
+        </Text>
+      )}
+
+      <div className={styles.actions}>
+        {busy
+          ? <Button size="small" priority="secondary" label="Cancel" onClick={cancel} />
+          : <Button size="small" priority="primary" label="Load" onClick={start} />}
+        {phase.kind === 'loading' && (
+          <span className={styles.status}>
+            <Loader value={Math.min(phase.received, phase.total)} max={phase.total} />
+            <Text size="small" priority="tertiary">Downloading</Text>
+          </span>
+        )}
+        {phase.kind === 'parsing' && (
+          <span className={styles.status}>
+            <Loader />
+            <Text size="small" priority="tertiary">Parsing</Text>
+          </span>
+        )}
+      </div>
+
+      {phase.kind === 'confirm' && (
+        <div className={styles.notice}>
+          <Text size="small" tone="warning">This device reports 4 GB of memory or less, and this file may close the tab.</Text>
+          <Button size="small" priority="secondary" label="Load anyway" onClick={() => void load()} />
+        </div>
+      )}
+      {phase.kind === 'error' && (
+        <div className={styles.notice}>
+          <Text size="small" tone="critical">{phase.message}</Text>
+          {selected !== FILES[0] && (
+            <Button size="small" priority="secondary" label="Try a smaller file" onClick={() => { setChoice(FILES[0].name); setPhase({ kind: 'idle' }) }} />
+          )}
+        </div>
+      )}
+
+      {data !== undefined && loaded && (
+        <>
+          <dl className={styles.stats} aria-label="Timings on this device">
+            <Stat label={`Download and parse ${mb(loaded.bytes)}`} value={timings.load} />
+            <Stat label="First render" value={timings.render} />
+            <Stat label="Last search" value={timings.search} />
+            {timings.heap !== undefined && <div className={styles.stat}><dt>Heap</dt><dd>{mb(timings.heap)}</dd></div>}
+          </dl>
+          <Text size="small" priority="tertiary">Measured on this device. Results vary with the device and connection.</Text>
+
+          {tooLargeToSearch && (
+            <div className={styles.notice}>
+              <Text size="small" priority="secondary">
+                {searchAnyway
+                  ? 'Each keystroke takes about 3-5 seconds at 100 MB.'
+                  : `Search is off for values over ${mb(SEARCH_LIMIT)}.`}
+              </Text>
+              <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
+            </div>
+          )}
+          {searchable && (
+            <div className={styles.terms}>
+              <Text size="small" priority="secondary">Try searching for</Text>
+              {loaded.terms.map(({ term, matches }) => (
+                <ButtonCopy key={term} size="small" priority="tertiary" copy={term} label={`${term} (${matches.toLocaleString('en-US')} ${matches === 1 ? 'match' : 'matches'})`} />
+              ))}
+            </div>
+          )}
+
+          <Inspector className={styles.inspector} data={data} searchable={searchable} aria-label={loaded.name} />
+          <Text size="small" priority="tertiary">
+            Benchmark files from <a href={JSON_EXT}>json-ext</a>, under its <a href={LICENSE_URL}>MIT license</a>.
+          </Text>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value }: { label: string; value: number | undefined }) {
+  return (
+    <div className={styles.stat}>
+      <dt>{label}</dt>
+      <dd>{value === undefined ? '—' : ms(value)}</dd>
+    </div>
+  )
+}
+
+function describeError(error: unknown) {
+  if (error instanceof RangeError) return 'This file is too large for this tab to hold.'
+  if (error instanceof SyntaxError) return `This file isn't valid JSON: ${error.message}`
+  if (error instanceof TypeError) return "The file couldn't be downloaded. The server may be down, or may not allow this site to read it."
+  return error instanceof Error ? error.message : String(error)
+}

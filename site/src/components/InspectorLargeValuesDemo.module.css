@@ -1,0 +1,64 @@
+.demo {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.terms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.stat {
+  padding: 6px 8px;
+  border: 1px solid var(--border-2);
+  border-radius: 6px;
+}
+
+.stat dt {
+  color: var(--text-3);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.stat dd {
+  margin: 0;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the search field in view. */
+.inspector :global(a-tree) {
+  max-height: 480px;
+  overflow: auto;
+}

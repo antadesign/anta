@@ -484,6 +484,8 @@ export class InspectGroup {
   #iterator: Iterator<InspectChild> | undefined
   #cache: InspectChild[] = []
   #done = false
+  // Custom-type children from `stream`, by segment key, kept so `to_repr` runs once.
+  #kept = new Map<string, InspectChild>()
 
   constructor(open: string, close: string, hideWhenEmpty: boolean, source: () => Iterator<InspectChild>, paged = false) {
     this.open = open
@@ -505,12 +507,47 @@ export class InspectGroup {
         this.#iterator ??= this.#source()
         const result = this.#iterator.next()
         if (result.done) this.#done = true
-        else this.#cache.push(result.value)
+        // Keys are built only while something is kept, so plain reads cost nothing extra.
+        else this.#cache.push((this.#kept.size ? this.#kept.get(segment_key_of(result.value)) : undefined) ?? result.value)
       } catch {
         this.#done = true
       }
     }
     return this.#cache[index]
+  }
+
+  /** Every child in order, without caching them: the children read so far,
+   *  as the rows show them, then the rest of the current value. @internal */
+  *stream(): Generator<InspectChild> {
+    if (this.#done) { yield* this.#cache; return }
+    const read = this.#cache.slice()
+    yield* read
+    let iterator: Iterator<InspectChild>
+    try { iterator = this.#source() } catch { return }
+    // Children named by position, as an array's are, skip the ones read by
+    // count. A property can move when the value changes in place, so those
+    // skip by key.
+    const positional = read.length > 0 && POSITIONAL.has(read[0].value.segments[read[0].value.segments.length - 1].type)
+    const shown = read.length && !positional ? new Set(read.map(segment_key_of)) : undefined
+    let skip = positional ? read.length : 0
+    for (let result = read_next(iterator); !result.done; result = read_next(iterator)) {
+      if (skip > 0) { skip--; continue }
+      const key = shown || this.#kept.size ? segment_key_of(result.value) : undefined
+      if (key !== undefined && shown?.has(key)) continue
+      const kept = key === undefined ? undefined : this.#kept.get(key)
+      const child = kept ?? result.value
+      // Keep the child even when the caller stops early, which returns here.
+      try {
+        yield child
+      } finally {
+        if (!kept && holds_custom(child)) this.#kept.set(key ?? segment_key_of(child), child)
+      }
+    }
+  }
+
+  /** Whether `stream` kept any child. @internal */
+  keeps(): boolean {
+    return this.#kept.size > 0
   }
 
   /** How many children the group has. Reads them all, once; they're cached.
@@ -531,6 +568,17 @@ export class InspectGroup {
     }
     return { items, more: this.childAt(offset + items.length) !== undefined }
   }
+}
+
+const POSITIONAL: ReadonlySet<InspectorPathSegment['type']> = new Set(['index', 'item', 'part'])
+const segment_key_of = (child: InspectChild) => segmentKey(child.value.segments[child.value.segments.length - 1])
+
+const holds_custom = (child: InspectChild) =>
+  Node.retains(child.value) || (child.key !== undefined && !Array.isArray(child.key) && Node.retains(child.key as InspectNode))
+
+// The iterator's next result, or done if reading it throws.
+function read_next<T>(iterator: Iterator<T>): IteratorResult<T> {
+  try { return iterator.next() } catch { return { done: true, value: undefined } }
 }
 
 const empty_slots_text = (count: number) => `<${count} empty slot${count === 1 ? '' : 's'}>`
@@ -557,6 +605,14 @@ class Node implements InspectNode {
   /** The raw value of a primitive node, for `jsonText`. @internal */
   static primitive(node: InspectNode): unknown {
     return node instanceof Node ? node.#value : undefined
+  }
+
+  /** Whether a node is, or holds, a kept custom type. @internal */
+  static retains(node: InspectNode): boolean {
+    const resolved = node instanceof Node ? node.#resolved : undefined
+    if (!resolved) return false
+    if (resolved.kind === 'custom') return true
+    return resolved.parts.some(part => part.type === 'group' ? part.group.keeps() : part.type === 'value' && Node.retains(part.node))
   }
 
   // JSON walks own enumerable properties. Symbol keys and string getters
@@ -1637,15 +1693,21 @@ export function deepOpen(root: InspectNode, state: RowState, id: string, open: b
   if (!open || !subtree) return result
   result.add(id)
   if (subtree.node?.kind === 'string') return result
-  for (;;) {
-    const rows = visibleRows(root, { ...state, open: result }).filter(row => within(row.id))
-    if (rows.length >= limit) break
-    let next: Openable | undefined
-    for (const row of rows) if (opens_deep(row) && (!next || row.depth < next.depth)) next = row
-    if (!next) break
+  let next = next_to_open(root, state, result, within, limit)
+  while (next) {
     result.add(next.id)
+    next = next_to_open(root, state, result, within, limit)
   }
   return result
+}
+
+// The shallowest row in the subtree that can open, or none once it shows `limit` rows.
+function next_to_open(root: InspectNode, state: RowState, open: Set<string>, within: (id: string) => boolean, limit: number): Openable | undefined {
+  const rows = visibleRows(root, { ...state, open }).filter(row => within(row.id))
+  if (rows.length >= limit) return undefined
+  let next: Openable | undefined
+  for (const row of rows) if (opens_deep(row) && (!next || row.depth < next.depth)) next = row
+  return next
 }
 
 /** Options for `inspectorExpandToPath`, matching the Inspector it's for. */
@@ -1694,12 +1756,12 @@ export function expandToPath(root: InspectNode, open: readonly string[], path: I
         if (child && segmentKey(child.value.segments[child.value.segments.length - 1]) === step) next = child.value
         return
       }
-      for (let position = 0; ; position++) {
+      const count = part.group.count()
+      for (let position = 0; position < count; position++) {
         const child = part.group.childAt(position)
-        if (!child) return
-        if (segmentKey(child.value.segments[child.value.segments.length - 1]) !== step) continue
+        if (!child || segmentKey(child.value.segments[child.value.segments.length - 1]) !== step) continue
         next = child.value
-        for (const [start, end] of chunkPath(part.group.count(), position, chunkSize)) add(`${key}~g${p}~${start}-${end}`)
+        for (const [start, end] of chunkPath(count, position, chunkSize)) add(`${key}~g${p}~${start}-${end}`)
         return
       }
     })
@@ -1780,9 +1842,9 @@ export type InspectorSearchResult = {
 export const REPEAT_SEARCH_LIMIT = 1_000
 
 /**
- * Searches a described value from `root`, as `inspectorSearch` does. Children
- * are cached in their groups, so the Inspector shares them with its rows.
- * `complete` is false when the search stopped at `limit`. @internal
+ * Searches a described value from `root`, as `inspectorSearch` does.
+ * `complete` is false when the search stopped at `limit`. Children are
+ * streamed rather than cached, to save memory on large values. @internal
  */
 export function searchNodes(
   root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
@@ -1828,10 +1890,9 @@ export function searchNodes(
         for (const child of items) visit(child.value, keyText(child), inner)
         if (more) partial = true
       } else if (part.type === 'group') {
-        for (let i = 0; ; i++) {
-          const child = part.group.childAt(i)
-          if (!child) break
+        for (const child of part.group.stream()) {
           visit(child.value, keyText(child), inner)
+          if (stopped) break
         }
       }
     })

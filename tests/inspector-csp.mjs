@@ -114,6 +114,21 @@ const app = `
         cell('No account goes negative', { account: 'acct_2', balance: 12.5 }),
         cell('Leader elected after a partition', { term: 7, leader: 'api-1' }))), mount())
   }
+  // Search reads \`counted\` again each time, since its closed row has read only
+  // a few keys. Each read calls ownKeys, which is counted.
+  window.keyReads = 0
+  window.renderCountedSearch = () => {
+    const keys = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [\`k\${i}\`, i]))
+    const counted = new Proxy(keys, { ownKeys: target => { window.keyReads++; return Reflect.ownKeys(target) } })
+    const value = { note: 'abcdefghij'.repeat(20), counted }
+    render(React.createElement(Inspector, { data: value, searchable: true, defaultOpen: ['r', 'r/.note'], textPageSize: 50, 'aria-label': 'Run' }), mount())
+  }
+  // A value the test changes in place. The closed row's summary reads only
+  // o's first keys.
+  window.renderMutable = () => {
+    window.mutable = { o: Object.fromEntries(Array.from({ length: 50 }, (_, i) => [\`k\${i}\`, i])) }
+    render(React.createElement(Inspector, { data: window.mutable, searchable: true, 'aria-label': 'Run' }), mount())
+  }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
@@ -1181,6 +1196,21 @@ for (const engine of engines) {
     assert.equal(await page.locator('a-inspector mark').count(), 0)
   })
 
+  test.fast(`${name}: turning search off clears the query`, async t => {
+    const page = await pageFor(t, engine)
+    const value = { note: 'needle' }
+    await renderInspector(page, { data: value, searchable: true })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1 match', `count is ${await countText(page)}`)
+    await renderInspector(page, { data: value, searchable: false })
+    await until(page, async () => await searchField(page).count() === 0, 'the field stayed')
+    assert.equal(await page.locator('a-inspector mark').count(), 0, 'matches stayed marked')
+    await renderInspector(page, { data: value, searchable: true })
+    await until(page, async () => await searchField(page).count() === 1, 'the field did not return')
+    assert.equal(await searchField(page).inputValue(), '')
+    assert.equal(await page.locator('a-inspector mark').count(), 0, 'the old query came back')
+  })
+
   test.fast(`${name}: the previous and next buttons step through matches`, async t => {
     const page = await pageFor(t, engine)
     const value = { countries: ['Peru'], nested: { countries: ['France'], note: 'two countries' } }
@@ -1230,6 +1260,33 @@ for (const engine of engines) {
     await until(page, async () => await items() === 20, 'Show more did not add a page')
     await searchField(page).fill('1')
     await until(page, async () => /^[\d,]+\+ matches$/.test(await countText(page)), `count is ${await countText(page)}`)
+  })
+
+  test.fast(`${name}: showing more of a long string doesn't search the value again`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderCountedSearch())
+    await searchField(page).fill('zzz')
+    await until(page, async () => await countText(page) === 'No matches', `count is ${await countText(page)}`)
+    const reads = await page.evaluate(() => window.keyReads)
+    assert.ok(reads > 0, 'the search did not read the counted object')
+    const more = page.locator('a-tree-item[item-id="r/.note~line+"] > a-tree-row')
+    const before = await more.textContent()
+    await more.click()
+    await until(page, async () => await more.textContent() !== before, 'Show more did not add characters')
+    assert.equal(await page.evaluate(() => window.keyReads), reads, 'the search ran again')
+  })
+
+  test.fast(`${name}: stepping skips a match that has no row`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderMutable())
+    // Added after the rows began reading o, so they never show it; search does.
+    await page.evaluate(() => { window.mutable.o.z = 'needle' })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1 match', `count is ${await countText(page)}`)
+    await searchField(page).press('Enter')
+    await page.waitForTimeout(50)
+    assert.equal(await currentId(page), null)
+    assert.equal(await countText(page), '1 match')
   })
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {

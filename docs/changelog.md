@@ -8,6 +8,7 @@ changes are not listed.
 ### Fixed
 
 - [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.
+- [Inspector search](/inspector/#search) and `inspectorSearch` use less memory, so searching a large value no longer crashes the browser tab. Turning off `searchable` clears the query.
 
 ## 0.3.42 — December 18, 2026
 
