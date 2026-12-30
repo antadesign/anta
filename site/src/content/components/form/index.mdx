@@ -641,6 +641,46 @@ Connect the library's setter to `onValueChange` and its blur handler to
 bindings for [React Hook Form](/form-integrations/react-hook-form/),
 [Formik](/form-integrations/formik/), and [TanStack Form](/form-integrations/tanstack-form/).
 
+## Migrate field callbacks
+
+Search for `onValueChange`, `onStateChange`, and handlers that read
+`event.type` in forms. Check which component owns each callback, including
+calls inside shared field wrappers. Use this table to choose the replacement.
+
+| Existing code | Migration |
+| --- | --- |
+| Input, InputTime, or Slider reads `attrs.value` from `onValueChange(event, attrs)`. | Read the first argument. Pass a setter directly when it only needs the value. Input and InputTime still supply validation details as the second argument. |
+| An Input or InputTime `onValueChange` handler checks for `event.type === 'change'` or does work on blur. | Put commit work in `onChange`. Use `onInput` for the actual editing event and `onValueChange` for draft values. |
+| Checkbox, Switch, RadioGroup, or Calendar updates its controlled prop using `onStateChange`. | Use `onValueChange` for the requested value. Pass the result back as `checked` or `value`. Keep `onStateChange` where you veto requests or handle Calendar or RadioGroup reset and restore details. |
+| Checkbox, Switch, RadioGroup, or Calendar uses `onValueChange` to observe a change already applied. | Use `onChange`. Read the applied value from the event’s current target. Read `checked` and, for Checkbox, `indeterminate` to inspect the applied checked state. |
+| Select reads `attrs.value` for the option that changed. | Check `'all' in details` first. For a single option pick or toggle, use `details.option.value`. The first argument is the full selection. |
+| InputDate reads `attrs.value`. | Read the ISO string from the first argument. The second argument still carries `name`. |
+
+```tsx
+// Before
+<Input value={name} onValueChange={(_, { value }) => setName(value)} />
+<Switch checked={enabled} onStateChange={(_, { next }) => setEnabled(next)} />
+
+// After
+<Input value={name} onValueChange={setName} />
+<Switch checked={enabled} onValueChange={setEnabled} />
+```
+
+Checkbox and Switch still use the `value` prop for the string sent with
+native form submission. Their `onValueChange` reports a boolean. Toggling an
+indeterminate Checkbox requests `true`.
+
+If you imported `CheckboxChangeAttrs`, `SwitchChangeAttrs`,
+`RadioChangeAttrs`, or `CalendarChangeAttrs` for an old handler, remove that
+annotation and let the callback infer its value type. Slider’s
+`onValueCommit` still accepts the event and a snapshot. For Tabs and Steps,
+keep their existing event-first handlers.
+
+When updating an app, verify a focused field submits its latest edit, blur
+doesn’t repeat the value callback, and any existing commit or veto behavior
+still works. A controlled field reports a request even when its parent chooses
+to keep the current value.
+
 <Disclosure title="Component props" open>
 
 <PropsTable component="Form" />

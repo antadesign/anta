@@ -11,7 +11,7 @@ changes are not listed.
 
 ### Breaking
 
-- [Form fields](./components/form.md#field-events-and-callbacks) pass the next value first to `onValueChange`. Input and InputTime report edits once. Checkbox, Switch, RadioGroup, and Calendar report user requests. Use `onChange` for commit or applied events and `onStateChange` to cancel a state request. Select option details expose the option as `option`.
+- [Form fields](./components/form.md#migrate-field-callbacks) pass the next value first to `onValueChange`. Migrate `(_, { value }) => setValue(value)` to `setValue` on Input, InputTime, and Slider. Move commit and applied-state handling to `onChange`. Checkbox, Switch, RadioGroup, and Calendar now report user requests through `onValueChange`. Use `onStateChange` to veto a request. Read the selected option from `details.option` on Select and the resolved date from the first argument on InputDate.
 
 ### Changed
 
