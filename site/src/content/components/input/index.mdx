@@ -352,9 +352,10 @@ Omit `value` or pass `undefined` to release control and retain the current text.
 Form reset and browser restoration preserve controlled text; reset it by updating
 `value`. An uncontrolled reset restores `defaultValue`.
 
-Read the current text from `e.target.value`, or use the value provided by
-`onValueChange`. Use `onChange` for edits that are committed, such as when the
-field loses focus.
+React's `<input onChange>` fires as you type. On Anta's `Input`, `onChange`
+fires when you commit an edit, such as by leaving the field. Use `onInput` to
+receive each edit. Read the current text from `e.target.value`, or use the
+value provided by `onValueChange`.
 
 Changing the value in state updates the field. Setting state to the same value
 may not undo a typed edit. Use `maxLength` for a length limit, and apply any text

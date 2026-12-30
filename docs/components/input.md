@@ -189,9 +189,10 @@ Omit `value` or pass `undefined` to release control and retain the current text.
 Form reset and browser restoration preserve controlled text; reset it by updating
 `value`. An uncontrolled reset restores `defaultValue`.
 
-Read the current text from `e.target.value`, or use the value provided by
-`onValueChange`. Use `onChange` for edits that are committed, such as when the
-field loses focus.
+React's `<input onChange>` fires as you type. On Anta's `Input`, `onChange`
+fires when you commit an edit, such as by leaving the field. Use `onInput` to
+receive each edit. Read the current text from `e.target.value`, or use the
+value provided by `onValueChange`.
 
 Changing the value in state updates the field. Setting state to the same value
 may not undo a typed edit. Use `maxLength` for a length limit, and apply any text
@@ -472,7 +473,7 @@ Narrow the preview to see the layout adjust.
 | `multiline?` | boolean | — | Allow longer text and grow the field as someone types. Use `maxRows` to limit growth or `rows` to keep a fixed height. |
 | `name?` | string | — | Form field name for submission, named form lookup, and attribute selectors. |
 | `onBlur?` | (e) => void | — | Fires when the field loses focus. |
-| `onChange?` | (e) => void | — | Fires on native commit, such as blur or Enter, and on clear. Use `onInput` or `onValueChange` for live edits. Read `e.target.value`. |
+| `onChange?` | (e) => void | — | Fires when an edit is committed, such as on blur or Enter, and on clear. React's `<input onChange>` fires on every edit. Use `onInput` for that timing with Anta's `Input`. Read `e.target.value`. |
 | `onClearClick?` | (e) => void | — | Fires before the built-in clear action. Call `e.preventDefault()` synchronously to keep the value and cancel `onClearInput`. Corresponds to the cancelable, bubbling `clearclick` event. |
 | `onClearInput?` | (e) => void | — | Fires after clearing, following `onInput` and `onChange`. Does not fire when clearing is canceled. Corresponds to the bubbling `clearinput` event. |
 | `onFocus?` | (e) => void | — | Fires when the field gains focus. |

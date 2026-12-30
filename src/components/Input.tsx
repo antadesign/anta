@@ -150,8 +150,9 @@ export interface InputProps extends BaseProps, DOMEventHandlers {
   /** Fires when editing changes the value or the field is cleared. Read
    * `e.target.value`. */
   onInput?: (e: any) => void
-  /** Fires on native commit, such as blur or Enter, and on clear. Use `onInput` or
-   * `onValueChange` for live edits. Read `e.target.value`. */
+  /** Fires when an edit is committed, such as on blur or Enter, and on clear.
+   * React's `<input onChange>` fires on every edit. Use `onInput` for that timing
+   * with Anta's `Input`. Read `e.target.value`. */
   onChange?: (e: any) => void
   /** Receive the current text, field name, and validation result while editing
    * and when an edit is committed, including clear. Can run more than once for
