@@ -139,6 +139,9 @@ function createCoordination(doc: Document): MenuCoordination {
     for (let i = openStack.length - 1; i >= 0; i--) {
       const m = openStack[i]
       if (path.includes(m.surface)) return i
+      // A row action handles its own toggle on click.
+      const action = primaryClick && m.getContextAction()
+      if (action && path.includes(action)) return i
       const anchor = m.triggerAnchor
       if (!anchor) continue
       if (primaryClick && m.hasAttribute('context')) continue
@@ -350,6 +353,7 @@ export class AMenuElement extends HTMLElementBase {
   #anchorTrackingFrame?: number
   // Preserve anchoring mode while a sibling trigger is temporarily absent.
   #anchorRelative = false
+  #contextAction?: HTMLElement
   #lastAnchorRect?: readonly number[]
   // Vertical-follow baseline captured on each full position(): the frozen
   // horizontal offset and the gap to the anchor's top. Tracking translates to hold
@@ -952,11 +956,15 @@ export class AMenuElement extends HTMLElementBase {
 
   /** Public imperative API. Routes through the same intent path as the
    *  triggers, so it emits `statechange` and respects controlled mode. */
-  open(opts?: { coord?: [number, number]; viaKeyboard?: boolean; originEvent?: Event }) {
+  open(opts?: { coord?: [number, number]; viaKeyboard?: boolean; originEvent?: Event; contextAction?: HTMLElement }) {
     this.requestOpen(opts)
   }
   close(originEvent?: Event) {
     this.requestClose(originEvent)
+  }
+  /** @internal The row action that opened this context menu. */
+  getContextAction() {
+    return this.#contextAction
   }
   toggle(opts?: { coord?: [number, number]; viaKeyboard?: boolean; originEvent?: Event }) {
     if (this._shown) this.requestClose(opts?.originEvent)
@@ -983,10 +991,10 @@ export class AMenuElement extends HTMLElementBase {
   /** Intent to open (trigger / method / keyboard). Emits the cancelable
    *  `statechange`; applies the visibility itself ONLY when uncontrolled and
    *  not vetoed — a controlled menu waits for the consumer to flip `state`. */
-  requestOpen(opts?: { coord?: [number, number]; viaKeyboard?: boolean; originEvent?: Event }) {
+  requestOpen(opts?: { coord?: [number, number]; viaKeyboard?: boolean; originEvent?: Event; contextAction?: HTMLElement }) {
     if (!this.isConnected) return
     if (this._shown) {
-      this.show(opts?.coord, opts?.viaKeyboard, opts?.originEvent) // reposition
+      this.show(opts?.coord, opts?.viaKeyboard, opts?.contextAction) // reposition
       return
     }
     const ok = this.emitChange('open', opts)
@@ -996,7 +1004,7 @@ export class AMenuElement extends HTMLElementBase {
       this.#requestedCoord = opts?.coord
       return
     }
-    if (ok) this.show(opts?.coord, opts?.viaKeyboard, opts?.originEvent)
+    if (ok) this.show(opts?.coord, opts?.viaKeyboard, opts?.contextAction)
   }
 
   /** Intent to close. Emits the cancelable `statechange`; hides itself only when
@@ -1030,7 +1038,8 @@ export class AMenuElement extends HTMLElementBase {
 
   /** Apply OPEN to the DOM (no event) — used by uncontrolled intent and by the
    *  controlled `state` sync. */
-  private show(coord?: [number, number], viaKeyboard = false, _originEvent?: Event) {
+  private show(coord?: [number, number], viaKeyboard = false, contextAction?: HTMLElement) {
+    this.#contextAction = contextAction
     const stack = this.#coordination.stack
     if (this.isSubmenu) {
       // Collapse any deeper menus opened from sibling items.
@@ -1203,6 +1212,7 @@ export class AMenuElement extends HTMLElementBase {
     this.#positionFrame = undefined
     this.#stopAnchorTracking()
     this.#anchorRelative = false
+    this.#contextAction = undefined
     if (this.surface.isConnected && this._shown) this.surface.hidePopover()
     this._shown = false
     this.reflectOpen(false)
