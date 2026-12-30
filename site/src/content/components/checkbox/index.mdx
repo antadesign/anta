@@ -20,7 +20,7 @@ import { Checkbox } from '@antadesign/anta'
 Checkboxes let users select one or more items from a set, or toggle an option on or off. Use them for multiple independent choices; for a single immediate setting, use a switch instead.
 
 Use `defaultChecked` for an initial choice, or pair `checked` with
-`onStateChange` to control it. Pass `'indeterminate'` for a mixed selection,
+`onValueChange` to control it. Pass `'indeterminate'` for a mixed selection,
 such as a parent checkbox whose children have different states.
 
 <Disclosure title="Playground" anchor={false} brand>
@@ -163,7 +163,7 @@ The `disabled` attribute dims the checkbox and removes it from the tab order.
 
 ## Controlled
 
-Uncontrolled by default: pass `defaultChecked` and read the value from `onStateChange` or at form-submit. Make it controlled with `checked` and `onStateChange` to drive it from your store.
+Uncontrolled by default: pass `defaultChecked` and read the value from `onValueChange` or at form-submit. Make it controlled with `checked` and `onValueChange` to drive it from your store.
 
 Omit `checked` or pass `undefined` to release control and retain the applied state.
 Form reset and browser restoration preserve a controlled state. An uncontrolled
@@ -175,13 +175,13 @@ const [agreed, setAgreed] = useState(false)
 
 <Checkbox
   checked={agreed}
-  onStateChange={(_e, { next }) => setAgreed(next as boolean)}
+  onValueChange={setAgreed}
 >
   I agree
 </Checkbox>
 ```
 
-`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change. A controlled checkbox with no `onStateChange` is read-only.
+`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change.
 
 ## Events
 
@@ -190,23 +190,14 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** the toggle applies | ✅ `e.preventDefault()` vetoes | next / prev state |
+| `onValueChange(checked)` | When the user requests a change | — | Boolean checked state. Toggling an indeterminate checkbox requests `true`. |
 | `onChange(e)` | **after** it applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** it applies | — | `{ checked, indeterminate, name, value }` |
 
-Reach for **`onStateChange`** only to intercept or veto (or to drive a controlled
-checkbox). For the everyday "react to the new value", use **`onValueChange`** — it
-hands you the value without touching `event.target`. `onChange` is the plain
-native hook. (In controlled mode `onChange`/`onValueChange` fire once you've updated
-`checked`.) `onFocus` / `onBlur` work too — the host is the focusable element.
-
-Checkbox has `onStateChange` (and `Input` doesn't) because its state is
-**discrete** — `checked · unchecked · indeterminate` — so a transition can be
-vetoed *before* it applies. A text field's value is free-form, with no discrete
-state to model or veto, so `Input` (and the composed `Select`) expose only the
-`onValueChange` half. The `onValueChange` shape is identical across all of them.
+Update `checked` in `onValueChange` for a controlled checkbox. Use `onStateChange`
+to veto a toggle and `onChange` to observe the applied state.
 
 ```tsx folded
-<Checkbox onValueChange={(_e, { checked }) => save(checked)}>Subscribe</Checkbox>
+<Checkbox onValueChange={save}>Subscribe</Checkbox>
 ```
 
 ## Indeterminate

@@ -14,28 +14,28 @@ export default function FormDialogPreview() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Create API key</Button>
+      <Button onClick={() => setOpen(true)}>Create report link</Button>
       {created && <Text>Created {created}.</Text>}
       <Dialog
         open={open}
         onStateChange={(_e, { next }) => setOpen(next)}
-        header={<Title level={4}>Create API key</Title>}
+        header={<Title level={4}>Create report link</Title>}
         footer={
           <>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" form="create-key" priority="primary">Create key</Button>
+            <Button type="submit" form="create-report-link" priority="primary">Create link</Button>
           </>
         }
       >
         <Form
-          id="create-key"
+          id="create-report-link"
           onSubmit={(event: SubmitEvent) => {
             event.preventDefault()
             setCreated(String(new FormData(event.currentTarget as HTMLFormElement).get('name')))
             setOpen(false)
           }}
         >
-          <Input name="name" label="Name" required placeholder="key_xxxxxxxx" hint="Change it to something recognizable, like where the key is used." />
+          <Input name="name" label="Name" required placeholder="Weekly status report" hint="Choose a name that helps you find the link later." />
           <Select
             name="expiration"
             label="Expiration"

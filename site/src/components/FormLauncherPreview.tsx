@@ -28,9 +28,8 @@ const section = { display: 'grid', gap: '16px', paddingBlock: '8px 12px' } as co
 const attributeRow = { gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) 28px', alignItems: 'start' } as const
 
 /**
- * Hydrated island for the Form docs: a test launcher in a Dialog with run
- * settings, sections, long hints, key and value rows that grow, and a footer
- * whose submit Button names the form.
+ * Form example in a Dialog with sections, long hints, growing key and value
+ * rows, and a footer whose submit Button names the form.
  */
 export default function FormLauncherPreview() {
   useElements()

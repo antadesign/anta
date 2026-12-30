@@ -32,7 +32,7 @@ The field sizes to its content. Set `width` when it should fill its container.
 Use `icon` to replace the leading clock, or `icon={false}` to remove it.
 
 ```tsx
-<InputTime label="Start time" defaultValue="09:30" onValueChange={(_, { value }) => save(value)} />
+<InputTime label="Start time" defaultValue="09:30" onValueChange={value => save(value)} />
 ```
 
 ## Locale
@@ -83,9 +83,9 @@ const [value, setValue] = useState('09:30')
 const [keep, setKeep] = useState(false)
 
 <InputTime label="Meeting" locale="en-US" value={value} clearable
-  onValueChange={(_, attrs) => setValue(attrs.value)}
+  onValueChange={setValue}
   onClearClick={event => { if (keep) event.preventDefault() }} />
-<Checkbox checked={keep} onStateChange={(_, { next }) => setKeep(next === true)}>
+<Checkbox checked={keep} onValueChange={setKeep}>
   Keep the value when clearing
 </Checkbox>
 <Tag>{value || 'Incomplete time'}</Tag>
@@ -114,7 +114,7 @@ const [keep, setKeep] = useState(false)
 | `onClearClick?` | (e) => void | — | Fires before clearing. Call `preventDefault()` synchronously to keep the value. |
 | `onClearInput?` | (e) => void | — | Fires after the built-in clear button has cleared the field. |
 | `onFocus?` | (e) => void | — | Fires when the field gains focus. |
-| `onValueChange?` | (event, attrs) => void | — | Fires on every edit (`input`), with the native event + an `attrs` snapshot (`value`, `name`, `empty`, `valid`, `validationMessage`). Also fires on `change` (blur) and on clear. Read-only blur is silent unless committing an edit made before the field became read-only. |
+| `onValueChange?` | (value, attrs) => void | — | Reports `"HH:mm"` as the time is edited, or `''` when it is incomplete or cleared. Use `onChange` for the event when an edit is committed. |
 | `readOnly?` | boolean | — | Keep the time selectable and focusable while preventing edits. Blur emits `change` only if an edit was pending when the field became read-only. |
 | `required?` | boolean | — | Mark the field required (drives native validity). |
 | `round?` | boolean \| number \| string | — | Fully-round the field, or a custom radius (`number` px / CSS length). |

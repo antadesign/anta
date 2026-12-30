@@ -19,11 +19,14 @@ import { Box, Button, Checkbox, Form, Input, RadioGroup } from '@antadesign/anta
 
 # Form
 
-`Form` renders a native `<form>` and aligns field labels. The layout follows the width available to the form.
+Use Form to align field labels and arrange controls in columns. Labels stack
+above their controls when space runs out. The browser handles validation and
+submission through the native `<form>`.
 
 ## Label and field
 
-In the wide example, **Config image** sits beside the input. In the narrow one, it moves above it.
+**Config image** sits beside its input when the form has enough room for both.
+In a narrow form, the label moves above the input.
 
 <Columns stretch colGap="16px" rowGap="16px">
 <Col width="5fr" min={548}>
@@ -65,7 +68,10 @@ In the wide example, **Config image** sits beside the input. In the narrow one, 
 </Form>
 ```
 
-Place fields directly inside `Form` to align them. An `Input`, `InputTime`, or `RadioGroup` can share a label column. Checkboxes, switches, sliders, and buttons line up with the controls. Fields inside a `<fieldset>` or `<div>` keep their own layout.
+Place fields directly inside Form to align them. Input, InputTime, and
+RadioGroup share a label column. Checkboxes, switches, sliders, and buttons
+align with the controls. Fields inside a `<fieldset>` or `<div>` keep their
+own layout.
 
 For a group of radio buttons, give the group a label such as **Session duration**.
 
@@ -107,7 +113,9 @@ For a group of radio buttons, give the group a label such as **Session duration*
 
 ## Label width
 
-Use `labelWidth` to give short labels like **Key** and **Value** a narrower column. Set it to `'100%'` to stack separate field labels at every width. `fieldMin` sets how narrow an input can get beside its label before the label moves above it.
+Use `labelWidth` to narrow the label column for short labels such as **Key**
+and **Value**. Set it to `'100%'` to stack labels at any width. Use `fieldMin`
+to set the target minimum width of a control beside its label.
 
 <Columns stretch colGap="16px" rowGap="16px">
 <Col min={368}>
@@ -152,7 +160,8 @@ Use `labelWidth` to give short labels like **Key** and **Value** a narrower colu
 
 ## Columns
 
-Use `columns={2}` to put two fields on a row when there's room. The form drops to one column when two columns of `fieldMin` and the gap between them no longer fit.
+Set `columns={2}` to fit up to two fields per row. The form uses one column
+when there’s too little room for two columns at `fieldMin` plus the gap.
 
 **Up to 720px**
 
@@ -188,11 +197,15 @@ Use `columns={2}` to put two fields on a row when there's room. The form drops t
 </Form>
 ```
 
-If a hint makes its row taller, all the fields in the following row move down together.
+The tallest field sets the row height. If a hint wraps, the fields in the
+following row stay aligned.
 
 ## Actions
 
-To put buttons on one row, put a `Box` with `display="flex"` directly inside `Form`, with the submit `Button` directly inside the `Box`. `Form` lines the row up with the first column of controls. On a long form, use `position: sticky` in your own CSS to keep the row in view while the fields scroll.
+To group actions on one row, place a flex Box directly inside Form and put
+the submit button directly inside the Box. Form aligns the row with the
+first column of controls. On long forms, use `position: sticky` to keep the
+actions visible while the fields scroll.
 
 <Preview justify="flex-start">
   <div style={{ boxSizing: 'border-box', inlineSize: '536px', maxInlineSize: '100%', blockSize: '220px', overflow: 'auto', overscrollBehavior: 'none', paddingInlineEnd: '16px' }}>
@@ -248,11 +261,13 @@ To put buttons on one row, put a `Box` with `display="flex"` directly inside `Fo
 }
 ```
 
-Scroll through the setup fields. The buttons stay at the bottom of the scroll area, and the fields pass under them.
+Scroll through the setup fields to see the actions stay at the bottom.
 
 ## Submit hotkey
 
-`Form` has no submit hotkey of its own. To submit with <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd>, handle `onKeyDown` on the form and click its submit `Button`.
+To add a submit shortcut, handle `onKeyDown` on the form. When the user
+presses <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or
+<kbd>Cmd</kbd>+<kbd>Enter</kbd>, call `click()` on the submit button.
 
 <Preview justify="flex-start">
   <FormKeysPreview client:visible={{ rootMargin: '200px' }} />
@@ -271,8 +286,7 @@ export default function Demo() {
 
   const submitOnModEnter = (event: KeyboardEvent) => {
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
-    // A focused Button, radio, or InputDate has already used Enter. Skip a
-    // held key and an IME composition too.
+    // Skip keystrokes a control handled, key repeats, and text composition.
     if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return
     // An open Select menu sits inside the form, and its search field is an Input.
     if ((event.target as Element).closest('a-menu')) return
@@ -304,20 +318,27 @@ export default function Demo() {
 
 In **Notes**, press <kbd>Enter</kbd> to start a new line. Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> or <kbd>Cmd</kbd>+<kbd>Enter</kbd> to save.
 
-Before you add the hotkey to another form, check what <kbd>Enter</kbd> does in each of its fields. These controls use the key themselves, with or without the modifier, and the handler leaves it to them:
+The example skips events a focused control has handled and events from
+inside a menu. Before copying the shortcut, test it from the controls in
+your form. With plain <kbd>Enter</kbd>, a focused radio selects its option,
+InputDate commits a typed date, and InputAutocomplete accepts a highlighted
+suggestion.
 
-- A focused `Button` takes the key. Move focus to **Reset** and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>: the form resets and nothing is saved.
-- In a `RadioGroup`, <kbd>Enter</kbd> selects the focused option.
-- An `InputDate` commits the date being typed. An `InputAutocomplete` with a suggestion highlighted takes the suggestion.
-- An open `Select` menu keeps its keys. Without the `a-menu` check, the hotkey would submit from its search field.
+By default, the example selects the first submit button inside the form. It
+also checks for a button associated by the form’s `id` if needed. When a form
+has separate **Save draft** and **Publish** actions, select the intended
+button explicitly in your handler.
 
-The handler clicks the first submit `Button` inside the form, or the first one outside it that names the form by `id`. It doesn't read `priority`. In a form with both a Save draft and a Publish button, choose which one the hotkey activates. With no submit `Button`, the handler leaves the key alone.
-
-The hotkey submits before a focused text field fires `change`, which follows when the field loses focus. Read the values from the form in `onSubmit`.
+The shortcut can submit while a text field still has focus. Read its latest
+text from `FormData` in `onSubmit`. If a form library owns the value, connect
+the field’s `onValueChange` so the library receives edits while you type.
 
 ## Submit button outside the form
 
-To submit from a `Dialog` footer, give the form an `id` and pass the same value to the submit `Button`'s `form` prop. `Button` looks the form up by that `id` in the document and collects its values from there. It can't reach a form inside a shadow root. For that form, use a native submit button inside it.
+To submit from a Dialog footer, give the form an `id` and pass that value
+to the submit button’s `form` prop. Anta’s Button looks up that ID in the
+document. When the form is inside a shadow root, use a native submit button
+inside the form.
 
 <Preview>
   <FormDialogPreview client:visible={{ rootMargin: '200px' }} />
@@ -330,7 +351,7 @@ import { Button, Dialog, Form, Input, Select, Text, Title } from '@antadesign/an
 export default function Demo() {
   const [open, setOpen] = useState(false)
   const [created, setCreated] = useState<string | null>(null)
-  const createKey = (event: SubmitEvent) => {
+  const createReportLink = (event: SubmitEvent) => {
     event.preventDefault()
     setCreated(String(new FormData(event.currentTarget as HTMLFormElement).get('name')))
     setOpen(false)
@@ -338,21 +359,21 @@ export default function Demo() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Create API key</Button>
+      <Button onClick={() => setOpen(true)}>Create report link</Button>
       {created && <Text>Created {created}.</Text>}
       <Dialog
         open={open}
         onStateChange={(_e, { next }) => setOpen(next)}
-        header={<Title level={4}>Create API key</Title>}
+        header={<Title level={4}>Create report link</Title>}
         footer={
           <>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" form="create-key" priority="primary">Create key</Button>
+            <Button type="submit" form="create-report-link" priority="primary">Create link</Button>
           </>
         }
       >
-        <Form id="create-key" onSubmit={createKey}>
-          <Input name="name" label="Name" required placeholder="key_xxxxxxxx" hint="Change it to something recognizable, like where the key is used." />
+        <Form id="create-report-link" onSubmit={createReportLink}>
+          <Input name="name" label="Name" required placeholder="Weekly status report" hint="Choose a name that helps you find the link later." />
           <Select
             name="expiration"
             label="Expiration"
@@ -370,15 +391,20 @@ export default function Demo() {
 }
 ```
 
-Open **Create API key**, leave **Name** empty, and select **Create key**. The required field keeps the dialog open until you enter a name and submit.
+Select **Create report link**, leave **Name** empty, and select **Create link**.
+The browser blocks submission and keeps the dialog open. Enter a name and
+submit again.
 
 ## Composed example
 
-The test launcher groups run settings into sections. Under **Custom attributes**, entering a key adds another row, and each attribute needs both a key and a value. Select **Setup mode** and **Faults** is disabled. Its selected values are left out when you submit the form.
+Group related run settings with Expander. Fields inside a section use their
+own layout. Set `labelWidth="100%"` to stack labels on the fields directly
+inside Form as well.
 
-Each section is an `Expander`. Fields inside a section keep their own stacked layout, so `labelWidth="100%"` stacks the fields outside the sections the same way. The footer's submit `Button` names the form by `id`.
-
-The form uses `Input`, `Select`, `Slider`, `RadioGroup`, `InputDate`, `InputTime`, `InputAutocomplete`, `Checkbox`, and `Switch`. Give each one a `name` to submit its value. A disabled field, an unchecked `Checkbox` or `Switch`, and a multiple `Select` with nothing selected add no entry to the form's data.
+Give each field a `name` to include its value in `FormData`. The browser
+omits disabled fields, unchecked checkboxes and switches, and multiple
+selects with no selection. In this example, **Setup mode** disables
+**Faults**, so the submitted data omits its selections.
 
 <Preview>
   <FormLauncherPreview client:visible={{ rootMargin: '200px' }} />
@@ -526,11 +552,18 @@ export default function Demo() {
 }
 ```
 
-Open **Launch a test run** and enter a config image. Under **Custom attributes**, type `team` in **Key**, leave **Value** empty, and select **Launch the test run**. The dialog stays open and shows **Value is required**. Enter a value or clear the key, select **Setup mode**, and launch again. The launch message reports no faults.
+Select **Launch a test run** and fill in **Config image**. Under
+**Custom attributes**, enter `team` in **Key** to add another row.
+Leave **Value** empty and select **Launch the test run**. The dialog stays open and shows
+**Value is required**. Enter a value or clear the key, then try again with
+**Setup mode** selected. The confirmation reports no faults.
 
 ## Field errors
 
-`Form` adds no validation of its own. To show an error from your own check, set `status="critical"` on the field and put the message in its `hint`. `Input` exposes the hint as the field's accessible description.
+When an application check finds an error, set `status="critical"` and pass
+the message as the field’s `hint`. Input exposes that hint as its accessible
+description. A critical Input also fails browser validation. Clear the error
+when the field is corrected so the browser can submit it again.
 
 <Preview justify="flex-start">
   <FormAttributesPreview client:visible={{ rootMargin: '200px' }} />
@@ -606,11 +639,84 @@ export default function Demo() {
 }
 ```
 
-Type `team` in **Key**, leave **Value** empty, and select **Save attributes**. Focus moves to **Value**, which shows **Value is required**. Enter `platform` and save again to see **Saved 1 attribute.** A row with both fields empty is skipped. The rows below move down while the message shows.
+Enter `team` in **Key**, leave **Value** empty, and select **Save
+attributes**. Focus moves to **Value**, which shows **Value is required**.
+Enter `platform` and save again to see **Saved 1 attribute.** The form skips
+rows with both fields empty.
+
+## Field events and callbacks
+
+Use `onValueChange` to store edits in a controlled form. Its first argument
+is the next value. Where a field supplies a second argument, it carries
+details such as validation or the option that changed.
+
+```tsx
+<Input name="image" value={image} onValueChange={setImage} />
+<Switch name="emailReport" checked={emailReport} onValueChange={setEmailReport} />
+```
+
+| Field | Controlled prop | What `onValueChange` reports | DOM events for lower-level handling |
+| --- | --- | --- | --- |
+| Input, InputTime | `value` | Text or time as you edit. Committing the edit alone doesn’t report it again. | `input` while editing, `change` on commit |
+| InputAutocomplete | `value` | Text as you edit or choose a suggestion | The inner Input emits `input`, and menu items emit `click`. |
+| InputDate | `value` | The ISO date or date-time as typed text resolves or you pick a date, and `''` on clear. Unreadable text stays a draft and makes the field invalid. | The inner Input emits `input` and `change`. The Calendar emits `statechange` for a pick. |
+| Select, SelectFaceted | `value` | The requested option, options, or filter values | Menu item activation uses `click`. The wrapper calls `onValueChange` for selection changes. |
+| Slider | `value` | The requested number or range during a drag or keyboard step | `input` carries the request. `change` carries the final request, also available through `onValueCommit`. |
+| Checkbox, Switch | `checked` | The requested checked state | `statechange` requests a toggle. `change` reports an applied toggle. |
+| RadioGroup, Calendar | `value` | The requested option or date | `statechange` requests a selection. `change` reports an applied selection. |
+
+Use `onInput` to receive the editing event and `onChange` to receive the
+commit or applied change event. On Checkbox, Switch, RadioGroup, and
+Calendar, use `onStateChange` to intercept a user request. When you call
+`event.preventDefault()` there, the field skips `onValueChange`.
 
 ## Form libraries
 
-A form library can hold the values, run the validation, and handle the submit. [Form integrations](/form-integrations/) runs one form on [React Hook Form](/form-integrations/react-hook-form/), [Formik](/form-integrations/formik/), and [TanStack Form](/form-integrations/tanstack-form/). It has three functions that connect each Anta field to the library.
+Connect the library's setter to `onValueChange` and its blur handler to
+`onBlur`. The [Form integrations](/form-integrations/) guide shows the
+bindings for [React Hook Form](/form-integrations/react-hook-form/),
+[Formik](/form-integrations/formik/), and [TanStack Form](/form-integrations/tanstack-form/).
+
+## Migrate field callbacks
+
+When migrating a form, check which component owns each `onValueChange`
+or `onStateChange` handler. Include shared field wrappers and handlers that
+read `event.type`.
+
+| Existing code | Migration |
+| --- | --- |
+| Input, InputTime, or Slider reads `attrs.value` from `onValueChange(event, attrs)`. | Read the first argument. Pass a setter directly when it only needs the value. Input and InputTime still supply validation details as the second argument. |
+| An Input or InputTime `onValueChange` handler checks for `event.type === 'change'` or does work on blur. | Put commit work in `onChange`. Use `onInput` for the actual editing event and `onValueChange` for draft values. |
+| Checkbox, Switch, RadioGroup, or Calendar updates its controlled prop using `onStateChange`. | Use `onValueChange` for the requested value. Pass the result back as `checked` or `value`. Keep `onStateChange` where you veto requests or handle Calendar or RadioGroup reset and restore details. |
+| Checkbox, Switch, RadioGroup, or Calendar uses `onValueChange` to observe a change already applied. | Use `onChange`. Read the applied value from the event’s current target. Read `checked` and, for Checkbox, `indeterminate` to inspect the applied checked state. |
+| Select reads `attrs.value` for the option that changed. | Check `'all' in details` first. For a single option pick or toggle, use `details.option.value`. The first argument is the full selection. |
+| InputDate reads `attrs.value` or saves from `onValueChange` on blur. | Read the ISO string from the first argument. The second argument still carries `name`. The callback reports recognized dates as you type. Use the form's `onSubmit` to save the value when the user submits. |
+
+```tsx
+// Before
+<Input value={name} onValueChange={(_, { value }) => setName(value)} />
+<Switch checked={enabled} onStateChange={(_, { next }) => setEnabled(next)} />
+
+// After
+<Input value={name} onValueChange={setName} />
+<Switch checked={enabled} onValueChange={setEnabled} />
+```
+
+Checkbox and Switch still use the `value` prop for the string sent with
+native form submission. Their `onValueChange` reports a boolean. Toggling an
+indeterminate Checkbox requests `true`.
+
+If you imported `CheckboxChangeAttrs`, `SwitchChangeAttrs`,
+`RadioChangeAttrs`, or `CalendarChangeAttrs` for an old handler, remove that
+annotation and let the callback infer its value type. Slider’s
+`onValueCommit` still accepts the event and a snapshot. For Tabs and Steps,
+keep their existing event-first handlers.
+
+After migrating, submit with a text field still focused to check that you
+receive the latest edit. Check that blurring the field leaves the value
+callback silent and that any commit or cancellation handlers still work.
+A controlled field reports the request even when its parent keeps the current
+value.
 
 <Disclosure title="Component props" open>
 
@@ -620,13 +726,16 @@ A form library can hold the values, run the validation, and handle the submit. [
 
 <Disclosure title="Native HTML">
 
-`Form` renders a native `<form data-anta>` and no custom element. Outside JSX, add `data-anta` to a `<form>` and import `@antadesign/anta/elements/a-form` for the same layout. The `a-input` and `a-button` below also need `@antadesign/anta/elements`. The form keeps its own attributes, its validation, and its `submit` event.
+To apply the layout in HTML, add `data-anta` to a native `<form>` and import
+`@antadesign/anta/elements/a-form`. The example also needs
+`@antadesign/anta/elements` to register `a-input` and `a-button`. Use native
+form attributes, validation, and the `submit` event as usual.
 
 ```html
 <form data-anta>
   <a-input name="name"><span slot="label">Name</span></a-input>
   <a-button role="button" tabindex="0" type="submit" priority="primary">
-    <a-button-label>Create key</a-button-label>
+    <a-button-label>Create link</a-button-label>
   </a-button>
 </form>
 ```
@@ -635,7 +744,11 @@ A form library can hold the values, run the validation, and handle the submit. [
 
 <Disclosure title="Styling">
 
-To share a layout across forms, set the CSS variables on a common ancestor. `--form-label-width` and `--form-label-gap` default to `140px` and `12px`. `--form-field-min` defaults to `200px`, and `--form-columns` defaults to `1`. Use `row-gap` to change the space between rows. The default column gap is `24px`.
+Set the layout variables on a common ancestor to share settings across
+forms. The defaults are `140px` for `--form-label-width`, `12px` for
+`--form-label-gap`, `200px` for `--form-field-min`, and `1` for
+`--form-columns`. Use `row-gap` to change the space between rows. The
+default column gap is `24px`.
 
 <Preview justify="flex-start">
   <div className="compact-forms">

@@ -386,9 +386,9 @@ Pass `defaultValue` when the group can manage its own selection:
 </Col>
 <Col>
 
-Pass `value` with `onStateChange` when the application controls selection.
+Pass `value` with `onValueChange` when the application controls selection.
 Update `value` to accept a requested choice, or leave it unchanged to reject it.
-For an uncontrolled group, call `event.preventDefault()` to cancel a user pick:
+For an uncontrolled group, call `event.preventDefault()` in `onStateChange` to cancel a pick.
 
 ```tsx folded
 const [plan, setPlan] = useState('pro')
@@ -396,7 +396,7 @@ const [plan, setPlan] = useState('pro')
 <RadioGroup
   name="plan"
   value={plan}
-  onStateChange={(_event, { next }) => { if (next !== null) setPlan(next) }}
+  onValueChange={setPlan}
   options={[
     { value: 'free', label: 'Free' },
     { value: 'pro', label: 'Pro' },
@@ -420,18 +420,17 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev, reason })` | **before** a pick applies | ✅ (user picks only) | next / prev value + `reason` |
+| `onValueChange(value)` | When the user requests a change | — | Selected option value |
 | `onChange(e)` | **after** selection applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** selection applies | — | `{ value, name }` |
 
-Use `onStateChange` to control or cancel a selection request. Its `reason`
-distinguishes a user pick from form reset or restoration. Use `onValueChange`
-to save or react to an applied selection. `onChange` exposes the native event.
-`onFocus` and `onBlur` report focus entering and leaving the group.
+Update `value` in `onValueChange` for a controlled group. Use `onStateChange`
+to veto a selection and `onChange` to observe the applied value. The
+`onStateChange` detail also distinguishes a pick from reset or restoration.
 
 ```tsx folded
 <RadioGroup
   label="Contact method"
-  onValueChange={(_event, { value }) => save(value)}
+  onValueChange={value => save(value)}
   options={[
     { value: 'email', label: 'Email' },
     { value: 'sms', label: 'SMS' },

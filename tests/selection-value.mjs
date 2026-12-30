@@ -58,7 +58,13 @@ before(async()=>{
     save(await compile({stdin:{contents:`${fixture}
       ${react?"import {hydrateRoot} from 'react-dom/client'":"import {render,hydrate} from 'preact'"};
       let root,kind,props;window.accept=false;window.reports=[];window.recoverableErrors=[];
-      const handlers=()=>({onStateChange:(e,d)=>{reports.push({type:'request',...d});if(accept&&props.value!==undefined)updateSelection({value:d.next??''})},onValueChange:(e,d)=>reports.push({type:'change',value:d.value})});
+      const handlers=()=>({
+        onStateChange:(e,d)=>{reports.push({type:'request',...d});if(kind==='Tabs'&&accept&&props.value!==undefined)updateSelection({value:d.next??''})},
+        onValueChange:kind==='Tabs'?(_event,d)=>reports.push({type:'change',value:d.value}):value=>{
+          reports.push({type:'value',value});
+          if(accept&&props.value!==undefined)updateSelection({value});
+        },
+      });
       window.hydrateSelection=(k,p)=>{kind=k;props=p;configure(h,React.Fragment,React,{hydratingEvents:true});${react?"root=hydrateRoot(document.querySelector('#mount'),app(kind,{...handlers(),...props}),{onRecoverableError:e=>recoverableErrors.push(e.message)})":"hydrate(app(kind,{...handlers(),...props}),document.querySelector('#mount'))"}};
       window.updateSelection=updates=>{props={...props,...updates};const node=app(kind,{...handlers(),...props});${react?"root.render(node)":"render(node,document.querySelector('#mount'))"}};
     `,resolveDir},outfile:`${framework}.js`,format:'esm',alias,define:{'process.env.NODE_ENV':'"production"'}}),framework)
@@ -182,6 +188,7 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
     const page=await pageFor(t,engine,mode,kind,framework)
     await pick(page,kind,b);assert.equal(await current(page),a)
     assert.equal(await page.evaluate(()=>reports.filter(r=>r.type==='request').length),1)
+    if(kind!=='Tabs') assert.deepEqual(await page.evaluate(()=>reports.filter(r=>r.type==='value')),[{type:'value',value:b}])
     await page.evaluate(()=>{accept=true})
     await pick(page,kind,b);assert.equal(await current(page),b)
     await pick(page,kind,a);assert.equal(await current(page),a)

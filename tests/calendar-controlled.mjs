@@ -50,7 +50,7 @@ before(async () => {
                       if (window.veto) event.preventDefault()
                       if (options.accept && value !== undefined) setValue(detail.next ?? '')
                     },
-                    onValueChange: (_event, attrs) => window.log.changes.push(attrs.value),
+                    onChange: event => window.log.changes.push(event.currentTarget.value),
                   })
               return React.createElement('form', { id: 'form' }, child)
             }
@@ -242,8 +242,64 @@ for (const engine of engines) {
       await page.evaluate(() => window.setLocale('en-GB'))
       await page.waitForFunction(() => document.querySelector('a-input')?.getAttribute('placeholder') === 'DD/MM/YYYY')
       assert.equal(await input.inputValue(), '07/')
-      assert.equal((await snapshot(page)).form, '2026-07-04')
+      assert.equal((await snapshot(page)).form, null)
+      assert.equal(await page.locator('a-input').evaluate(field => field.validity.valid), false)
       assert.deepEqual(await page.evaluate(() => window.log.requests), [])
+    })
+
+    test.fast(`${engine.name()}: ${framework} InputDate submits the live typed date and reports invalid drafts`, async t => {
+      const page = await pageFor(t, engine, framework, { inputDate: true, value: '2026-07-04' })
+      const field = page.locator('a-input')
+      const input = field.locator('input')
+      const form = page.locator('form')
+      await form.evaluate(element => {
+        window.submitted = []
+        element.addEventListener('submit', event => {
+          event.preventDefault()
+          window.submitted.push(new FormData(element).get('date'))
+        })
+        element.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.defaultPrevented) {
+            event.preventDefault()
+            element.requestSubmit()
+          }
+        })
+      })
+      const submitted = () => page.evaluate(() => window.submitted)
+      const requests = () => page.evaluate(() => window.log.requests)
+
+      await input.fill('2026-08-19')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-19')
+      assert.equal(await input.inputValue(), '2026-08-19', 'accepting the value preserves the draft')
+      await input.press('Control+Enter')
+      assert.deepEqual(await submitted(), ['2026-08-19'])
+      await input.press('Enter')
+      await page.waitForFunction(() => document.querySelector('a-input').value === '08/19/2026')
+      assert.deepEqual(await requests(), ['2026-08-19'], 'formatting does not report the value again')
+
+      await input.fill('nonsense')
+      await page.waitForFunction(() => document.querySelector('a-input').validity.customError)
+      assert.equal(await field.getAttribute('status'), null, 'typing has no visible error')
+      assert.equal((await snapshot(page)).form, null, 'an unreadable draft omits the prior date')
+      await input.press('Meta+Enter')
+      await field.locator('[slot="hint"]').filter({ hasText: 'Unrecognized date' }).waitFor()
+      assert.deepEqual(await submitted(), ['2026-08-19'], 'an unreadable draft blocks the shortcut')
+      assert.deepEqual(await requests(), ['2026-08-19'])
+      assert.equal(await input.inputValue(), 'nonsense')
+
+      await input.fill('')
+      await page.waitForFunction(() => window.ownerValue === ''
+        && document.querySelector('a-input').validity.valid)
+      await form.evaluate(element => element.requestSubmit())
+      assert.deepEqual(await submitted(), ['2026-08-19', ''])
+      await input.press('Tab')
+      assert.deepEqual(await requests(), ['2026-08-19', ''], 'blur does not report the clear again')
+
+      await input.fill('2026-08-20')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-20')
+      await field.evaluate(element => element.clear())
+      await page.waitForFunction(() => window.ownerValue === '')
+      assert.deepEqual(await requests(), ['2026-08-19', '', '2026-08-20', ''], 'the clear action reports once')
     })
 
     test.fast(`${engine.name()}: ${framework} InputDate reformats committed time without changing its value`, async t => {
@@ -257,6 +313,10 @@ for (const engine of engines) {
       await input.press('Enter')
       assert.equal((await snapshot(page)).form, '2026-07-04T14:30')
       assert.deepEqual(await page.evaluate(() => window.log.requests), [])
+      await input.fill('2026-08-19 16:45')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-19T16:45')
+      assert.equal((await snapshot(page)).form, '2026-08-19T16:45')
+      assert.equal(await input.inputValue(), '2026-08-19 16:45')
     })
 
     for (const accept of [false, true]) {

@@ -42,10 +42,11 @@ setup guidance.
 
 ## The date field
 
-Enter a date and press <kbd>Enter</kbd> or leave the field to confirm it.
 InputDate accepts the locale's date order, month names, and dates without
-separators, then formats the result. An unrecognized entry stays visible and
-marks the field invalid so it can be corrected.
+separators. It reports a recognized date to `onValueChange` as you type.
+Press <kbd>Enter</kbd> or leave the field to apply the display format.
+An unrecognized entry stays visible and blocks native form submission. The
+field shows the format hint on blur, Enter, or a validation attempt.
 
 Select the field to open its calendar while keeping focus in the text.
 Press <kbd>↓</kbd> to open the calendar and focus a day. Press <kbd>Esc</kbd>
@@ -58,13 +59,14 @@ calendar. An unrecognized entry keeps the calendar open.
 </Preview>
 
 ```tsx folded
-<InputDate label="Due date" defaultValue="2026-06-15" onValueChange={(v) => save(v)} />
+<InputDate label="Due date" defaultValue="2026-06-15" onValueChange={setDueDate} />
 ```
 
 Set `locale` to choose the date format. For example, `06/07/2026` means June 7
 in `en-US` and July 6 in `de-DE`. The placeholder shows the expected format.
 Changing the locale reformats the committed date without changing its saved value.
-An unfinished typed draft stays in the field and uses the new locale when committed.
+An unfinished draft stays in the field and uses the new locale on the next edit
+or commit.
 Use `min` and `max` to limit both typed dates and calendar choices.
 
 <Preview background="var(--bg-2)" gap="24px" style="flex-wrap: wrap; align-items: flex-start;">
@@ -280,22 +282,22 @@ Calendar uses the browser's locale by default. Pass a locale tag such as
 ## Controlled
 
 Uncontrolled by default: pass `defaultValue` and read the date from `onValueChange`
-or at form submit. Make it controlled with `value` + `onStateChange` to drive it
+or at form submit. Make it controlled with `value` + `onValueChange` to drive it
 from your store. The grid then follows `value`, and a pick only *requests* a change:
 answer by updating `value`, reject by doing nothing.
 
 ```tsx folded
-const [date, setDate] = useState('2026-06-28')
+const [date, setDate] = useState<string | null>('2026-06-28')
 
 <Calendar
   value={date}
-  onStateChange={(_e, { next }) => setDate(next ?? '')}
+  onValueChange={setDate}
 />
 ```
 
 `onStateChange` fires before the element applies, with `(event, { next, prev, reason })`
 where `next` / `prev` are ISO strings. For a `'user'` pick, `event.preventDefault()`
-vetoes it (uncontrolled). A controlled calendar with no `onStateChange` is read-only.
+vetoes it (uncontrolled). To control selection, update `value` from `onValueChange`.
 
 ## Disabled
 

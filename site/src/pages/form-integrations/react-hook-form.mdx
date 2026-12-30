@@ -10,9 +10,15 @@ import source from '../../components/FormReactHookFormPreview.tsx?raw'
 
 # React Hook Form
 
-This page runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.0. React Hook Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+Use a [React Hook Form](https://react-hook-form.com/) `Controller` to connect
+Anta fields. The form library
+tracks the values, validates them, and handles submission. See
+[Form integrations](/form-integrations/) for shared setup.
 
-## Test launcher
+## Example
+
+Set the run options and select **Launch the test run** to see the submitted
+values.
 
 <Preview>
   <FormReactHookFormPreview client:only="preact" />
@@ -20,28 +26,35 @@ This page runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.
 
 <Code code={source} lang="tsx" meta="folded" />
 
-Launch the run with **Config image** empty. React Hook Form's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+Leave **Config image** empty and select **Launch the test run**. The form
+shows React Hook Form’s error and moves focus to **Config image**. Enter an image
+name containing `missing` and submit again to see a simulated server error.
 
 ## Field connection
 
-Wrap each field in `Controller`, and spread `valueProps(field)`, `stateProps(field)`, or `radioProps(field)` onto it. `Controller`'s `field` already has the `name`, `value`, `onChange`, and `onBlur` the three functions take.
+Use `Controller` and pass `field.onChange` to Anta's `onValueChange`. Pass
+`field.value` as `value` for text and selection fields, or `checked` for
+`Checkbox` and `Switch`.
 
 ```tsx
 <Controller name="image" control={control} render={({ field }) => (
-  <Input label="Config image" {...valueProps(field)} />
+  <Input label="Config image" name={field.name} value={field.value}
+    onValueChange={field.onChange} onBlur={field.onBlur} />
 )} />
 <Controller name="hidden" control={control} render={({ field }) => (
-  <Checkbox label="Hide from findings history" {...stateProps(field)} />
+  <Checkbox label="Hide from findings history" name={field.name} checked={field.value}
+    onValueChange={field.onChange} onBlur={field.onBlur} />
 )} />
 ```
 
-Use `Controller`, not `register`. `register` returns props for a native input: it listens for `change` and reads the value from `event.target`. With `register` on Anta's fields, `Input`, `InputTime`, and `InputAutocomplete` updated only when focus left the field. `Select`, `Slider`, `RadioGroup`, `InputDate`, `Checkbox`, and `Switch` never updated.
+For a plain text `Input` using `register`, pass its `onChange` to `onInput`
+and spread the remaining registration props.
 
 ## Submit, errors, and reset
 
-- Set `noValidate` on the `Form`, so React Hook Form hears every submit.
+- Set `noValidate` on Form so React Hook Form handles validation on submit.
 - To show a message, set `status="critical"` and pass `fieldState.error.message` as the `hint`.
-- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on `formState.submitCount` and `formState.isSubmitting`.
+- After a submit attempt, call the example’s `focusFirstError` helper in an effect on `formState.submitCount` and `formState.isSubmitting`.
 - Call `reset()` from the form's `onReset`.
 
 ```tsx
@@ -50,16 +63,12 @@ const { formState: { isSubmitting, submitCount } } = useForm()
 useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, isSubmitting])
 ```
 
-## What works
+## Repeated rows and validation
 
-- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setValue` and `reset`.
-- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
-- `useFieldArray` adds and removes rows. The remaining rows keep their text.
-- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on, and it has to look like an address.
-- Text that `InputDate` can't read stops the launch, and a reset clears it.
-- `setError` puts the server's message on a field, and an edit to that field clears it.
-- `formState.isSubmitting` sets `loading` on the submit `Button`.
+Use `useFieldArray` to add and remove rows. The values in the other rows
+stay in place. Use `deps` to revalidate **Email** when **Email the report**
+changes. The example requires a valid address while that setting is on.
 
-## How this was checked
-
-Real keys and clicks ran 32 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from all three browsers on React 19.3.0.
+Use `setError` to attach a server error to a field. React Hook Form clears
+the error when you edit that field. Pass `formState.isSubmitting` to the
+submit button’s `loading` prop to show submission progress.

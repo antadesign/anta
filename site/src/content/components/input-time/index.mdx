@@ -65,7 +65,7 @@ Use `icon` to replace the leading clock, or `icon={false}` to remove it.
 </Preview>
 
 ```tsx folded
-<InputTime label="Start time" defaultValue="09:30" onValueChange={(_, { value }) => save(value)} />
+<InputTime label="Start time" defaultValue="09:30" onValueChange={value => save(value)} />
 ```
 
 ## Locale
@@ -133,9 +133,9 @@ const [value, setValue] = useState('09:30')
 const [keep, setKeep] = useState(false)
 
 <InputTime label="Meeting" locale="en-US" value={value} clearable
-  onValueChange={(_, attrs) => setValue(attrs.value)}
+  onValueChange={setValue}
   onClearClick={event => { if (keep) event.preventDefault() }} />
-<Checkbox checked={keep} onStateChange={(_, { next }) => setKeep(next === true)}>
+<Checkbox checked={keep} onValueChange={setKeep}>
   Keep the value when clearing
 </Checkbox>
 <Tag>{value || 'Incomplete time'}</Tag>

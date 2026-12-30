@@ -3,7 +3,7 @@
 Checkboxes let users select one or more items from a set, or toggle an option on or off. Use them for multiple independent choices; for a single immediate setting, use a switch instead.
 
 Use `defaultChecked` for an initial choice, or pair `checked` with
-`onStateChange` to control it. Pass `'indeterminate'` for a mixed selection,
+`onValueChange` to control it. Pass `'indeterminate'` for a mixed selection,
 such as a parent checkbox whose children have different states.
 
 ## Tone
@@ -88,7 +88,7 @@ The `disabled` attribute dims the checkbox and removes it from the tab order.
 
 ## Controlled
 
-Uncontrolled by default: pass `defaultChecked` and read the value from `onStateChange` or at form-submit. Make it controlled with `checked` and `onStateChange` to drive it from your store.
+Uncontrolled by default: pass `defaultChecked` and read the value from `onValueChange` or at form-submit. Make it controlled with `checked` and `onValueChange` to drive it from your store.
 
 Omit `checked` or pass `undefined` to release control and retain the applied state.
 Form reset and browser restoration preserve a controlled state. An uncontrolled
@@ -100,13 +100,13 @@ const [agreed, setAgreed] = useState(false)
 
 <Checkbox
   checked={agreed}
-  onStateChange={(_e, { next }) => setAgreed(next as boolean)}
+  onValueChange={setAgreed}
 >
   I agree
 </Checkbox>
 ```
 
-`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change. A controlled checkbox with no `onStateChange` is read-only.
+`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change.
 
 ## Events
 
@@ -115,23 +115,14 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** the toggle applies | ✅ `e.preventDefault()` vetoes | next / prev state |
+| `onValueChange(checked)` | When the user requests a change | — | Boolean checked state. Toggling an indeterminate checkbox requests `true`. |
 | `onChange(e)` | **after** it applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** it applies | — | `{ checked, indeterminate, name, value }` |
 
-Reach for **`onStateChange`** only to intercept or veto (or to drive a controlled
-checkbox). For the everyday "react to the new value", use **`onValueChange`** — it
-hands you the value without touching `event.target`. `onChange` is the plain
-native hook. (In controlled mode `onChange`/`onValueChange` fire once you've updated
-`checked`.) `onFocus` / `onBlur` work too — the host is the focusable element.
-
-Checkbox has `onStateChange` (and `Input` doesn't) because its state is
-**discrete** — `checked · unchecked · indeterminate` — so a transition can be
-vetoed *before* it applies. A text field's value is free-form, with no discrete
-state to model or veto, so `Input` (and the composed `Select`) expose only the
-`onValueChange` half. The `onValueChange` shape is identical across all of them.
+Update `checked` in `onValueChange` for a controlled checkbox. Use `onStateChange`
+to veto a toggle and `onChange` to observe the applied state.
 
 ```tsx
-<Checkbox onValueChange={(_e, { checked }) => save(checked)}>Subscribe</Checkbox>
+<Checkbox onValueChange={save}>Subscribe</Checkbox>
 ```
 
 ## Indeterminate
@@ -180,7 +171,7 @@ Space toggles the checkbox. Follows the [WAI-ARIA checkbox pattern](https://www.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `checked?` | CheckboxValue | — | Controlled checked state. When provided the checkbox is controlled — it renders exactly this and never self-applies; `onStateChange` is a *request* the consumer accepts by updating this prop. Use `defaultChecked` for an uncontrolled checkbox. `'indeterminate'` shows the minus glyph and takes visual precedence; clicking it requests `true`. |
+| `checked?` | CheckboxValue | — | Controlled checked state. When provided the checkbox is controlled — it reports the next state through `onValueChange`. Apply it by updating this prop. Use `defaultChecked` for an uncontrolled checkbox. `'indeterminate'` shows the minus glyph and takes visual precedence; clicking it requests `true`. |
 | `defaultChecked?` | CheckboxValue | false | Initial checked state for an uncontrolled checkbox. Read once; later changes are ignored and the element updates its state after interaction. |
 | `disabled?` | boolean | — | Disable the checkbox (no interaction, dropped from the tab order). |
 | `form?` | string | — | ID of the associated HTML form. Use this when the checkbox sits outside it. |
@@ -189,7 +180,7 @@ Space toggles the checkbox. Follows the [WAI-ARIA checkbox pattern](https://www.
 | `name?` | string | — | Form field name. The checkbox submits under this name when checked. |
 | `onChange?` | (event) => void | — | Fired *after* the checked state changes — a native `change` event (the post-apply counterpart to `onStateChange`). Not cancelable. For a controlled checkbox this fires once you've updated `checked`. |
 | `onStateChange?` | (event, detail) => void | — | Fired on click / Space *before* the element applies any change. Event-first so `event.preventDefault()` is the synchronous veto (uncontrolled mode); `detail` carries `{ next, prev }`. In controlled mode the element never self-applies — answer by updating `checked`, reject by doing nothing. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ checked, indeterminate, name, value }` snapshot as the second argument, matching `Input`'s `onValueChange`. |
+| `onValueChange?` | (checked) => void | — | Reports the next checked state requested by the user. Toggling an indeterminate checkbox requests `true`. |
 | `round?` | boolean \| number \| string | — | Round the checkbox mark to a circle (`border-radius: 999px` on the box). Pass a `number` (px) or a CSS length string for a rounded-square mark instead. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size variant. small=14px, medium=16px, large=18px box. |
 | `tone?` | 'brand' \| 'neutral' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Color of the **mark**. In the default `all` scope this colors the checked-box fill and unselected box border. A named tone or any literal CSS color (`'#ff1493'`, `'rebeccapurple'`) for a one-off custom tone. Named tones track light/dark mode automatically; a custom color keeps its hue + chroma and pins lightness to the fill curve. Set `toneScope="selected"` to tone only the checked mark and leave the empty box neutral. The label + hint stay neutral — recolor them in plain CSS via the theme-aware `--text-N-{tone}` tokens. |

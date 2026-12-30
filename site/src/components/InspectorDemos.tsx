@@ -246,7 +246,7 @@ export function CharacterLimitDemo() {
       <Box display="flex" gap={16} style={{ alignItems: 'center', flexWrap: 'wrap' }}>
         <Box style={{ flex: '1 1 240px' }}>
           <Slider label="previewBudget" min={10} max={160} step={1} value={budget} disabled={unlimited}
-            onValueChange={(_event, { value: next }) => setBudget(next)} />
+            onValueChange={next => setBudget(next)} />
         </Box>
         <Checkbox label="No limit (Infinity)" checked={unlimited} onStateChange={(_event, { next }) => setUnlimited(next === true)} />
       </Box>
@@ -269,7 +269,7 @@ export function NarrowDemo() {
   return (
     <Box display="grid" gap={12} style={{ width: '100%' }}>
       <Slider label="Container width" min={160} max={640} step={10} value={width} valueSuffix="px"
-        onValueChange={(_event, { value: next }) => setWidth(next)} />
+        onValueChange={next => setWidth(next)} />
       <Box style={{ width: `${width}px`, maxWidth: '100%', border: '1px solid var(--border-2)', borderRadius: 4, padding: 4 }}>
         <Inspector data={value} expandDepth={10} aria-label="Nested failure" />
       </Box>

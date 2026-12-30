@@ -244,6 +244,19 @@ Slider retains its `input` / `change` notifications and `onValueChange` /
 submission and the live getter report the applied value. The component reference
 defines their ordering and reset behavior.
 
+## Form field value callbacks
+
+A controlled form field reports the next value through `onValueChange(nextValue)`.
+Where the callback has a second argument, it carries data such as validity or the
+option that changed. Use the native event handlers for the event itself. Input
+and InputTime report edits through `onValueChange` and commits through
+`onChange`.
+
+Checkbox, Switch, RadioGroup, and Calendar call `onStateChange` first on a user
+request. A veto skips `onValueChange`. The element still reports applied
+changes through its existing DOM event. Application prop writes do not report
+new value requests. See the [Form field events table](https://anta.design/form/#field-events-and-callbacks).
+
 ## Wrapper props (React / Preact)
 
 One vocabulary all the way up: `state` attribute → `statechange` event →

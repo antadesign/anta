@@ -91,15 +91,18 @@ test('Button projections retain explicit roles for DOM-based queries and authore
 
 test('worker Input projection forwards edits and clear callbacks without lifecycle hooks', () => {
   runtime.configure(h, Symbol.for('fragment'), {})
-  let value, canceled = false
+  const reports = []
+  let canceled = false
   const field = runtime.Input({
     label: 'Draft',
-    onValueChange: (_, attrs) => { value = attrs },
+    onValueChange: (value, attrs) => reports.push([value, attrs]),
+    onChange: event => reports.push(event.type),
     onClearClick: e => e.preventDefault(),
   })
   assert.equal(field.type, 'a-input')
   field.props.oninput({ target: { value: 'Updated', name: 'draft', validity: { valid: true } } })
-  assert.deepEqual(value, { value: 'Updated', name: 'draft', empty: false, valid: true, validationMessage: '' })
+  field.props.onchange({ type: 'change', target: { value: 'Updated' } })
+  assert.deepEqual(reports, [['Updated', { name: 'draft', empty: false, valid: true, validationMessage: '' }], 'change'])
   field.props.onclearclick({ preventDefault: () => { canceled = true } })
   assert.equal(canceled, true)
 })
@@ -120,7 +123,7 @@ test('worker InputDate time commits accept raw and renderer-wrapped change event
       const native = {type,target,currentTarget:target}
       return wrapped ? {...native,nativeEvent:native} : native
     }
-    time.oninput(event('input'))
+    time.oninput?.(event('input'))
     assert.deepEqual(changes, [])
     time.onchange(event('change'))
     assert.deepEqual(changes, ['2026-06-15T11:30'])
@@ -273,7 +276,7 @@ test(`Preact without React aliases supports hydratingEvents=${hydratingEvents}`,
         window.reports = []
         window.show = version => render(<>
           <Input label="Draft" defaultValue="Original" clearable
-            onValueChange={(_, attrs) => reports.push([version, attrs.value])} />
+            onValueChange={value => reports.push([version, value])} />
           <Banner message="Saved" onDismiss={() => reports.push(['dismiss'])} />
           <Expander title="Details" onStateChange={(_, attrs) => reports.push(['expand', attrs.next])}>Details content</Expander>
           <Text truncate={1} expandable expandableInert style={{width:'100px'}}>{'Long content '.repeat(30)}</Text>

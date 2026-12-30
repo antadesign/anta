@@ -571,7 +571,7 @@ const [loading, setLoading] = useState(false) // application fetch state
 | `leading?` | ReactNode | — | Content before the default trigger's value, such as a key prefix before the value. It replaces the icon derived from `icon`. Include an `<Icon>` in this content when both are needed. Hidden from assistive technologies. Include any meaningful prefix in `label` or `aria-label`. Ignored by `renderTrigger`. |
 | `name?` | string | — | Form field name. The default Input trigger submits option values rather than labels. Multiple selections submit repeated entries. Empty selections submit nothing. With `renderTrigger`, spread `state.formProps` onto an Input trigger to retain submission and reset. |
 | `offset?` | number | 4 | Gap in pixels between the trigger and the options menu. |
-| `onValueChange?` | (value, attrs) => void | — | Reports the new value and a `{ value, option }` snapshot after a pick. Clear reports `null` with `{ all: true, selected: false }`. Narrow on `'all' in attrs` before reading `option`. Update `value` to accept a controlled change. There is no cancelable `onStateChange`; see the Input event-model note. |
+| `onValueChange?` | (value, attrs) => void | — | Reports the new value and an `{ option }` snapshot after a pick. Clear reports `null` with `{ all: true, selected: false }`. Narrow on `'all' in attrs` before reading `option`. Update `value` to accept a controlled change. There is no cancelable `onStateChange`; see the Input event-model note. |
 | `placeholder?` | string | — | Text shown when nothing is selected. |
 | `placement?` | 'left' \| 'right' \| 'bottom' \| 'top' \| 'bottom-start' \| 'bottom-end' \| 'top-start' \| 'top-end' \| 'right-start' \| 'right-end' \| 'left-start' \| 'left-end' | bottom-start | Preferred placement of the options menu relative to the trigger. The menu auto-flips vertically and clamps horizontally when needed. |
 | `renderEmpty?` | (state) => ReactNode | — | Render content in the menu body when the (filtered) option list is empty — a "no results" message, a loading indicator (gated on your own external loading state), or a "create from the query" row. Receives an `EmptyState` (`query`, trimmed). There is no built-in empty message: when omitted, an empty list renders nothing. Whatever you return goes where the option rows would — a plain node is inert; return a `MenuItem` (e.g. a "Create" row) to make it focusable and selectable. |
@@ -599,7 +599,7 @@ produced it.
 
 | Change | Snapshot |
 | --- | --- |
-| One option | `value` and the resolved `option`. Multiple selection also includes `selected`. |
+| One option | The resolved `option`. Multiple selection also includes `selected`. |
 | Select all or Clear | `all: true` and `selected`. |
 
 Single-selection callbacks receive `V | null`. Multiple-selection callbacks

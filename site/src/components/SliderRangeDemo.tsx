@@ -10,7 +10,7 @@ export default function SliderRangeDemo() {
       <Slider
         label="Selected interval"
         value={value}
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setLastChange(next)
         }}

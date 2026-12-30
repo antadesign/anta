@@ -20,23 +20,6 @@ const stateToValue = (s: CheckboxState): CheckboxValue =>
 type StateDetail = { next: CheckboxState; prev: CheckboxState }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new value plus
- *  form-relevant fields, so you don't poke at `event.target`. Mirrors `Input`'s
- *  `onValueChange` convention. */
-export interface CheckboxChangeAttrs {
-  checked: boolean
-  indeterminate: boolean
-  name?: string
-  value: string
-}
-
-const checkboxAttrsOf = (el: any): CheckboxChangeAttrs => ({
-  checked: !!el?.checked,
-  indeterminate: !!el?.indeterminate,
-  name: el?.getAttribute?.('name') ?? undefined,
-  value: el?.getAttribute?.('value') ?? 'on',
-})
-
 export interface CheckboxProps extends BaseProps {
   /** Visible label — the *value* of the checkbox (clicked along with the box).
    *  Convenience for the common single-string case; for richer content (markup,
@@ -48,8 +31,7 @@ export interface CheckboxProps extends BaseProps {
    *  accessible description. Not part of the accessible name. */
   hint?: React.ReactNode
   /** Controlled checked state. When provided the checkbox is controlled — it
-   *  renders exactly this and never self-applies; `onStateChange` is a *request*
-   *  the consumer accepts by updating this prop. Use `defaultChecked` for an
+   *  reports the next state through `onValueChange`. Apply it by updating this prop. Use `defaultChecked` for an
    *  uncontrolled checkbox. `'indeterminate'` shows the minus glyph and takes
    *  visual precedence; clicking it requests `true`. */
   checked?: CheckboxValue
@@ -98,19 +80,19 @@ export interface CheckboxProps extends BaseProps {
    *  post-apply counterpart to `onStateChange`). Not cancelable. For a controlled
    *  checkbox this fires once you've updated `checked`. */
   onChange?: (event: Event) => void
-  /** Like `onChange`, but with a `{ checked, indeterminate, name, value }` snapshot
-   *  as the second argument, matching `Input`'s `onValueChange`. */
-  onValueChange?: (event: Event, attrs: CheckboxChangeAttrs) => void
+  /** Reports the next checked state requested by the user. Toggling an
+   * indeterminate checkbox requests `true`. */
+  onValueChange?: (checked: boolean) => void
 }
 
 /**
  * Checkbox. Renders an `<a-checkbox>` web component that provides visual
- * state; use `checked` with `onStateChange` for controlled use, or
+ * state; use `checked` with `onValueChange` for controlled use, or
  * `defaultChecked`. Label is `label` (or `children`); `hint` adds secondary
  * text under the label. Requires `@antadesign/anta/elements`.
  *
  * ```tsx
- * <Checkbox checked={agreed} onStateChange={(e, { next }) => setAgreed(next)}>
+ * <Checkbox checked={agreed} onValueChange={setAgreed}>
  *   I agree
  * </Checkbox>
  * <Checkbox defaultChecked label="Remember me" hint="On this device" />
@@ -158,26 +140,17 @@ export const Checkbox = ({
     label ??
     (typeof children === 'string' ? children : undefined)
 
-  const onstatechange = onStateChange
+  const onstatechange = onStateChange || onValueChange
     ? (e: StateChangeEvent) => {
         const { event, detail } = nativeStateChange<StateDetail>(e)
         if (!detail) return
-        onStateChange(event, {
+        onStateChange?.(event, {
           next: stateToValue(detail.next),
           prev: stateToValue(detail.prev),
         })
+        if (!event.defaultPrevented) onValueChange?.(detail.next === 'checked')
       }
     : undefined
-
-  // Native `change` (post-apply). `onValueChange` adds the value snapshot; both read
-  // the new value off the element (`event.currentTarget`).
-  const onchange =
-    onChange || onValueChange
-      ? (e: Event) => {
-          onChange?.(e)
-          onValueChange?.(e, checkboxAttrsOf(e.currentTarget))
-        }
-      : undefined
 
   // Emit `state` or `default-state`, never both — the DOM never carries a
   // stale state attribute, and TS narrows `checked` / `defaultChecked` to
@@ -188,7 +161,7 @@ export const Checkbox = ({
       ? valueToState(defaultChecked)
       : undefined
 
-  const events = useNativeEventProps({ onstatechange, onchange })
+  const events = useNativeEventProps({ onstatechange, onchange: onChange })
 
   const hasLabel = label != null || children != null
 

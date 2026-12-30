@@ -9,6 +9,11 @@ changes are not listed.
 
 - [Form](/form/) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](/form/#submit-hotkey) and [sticky actions](/form/#actions).
 
+### Breaking
+
+- [Form fields](/form/#migrate-field-callbacks) pass the next value first to `onValueChange`. Migrate `(_, { value }) => setValue(value)` to `setValue` on Input, InputTime, and Slider. Move commit and applied-state handling to `onChange`. Checkbox, Switch, RadioGroup, and Calendar now report user requests through `onValueChange`. Use `onStateChange` to veto a request. Read the selected option from `details.option` on Select and the resolved date from the first argument on InputDate.
+- [InputDate](/input-date/#the-date-field) reports recognized dates and clears through `onValueChange` while you type. Review handlers that treated this callback as a signal to save on blur.
+
 ### Changed
 
 - [Menu](/menu/#tone), [Select](/select/#indicators-and-selection-colors), and [SelectFaceted](/select-faceted/#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.
@@ -16,6 +21,7 @@ changes are not listed.
 
 ### Fixed
 
+- [InputDate](/input-date/#the-date-field) submits the latest recognized date and blocks native submission for unreadable drafts while the field still has focus.
 - Form fields take back only the state they saved, so a Firefox reload no longer fills an [Input](/input/) with a [Checkbox](/checkbox/)'s state.
 
 ## 0.3.41 — December 6, 2026

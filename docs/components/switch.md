@@ -3,7 +3,7 @@
 Switches change a single setting immediately. Use a checkbox when people select one or more values to submit together.
 
 Use `defaultChecked` for an initial setting, or pair `checked` with
-`onStateChange` when the application controls the setting.
+`onValueChange` when the application controls the setting.
 
 ## Tone
 
@@ -86,7 +86,7 @@ The `disabled` attribute dims the switch and removes it from the tab order.
 
 ## Controlled
 
-Uncontrolled by default: pass `defaultChecked` and read the value from `onStateChange` or at form submit. Make it controlled with `checked` and `onStateChange` to drive it from your store.
+Uncontrolled by default: pass `defaultChecked` and read the value from `onValueChange` or at form submit. Make it controlled with `checked` and `onValueChange` to drive it from your store.
 
 Omit `checked` or pass `undefined` to release control and retain the applied state.
 Form reset and browser restoration preserve a controlled state. An uncontrolled
@@ -98,12 +98,12 @@ const [enabled, setEnabled] = useState(false)
 
 <Switch
   checked={enabled}
-  onStateChange={(_e, { next }) => setEnabled(next)}
+  onValueChange={setEnabled}
   label="Enable notifications"
 />
 ```
 
-`onStateChange` fires before the element applies a user toggle, with `(event, { next, prev })`. Call `event.preventDefault()` to veto an uncontrolled change. A controlled switch with no `onStateChange` is read-only.
+`onStateChange` fires before the element applies a user toggle, with `(event, { next, prev })`. Call `event.preventDefault()` to veto an uncontrolled change.
 
 ## Events
 
@@ -112,15 +112,16 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** the toggle applies | ✅ `e.preventDefault()` vetoes | next / previous boolean |
+| `onValueChange(value)` | When the user requests a change | — | Boolean checked state |
 | `onChange(e)` | **after** it applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** it applies | — | `{ checked, name, value }` |
 
-Use **`onStateChange`** to intercept a toggle or drive a controlled switch. Use **`onValueChange`** when you only need the new form value.
+Update `checked` in `onValueChange` for a controlled switch. Use `onStateChange`
+to veto a toggle and `onChange` to observe the applied state.
 
 ```tsx
 <Switch
   name="notifications"
-  onValueChange={(_e, { checked }) => saveNotificationPreference(checked)}
+  onValueChange={saveNotificationPreference}
   label="Email notifications"
 />
 ```
@@ -142,7 +143,7 @@ Space toggles the switch. It follows the [WAI-ARIA switch pattern](https://www.w
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `checked?` | boolean | — | Controlled checked value. In controlled mode, update this in `onStateChange`. |
+| `checked?` | boolean | — | Controlled checked value. In controlled mode, update this in `onValueChange`. |
 | `defaultChecked?` | boolean | false | Initial checked value for an uncontrolled switch. |
 | `disabled?` | boolean | — | Disables interaction and removes the switch from the tab order. |
 | `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
@@ -152,7 +153,7 @@ Space toggles the switch. It follows the [WAI-ARIA switch pattern](https://www.w
 | `name?` | string | — | Form field name. A checked switch submits `value` under this name. |
 | `onChange?` | (event) => void | — | Native post-apply `change` event. |
 | `onStateChange?` | (event, detail) => void | — | Fired before a user toggle applies. Call `event.preventDefault()` to veto an uncontrolled change; controlled consumers accept by updating `checked`. |
-| `onValueChange?` | (event, attrs) => void | — | Post-apply callback with the new form-relevant value snapshot. |
+| `onValueChange?` | (value) => void | — | Reports the next checked state requested by the user. |
 | `round?` | boolean \| number \| string | — | Fully round the thumb and track. Pass a `number` (px) or CSS length string for a custom track radius; the thumb radius is 3px smaller. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size variant. small=26×16px, medium=30×18px, large=34×20px. |
 | `tone?` | 'brand' \| 'neutral' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Color of the track and thumb. A tinted tone also colors the unchecked track border and thumb; use `toneScope="selected"` to color only the checked track. |
