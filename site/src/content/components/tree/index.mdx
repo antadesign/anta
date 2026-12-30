@@ -555,7 +555,8 @@ In the search field, users can press Enter for the next match, Shift+Enter
 for the previous one, or Escape to clear the field, or select **Next match**
 or **Previous match**. If your own search stops early, such as at a result
 limit, set the `partial` prop on `TreeSearchBar` so the count reads like
-`120+ matches`.
+`120+ matches`. While your search is still running, set
+`busy` to show a loader beside the count.
 
 A string query matches literal text and ignores case. For other matching,
 pass a `RegExp` or a function, or pass `null` to skip the search. By default,

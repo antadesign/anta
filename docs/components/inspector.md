@@ -146,7 +146,8 @@ to the same object in place. To show those changes, pass a new value to the
 `data` prop. Search reads the value again each time the query changes, so it
 can match changes made in place that the rows don't show. If the value
 contains a Proxy, its traps run on every change to the query. Getters never
-run.
+run. A search of a large value runs in the background, so a change made in
+place while it runs can show in some of its results and not others.
 
 ```tsx
 import { useState } from 'react'
@@ -248,8 +249,9 @@ Escape to clear the field. Focus stays in the search field.
 
 Search reads the whole value each time the query changes. On a recent laptop,
 that takes about 0.1 seconds for a 14 MB value and about 3-5 seconds for a
-100 MB one. For values larger than about 20 MB, leave out the `searchable`
-prop.
+100 MB one. A search that takes longer than 12 ms goes on in the background,
+so the page stays responsive, and a loader appears in the field after 200 ms.
+Typing a new query stops the search in progress.
 
 ```tsx
 import { Inspector } from '@antadesign/anta'
@@ -388,6 +390,12 @@ its children. A Map's keys and values are on separate rows. Each row counts
 once, as a key match when both its key and its value match. Search skips
 array indices.
 
+Search finds up to 1,000 matches at a time, and the count reads **1,000+
+matches**. Stepping past the last match found finds more. Stepping back from
+the first match finds the last one, which can mean reading the rest of the
+value. A row on screen past the matches found is still highlighted when it
+matches.
+
 A value that repeats the same object many times can hold far more rows than
 it shows, so search stops after reading 1,000 rows inside repeated
 references. It also checks only the loaded pages of a custom list. In both
@@ -407,10 +415,9 @@ connecting a search field.
 
 Inspector reads a value only as users open its rows, and long lists open as
 ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
-laptop. [Search](#search) is an exception to this, since it reads the whole
-value each time the query changes. Leave out the `searchable` prop when
-Inspector might encounter values larger than about 20 MB, as search performance
-will be negatively affected.
+laptop. [Search](#search) reads the whole value each time the query changes,
+in the background when that takes longer than a frame, so typing stays
+responsive while it runs.
 
 In the example below, load a file of up to 100 MB to see how long each step
 takes on your device.

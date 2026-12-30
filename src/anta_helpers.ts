@@ -147,6 +147,17 @@ export function lineClamp(truncate: boolean | number | undefined): number | unde
   return lines != null && lines >= 1 ? lines : undefined
 }
 
+/** @internal Resolves in a new task, once the browser has had a turn to handle
+ * input, other tasks, and paint. `scheduler.yield()` would run first, ahead of
+ * other tasks, and `setTimeout` is clamped to 4 ms once timers nest. */
+export function yieldToBrowser(): Promise<void> {
+  return new Promise(resolve => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => { channel.port1.close(); resolve() }
+    channel.port2.postMessage(null)
+  })
+}
+
 const NAVIGATION_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', 'Tab'])
 
 /** Leave candidate navigation and confirmation with the input method, including

@@ -1376,6 +1376,51 @@ test('a search that stops early still keeps the custom types it reached', () => 
   assert.equal(reprs, after)
 })
 
+test('a search run a slice at a time finds what one run finds', () => {
+  const opts = { symbol_keys: true, iterator_labels: true, map_entry_rows: true, function_labels: true, cycle_labels: true }
+  hegel.test(tc => {
+    const { value } = make(tc.draw(recipes(), 'recipe'))
+    for (const matcher of [/a/, () => true]) {
+      const whole = core.searchNodes(core.describe(value, opts), matcher)
+      // Each clock read is one tick, and the clock is read at every step, so a
+      // slice can pause at any row.
+      let tick = 0
+      const cursor = core.searchCursor(core.describe(value, opts), matcher, undefined, { clockEvery: 1, now: () => tick++ })
+      for (let i = 0; !cursor.done; i++) {
+        assert.ok(i < 100_000, 'the search never finished')
+        const amount = tc.draw(gs.integers({ minValue: 0, maxValue: 4 }), 'amount')
+        if (tc.draw(gs.booleans(), 'by deadline')) cursor.run({ deadline: tick + amount })
+        else cursor.run({ matches: cursor.matches.length + amount + 1 })
+      }
+      assert.deepEqual({ matches: cursor.matches, complete: cursor.complete }, whole)
+    }
+  }, settings)
+})
+
+test('a closed search keeps the custom types it reached', () => {
+  let reprs = 0
+  class Point { [core.to_repr](v) { reprs++; v.class_object_like('Point', { x: 1 }) } }
+  const root = core.describe({ list: Array.from({ length: 6 }, () => new Point()) })
+  let tick = 0
+  const cursor = core.searchCursor(root, /needle/, undefined, { clockEvery: 1, now: () => tick++ })
+  while (reprs < 3) cursor.run({ deadline: tick + 1 })
+  cursor.close()
+  assert.ok(cursor.closed && !cursor.done)
+  cursor.run()
+  assert.equal(cursor.matches.length, 0, 'a closed search does not run')
+  core.searchNodes(root, /needle/)
+  assert.equal(reprs, 6)
+})
+
+test('rowMatch picks the key, then the value', () => {
+  const root = core.describe({ needle: 'needle', other: 'needle', none: 1 })
+  const test = core.matcherTest(/needle/)
+  const [needle, other, none] = root.groups[0].children(0, 3).items
+  assert.equal(core.rowMatch(needle.value, core.keyText(needle), test), 'key')
+  assert.equal(core.rowMatch(other.value, core.keyText(other), test), 'value')
+  assert.equal(core.rowMatch(none.value, core.keyText(none), test), undefined)
+})
+
 test('a row matches once, and its key wins over its value', () => {
   assert.deepEqual(searchKeys({ x: 'x', y: 'x' }, /x/), ['r/.x key', 'r/.y value'])
 })

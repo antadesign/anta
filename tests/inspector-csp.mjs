@@ -25,6 +25,7 @@ const app = `
   import { render } from 'preact'
   import { Inspector } from '${source}/components/Inspector'
   import { Tree } from '${source}/components/Tree'
+  import { configure } from '${source}/jsx-runtime'
   import { describe, visibleTree, openIds, deepOpen, inspectorExpandToPath, to_repr } from '${source}/inspector-core'
   import { inspectorKinds, rootPrimitives } from '${fixtures}/inspector/kinds'
 
@@ -124,6 +125,28 @@ const app = `
     render(React.createElement(Inspector, { data: value, searchable: true, defaultOpen: ['r', 'r/.note'], textPageSize: 50, 'aria-label': 'Run' }), mount())
   }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
+  // A search that runs for about a second: n rows, one match at the end, and
+  // a matcher that takes 10 µs per test. It counts its tests, per query.
+  const slowValue = n => ({ list: [...Array.from({ length: n }, (_, i) => i), 'needle'] })
+  window.matcherCalls = {}
+  window.matcherWork = 2000
+  const slowMatcher = query => text => {
+    window.matcherCalls[query] = (window.matcherCalls[query] ?? 0) + 1
+    let x = text.length
+    for (let i = 0; i < window.matcherWork; i++) x = (x * 31 + i) | 0
+    window.matcherSink = x
+    return text.includes(query)
+  }
+  window.renderSlowSearch = (n, matcher = true) => render(React.createElement(Inspector, {
+    data: slowValue(n), searchable: true, searchMatcher: matcher ? slowMatcher : undefined, 'aria-label': 'Run',
+  }), mount())
+  // Inspector's search effect is the only layout effect here with two
+  // dependencies, so this counts its renders. Copy items' timers have one.
+  window.renders = 0
+  window.countRenders = () => configure(React.createElement, React.Fragment, {
+    ...React, useLayoutEffect: (effect, deps) => { if (deps?.length === 2) window.renders++; return React.useLayoutEffect(effect, deps) },
+  })
+  window.withoutLayoutEffects = () => { const { useLayoutEffect, ...hooks } = React; configure(React.createElement, React.Fragment, hooks) }
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
   // keeping an open set as the Inspector does, and answers each request after a
@@ -181,7 +204,7 @@ before(async () => {
   for (const mode of ['granular', 'bundle']) {
     const contents = mode === 'bundle'
       ? `import '${source}/bundle';`
-      : ['tokens.css', 'reset.css', 'elements/a-inspector', 'elements/a-tree', 'elements/a-menu', 'elements/a-menu-item', 'elements/a-copy', 'elements/a-icon', 'elements/a-button', 'elements/a-tooltip', 'elements/a-input']
+      : ['tokens.css', 'reset.css', 'elements/a-inspector', 'elements/a-tree', 'elements/a-menu', 'elements/a-menu-item', 'elements/a-copy', 'elements/a-icon', 'elements/a-button', 'elements/a-tooltip', 'elements/a-input', 'elements/a-loader']
         .map(path => `import '${source}/${path}';`).join(' ')
     const result = await build({
       stdin: { contents, resolveDir: process.cwd() }, bundle: true, write: false,
@@ -201,6 +224,21 @@ before(async () => {
     alias: { '@antadesign/anta/jsx-runtime': resolve(source, 'jsx-runtime'), react: requireSite.resolve('preact/compat') },
   })
   for (const file of result.outputFiles) if (file.path.endsWith('.js')) assets.set('/app.js', file.text)
+  // A worker that reports whether search would slice there.
+  const worker = await build({
+    stdin: {
+      contents: `import { configure, canRunLayoutEffects } from '${source}/jsx-runtime'
+        import { yieldToBrowser } from '${source}/anta_helpers'
+        configure(() => null, undefined, { useLayoutEffect() {} })
+        yieldToBrowser().then(() => postMessage({ slices: canRunLayoutEffects(), window: typeof window }))`,
+      resolveDir: process.cwd(),
+    },
+    bundle: true, write: false, format: 'iife', target: 'es2022',
+    define: { 'process.env.NODE_ENV': '"production"' },
+    nodePaths: [resolve('node_modules'), resolve('site/node_modules')],
+    alias: { react: requireSite.resolve('preact/compat') },
+  })
+  assets.set('/worker.js', worker.outputFiles[0].text)
   assets.set('/axe.js', await readFile(require.resolve('axe-core/axe.min.js'), 'utf8'))
   assets.set('/antithesis.css', await readFile(resolve(source, 'theme-antithesis.css'), 'utf8'))
   assets.set('/boot.js', `window.cspViolations=[]; document.addEventListener('securitypolicyviolation', e=>window.cspViolations.push(e.effectiveDirective));`)
@@ -1268,6 +1306,100 @@ for (const engine of engines) {
     await more.click()
     await until(page, async () => await more.textContent() !== before, 'Show more did not add characters')
     assert.equal(await page.evaluate(() => window.keyReads), reads, 'the search ran again')
+  })
+
+  test.fast(`${name}: search shows the first 1,000 matches, and highlights shown rows past them`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page, { data: { a: Array(1000).fill('needle'), b: 'needle' }, searchable: true })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
+    // r/.b is the 1,001st match, which the search hasn't reached.
+    assert.deepEqual(await marks(page, 'r/.b'), ['needle'])
+    // Back from the first match goes to the last one, which ends the search.
+    await searchField(page).press('Shift+Enter')
+    await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
+    assert.equal(await currentId(page), 'r/.b')
+    await searchField(page).press('Enter')
+    await until(page, async () => await countText(page) === '1 of 1,001', 'Enter did not wrap to the first match')
+  })
+
+  test(`${name}: stepping past the 1,000th match finds the next`, async t => {
+    const page = await pageFor(t, engine)
+    await renderInspector(page, { data: { a: Array(1000).fill('needle'), b: 'needle' }, searchable: true })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
+    // Each Enter waits for the render it causes, since the next step reads it.
+    await searchField(page).evaluate(async input => {
+      for (let i = 0; i < 1000; i++) {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true }))
+        await new Promise(resolve => setTimeout(resolve))
+      }
+    })
+    await until(page, async () => await countText(page) === '1,000 of 1,000+', `count is ${await countText(page)}`)
+    await searchField(page).press('Enter')
+    await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
+    assert.equal(await currentId(page), 'r/.b')
+  })
+
+  test.fast(`${name}: a long search runs between frames, with a loader`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderSlowSearch(100_000))
+    // The longest gap between frames while the search runs.
+    await page.evaluate(() => {
+      window.gap = 0
+      let last = performance.now()
+      const frame = now => { window.gap = Math.max(window.gap, now - last); last = now; if (!window.stopFrames) requestAnimationFrame(frame) }
+      requestAnimationFrame(frame)
+    })
+    await searchField(page).fill('needle')
+    await until(page, async () => await page.locator('a-inspector > a-input a-loader').count() === 1, 'no loader')
+    for (let i = 0; i < 50 && await countText(page) !== '1 match'; i++) await page.waitForTimeout(200)
+    assert.equal(await countText(page), '1 match')
+    assert.equal(await page.locator('a-inspector > a-input a-loader').count(), 0, 'the loader stayed')
+    const gap = await page.evaluate(() => { window.stopFrames = true; return window.gap })
+    assert.ok(gap < 250, `a frame waited ${Math.round(gap)} ms`)
+  })
+
+  test.fast(`${name}: a new query stops the search before it`, async t => {
+    const page = await pageFor(t, engine)
+    const n = 100_000
+    await page.evaluate(n => window.renderSlowSearch(n), n)
+    await searchField(page).fill('nee')
+    await searchField(page).fill('needle')
+    for (let i = 0; i < 50 && await countText(page) !== '1 match'; i++) await page.waitForTimeout(200)
+    assert.equal(await countText(page), '1 match')
+    const calls = await page.evaluate(() => window.matcherCalls)
+    assert.ok(calls.needle > n, `the new search tested ${calls.needle} rows`)
+    assert.ok((calls.nee ?? 0) < n / 2, `the old search tested ${calls.nee} rows`)
+  })
+
+  test.fast(`${name}: a long search renders when it finds a match or ends, not every slice`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => { window.countRenders(); window.renderSlowSearch(100_000) })
+    const before = await page.evaluate(() => window.renders)
+    await searchField(page).fill('needle')
+    for (let i = 0; i < 50 && await countText(page) !== '1 match'; i++) await page.waitForTimeout(200)
+    assert.equal(await countText(page), '1 match')
+    const renders = await page.evaluate(() => window.renders) - before
+    // The keystroke, then the match and the end, which can share a slice.
+    assert.ok(renders <= 3, `${renders} renders`)
+  })
+
+  test.fast(`${name}: without layout effects, search finishes in the render`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => { window.withoutLayoutEffects(); window.renderSlowSearch(50_000, false) })
+    await searchField(page).fill('needle')
+    assert.equal(await countText(page), '1 match')
+    assert.equal(await page.locator('a-inspector > a-input a-loader').count(), 0)
+  })
+
+  test.fast(`${name}: in a worker, search would slice`, async t => {
+    const page = await pageFor(t, engine)
+    assert.deepEqual(await page.evaluate(() => new Promise((resolve, reject) => {
+      const worker = new Worker('/worker.js')
+      worker.onmessage = event => resolve(event.data)
+      worker.onerror = event => reject(new Error(event.message))
+    })), { slices: true, window: 'undefined' })
   })
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {

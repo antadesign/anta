@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { Button, ButtonCopy, Inspector, Loader, RadioGroup, Switch, Text } from '@antadesign/anta'
+import { Button, ButtonCopy, Inspector, Loader, RadioGroup, Text } from '@antadesign/anta'
 import styles from './InspectorLargeValuesDemo.module.css'
 
 // Loads large JSON files into Inspector and times each step.
@@ -30,8 +30,6 @@ const FILES: DemoFile[] = [
   { name: 'medium.json', bytes: 13_693_865, downloadBytes: 1_535_187, terms: [{ term: 'hyyjpfe', matches: 3084 }, { term: 'tkg76v6n', matches: 1 }] },
   { name: 'big.json', bytes: 99_947_225, downloadBytes: 10_489_565, terms: [{ term: 'pjovdmjn', matches: 795_751 }, { term: '4765996', matches: 1 }] },
 ]
-// Search is off by default above this size.
-const SEARCH_LIMIT = 20e6
 const WARN_LIMIT = 50e6
 
 const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 10e6 ? 1 : 0)} MB`
@@ -55,8 +53,8 @@ export default function InspectorLargeValuesDemo() {
   const [data, setData] = useState<unknown>(undefined)
   const [loaded, setLoaded] = useState<DemoFile | null>(null)
   const [timings, setTimings] = useState<Timings>({})
-  const [searchAnyway, setSearchAnyway] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  const searchRun = useRef(0)
 
   // Stop loading and free the value when leaving the page.
   useEffect(() => {
@@ -84,7 +82,6 @@ export default function InspectorLargeValuesDemo() {
     // Free the previous value first.
     setData(undefined)
     setTimings({})
-    setSearchAnyway(false)
     setPhase({ kind: 'loading', received: 0, total: file.bytes })
     try {
       const began = now()
@@ -116,11 +113,19 @@ export default function InspectorLargeValuesDemo() {
     }
   }
 
-  // Time each search from keystroke to paint. 
+  // Time each search from keystroke to the paint after it ends. A search
+  // still running shows a loader in the field.
   const timeSearch = (event: { target: EventTarget | null }) => {
-    if (!(event.target as Element | null)?.closest?.('a-inspector')) return
+    const inspector = (event.target as Element | null)?.closest?.('a-inspector')
+    if (!inspector) return
+    const run = ++searchRun.current
     const began = now()
-    afterPaint(() => setTimings(t => ({ ...t, search: now() - began, heap: heapUsed() })))
+    const check = () => {
+      if (run !== searchRun.current) return
+      if (inspector.querySelector(':scope > a-input a-loader')) afterPaint(check)
+      else setTimings(t => ({ ...t, search: now() - began, heap: heapUsed() }))
+    }
+    afterPaint(check)
   }
 
   const cancel = () => {
@@ -128,8 +133,6 @@ export default function InspectorLargeValuesDemo() {
     setPhase({ kind: 'idle' })
   }
 
-  const tooLargeToSearch = loaded !== null && loaded.bytes > SEARCH_LIMIT
-  const searchable = data !== undefined && (!tooLargeToSearch || searchAnyway)
   const options = FILES.map(file => ({
     value: file.name,
     label: file.name,
@@ -196,26 +199,14 @@ export default function InspectorLargeValuesDemo() {
           </dl>
           <Text size="small" priority="tertiary">Measured on this device. Results vary with the device and connection.</Text>
 
-          {tooLargeToSearch && (
-            <div className={styles.notice}>
-              <Text size="small" priority="secondary">
-                {searchAnyway
-                  ? 'Each keystroke takes about 3-5 seconds at 100 MB.'
-                  : `Search is off for values over ${mb(SEARCH_LIMIT)}.`}
-              </Text>
-              <Switch size="small" label="Search anyway" checked={searchAnyway} onStateChange={(_, { next }) => setSearchAnyway(next)} />
-            </div>
-          )}
-          {searchable && (
-            <div className={styles.terms}>
-              <Text size="small" priority="secondary">Try searching for</Text>
-              {loaded.terms.map(({ term, matches }) => (
-                <ButtonCopy key={term} size="small" priority="tertiary" copy={term} label={`${term} (${matches.toLocaleString('en-US')} ${matches === 1 ? 'match' : 'matches'})`} />
-              ))}
-            </div>
-          )}
+          <div className={styles.terms}>
+            <Text size="small" priority="secondary">Try searching for</Text>
+            {loaded.terms.map(({ term, matches }) => (
+              <ButtonCopy key={term} size="small" priority="tertiary" copy={term} label={`${term} (${matches.toLocaleString('en-US')} ${matches === 1 ? 'match' : 'matches'})`} />
+            ))}
+          </div>
 
-          <Inspector className={styles.inspector} data={data} searchable={searchable} aria-label={loaded.name} />
+          <Inspector className={styles.inspector} data={data} searchable aria-label={loaded.name} />
           <Text size="small" priority="tertiary">
             Benchmark files from <a href={JSON_EXT}>json-ext</a>, under its <a href={LICENSE_URL}>MIT license</a>.
           </Text>

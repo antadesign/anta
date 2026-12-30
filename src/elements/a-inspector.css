@@ -48,6 +48,19 @@
     margin-block-end: calc(var(--inspector-font-size) / 2);
   }
 
+  /* A search's loader appears only once it has run for 200ms, so quick
+     searches don't flash it. */
+  a-inspector > a-input a-loader {
+    animation:
+      loader-spin var(--loader-speed, 0.75s) linear -9999s infinite,
+      inspector-busy-in 0s 200ms both;
+  }
+
+  @keyframes inspector-busy-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
   a-inspector > a-menu {
     font-family: var(--sans-serif);
   }

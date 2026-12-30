@@ -118,6 +118,18 @@ export function useLayoutEffect(effect: () => void | (() => void), deps?: unknow
 export function useOptionalClientLayoutEffect(effect: () => void | (() => void), deps?: unknown[]): void {
   if (typeof window !== 'undefined') _hooks.useLayoutEffect?.(effect, deps)
 }
+/** @internal Whether layout effects run here: the renderer has them, in a
+ * browser window or a worker, so not on a server. */
+export function canRunLayoutEffects(): boolean {
+  if (typeof _hooks.useLayoutEffect !== 'function') return false
+  if (typeof window !== 'undefined') return true
+  const WorkerScope = (globalThis as { WorkerGlobalScope?: abstract new () => unknown }).WorkerGlobalScope
+  return WorkerScope !== undefined && globalThis instanceof WorkerScope
+}
+/** @internal A layout effect where `canRunLayoutEffects()`, including workers. */
+export function useOptionalLayoutEffect(effect: () => void | (() => void), deps?: unknown[]): void {
+  if (canRunLayoutEffects()) _hooks.useLayoutEffect!(effect, deps)
+}
 export function useSyncExternalStore<T>(
   subscribe: (onChange: () => void) => () => void,
   getSnapshot: () => T,

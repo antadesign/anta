@@ -407,7 +407,8 @@ In the search field, users can press Enter for the next match, Shift+Enter
 for the previous one, or Escape to clear the field, or select **Next match**
 or **Previous match**. If your own search stops early, such as at a result
 limit, set the `partial` prop on `TreeSearchBar` so the count reads like
-`120+ matches`.
+`120+ matches`. While your search is still running, set
+`busy` to show a loader beside the count.
 
 A string query matches literal text and ignores case. For other matching,
 pass a `RegExp` or a function, or pass `null` to skip the search. By default,
@@ -634,6 +635,7 @@ section.
 | `onStep` | (direction) => void | — | Fired by Enter and the next button (`1`), and by Shift+Enter and the previous button (`-1`). |
 | `query` | string | — | The text typed. |
 | `aria-label?` | string | 'Search' | Accessible name for the field. |
+| `busy?` | boolean | — | A search is still running. Shows a loader beside the count, which shows as partial until the search ends. |
 | `partial?` | boolean | — | The search stopped early, so more matches may exist past `count`. The count shows as `10+ matches` and `2 of 10+`. |
 | `placeholder?` | string | — |  |
 

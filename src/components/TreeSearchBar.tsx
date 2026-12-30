@@ -1,6 +1,7 @@
 import { isComposingKey } from "../anta_helpers"
 import { Button } from "./Button"
 import { Input } from "./Input"
+import { Loader } from "./Loader"
 
 /** Props for a search field that displays a query, match count, and navigation.
  *  Render it beside a Tree and pass the count and current match index.
@@ -15,6 +16,9 @@ export interface TreeSearchBarProps {
   /** The search stopped early, so more matches may exist past `count`. The
    *  count shows as `10+ matches` and `2 of 10+`. */
   partial?: boolean
+  /** A search is still running. Shows a loader beside the count, which shows
+   *  as partial until the search ends. */
+  busy?: boolean
   /** The current match, from 0, or null before the first step. */
   index: number | null
   /** Fired by Enter and the next button (`1`), and by Shift+Enter and the
@@ -47,10 +51,11 @@ export const TreeSearchBar = ({
   index,
   onStep,
   partial = false,
+  busy = false,
   "aria-label": ariaLabel = "Search",
   placeholder = "Search",
 }: TreeSearchBarProps) => {
-  const text = countText(query, count, index, partial)
+  const text = countText(query, count, index, partial || busy)
   return (
     <Input
       type="search"
@@ -76,6 +81,7 @@ export const TreeSearchBar = ({
       // The count is announced as it changes. The buttons are disabled with no matches.
       trailing={
         <>
+          {busy && query ? <Loader size={12} /> : null}
           <span aria-live="polite" aria-atomic="true">{text}</span>
           <Button priority="tertiary" icon="arrow-narrow-up" aria-label="Previous match" disabled={count === 0} onClick={() => onStep(-1)} />
           <Button priority="tertiary" icon="arrow-narrow-down" aria-label="Next match" disabled={count === 0} onClick={() => onStep(1)} />

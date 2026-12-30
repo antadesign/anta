@@ -1,7 +1,7 @@
-import { useValueMirror } from "../anta_helpers"
+import { useValueMirror, yieldToBrowser } from "../anta_helpers"
 import type { BaseProps } from "../general_types"
-import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchNodes, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectorSearchResult, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
-import { useMemo, useState } from "../jsx-runtime"
+import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, searchCursor, visibleTree, type InspectNode, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
+import { canRunLayoutEffects, useMemo, useOptionalLayoutEffect, useRef, useState } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
 import { matchQueryRegex } from "../match-query"
@@ -112,7 +112,8 @@ type View = {
    *  row and fades it; `n` alternates its animation so a repeat jump replays. */
   reveal: { id: string; n: number } | null
 }
-const NO_SEARCH: InspectorSearchResult = { matches: [], complete: true }
+// Search collects this many matches, then more as users step past them.
+const SEARCH_MATCH_LIMIT = 1_000
 
 type CopyKeys = { value: number; json: number; path: number }
 const NO_COPY_KEYS: CopyKeys = { value: 0, json: 0, path: 0 }
@@ -279,11 +280,29 @@ export const Inspector = ({
   const listPages = [...pages].filter(([key]) => /~g\d+$/.test(key))
   const listPagesKey = JSON.stringify(listPages)
   const searchPages = useMemo(() => new Map(listPages), [listPagesKey])
-  const search = useMemo(
-    () => matcher ? searchNodes(root, matcher, undefined, { pages: searchPages, chunkSize }) : NO_SEARCH,
-    [root, matcher, searchPages, chunkSize],
-  )
-  const matches = search.matches
+  // Search runs in render for up to 12ms. A longer search goes on in slices
+  // between frames, where effects can run it, and the next query cancels it.
+  const slicing = canRunLayoutEffects()
+  const cursor = useMemo(() => {
+    if (!matcher) return null
+    const next = searchCursor(root, matcher, undefined, { pages: searchPages, chunkSize })
+    next.run({ matches: SEARCH_MATCH_LIMIT, deadline: slicing ? performance.now() + 12 : undefined })
+    return next
+  }, [root, matcher, searchPages, chunkSize])
+  // Without effects, the last search is closed when a new one replaces it.
+  const lastCursor = useRef<typeof cursor>(null)
+  if (!slicing && lastCursor.current !== cursor) {
+    lastCursor.current?.close()
+    lastCursor.current = cursor
+  }
+  // How many matches users need: more when they step past the last one found.
+  const [want, setWant] = useState<{ cursor: typeof cursor; count: number } | null>(null)
+  const wanted = want?.cursor === cursor ? want.count : SEARCH_MATCH_LIMIT
+  // Bumped when the cursor finds more matches or finishes.
+  const [version, setVersion] = useState(0)
+  const matches = useMemo(() => cursor ? cursor.matches.slice() : [], [cursor, version])
+  const busy = !!cursor && !cursor.done && cursor.matches.length < wanted
+  const partial = !!cursor && (!cursor.done || !cursor.complete)
   const matchFields = useMemo(
     () => new Map(matches.map(match => [inspectorPathKey(match.path), match.field])),
     [matches],
@@ -294,19 +313,19 @@ export const Inspector = ({
     if (typeof matcher === "function") return { all: true }
     return { regex: new RegExp(matcher.source, matcher.flags.includes("g") ? matcher.flags : `${matcher.flags}g`) }
   }, [matcher])
-  const lineTest = useMemo(() => matcher && typeof matcher === "function" ? matcherTest(matcher) : undefined, [matcher])
+  const test = useMemo(() => matcher ? matcherTest(matcher) : undefined, [matcher])
+  const lineTest = matcher && typeof matcher === "function" ? test : undefined
   // A new value can have fewer matches; past the end, stepping starts again.
   const matchIndex = searchIndex !== null && searchIndex < matches.length ? searchIndex : null
   const currentKey = matchIndex !== null
     ? inspectorPathKey(matches[matchIndex].path)
     : currentPath && inspectorPathKey(currentPath)
-  const step = (direction: 1 | -1) => {
-    const count = matches.length
-    if (!count) return
-    const index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
+  const goTo = (index: number) => {
+    const found = cursor?.matches[index]
+    if (!found) return
     setSearchIndex(index)
     // Open the rows above the match, as a request, so a controlled Inspector decides.
-    const path = matches[index].path
+    const path = found.path
     const result = expandToPath(root, openKeys, path, chunkSize)
     if (result.length === openKeys.length) return
     // expandToPath appends, so the keys past the current ones are the ancestors
@@ -314,10 +333,85 @@ export const Inspector = ({
     requestOpen(revealEvent(), { id: result[openKeys.length], state: "open", scope: "reveal" },
       open => expandToPath(root, open, path, chunkSize))
   }
+  // A step past the matches found waits for the search to find more. It
+  // applies once they're found: `next` at its index, `last` once the search ends.
+  const pending = useRef<{ cursor: NonNullable<typeof cursor>; to: "next" | "last"; index: number } | null>(null)
+  const settle = (live: NonNullable<typeof cursor>) => {
+    const step = pending.current
+    if (!step || step.cursor !== live) return
+    const count = live.matches.length
+    if (step.to === "next" && (count > step.index || live.done)) {
+      pending.current = null
+      if (count) goTo(count > step.index ? step.index : 0)
+    } else if (step.to === "last" && live.done) {
+      pending.current = null
+      if (count) goTo(count - 1)
+    }
+  }
+  const latest = useRef({ settle })
+  latest.current = { settle }
+  const step = (direction: 1 | -1) => {
+    if (!cursor) return
+    const count = cursor.matches.length
+    if (direction === 1) {
+      const index = matchIndex === null ? 0 : matchIndex + 1
+      if (index < count) return goTo(index)
+      if (cursor.done) return goTo(0)
+      pending.current = { cursor, to: "next", index }
+    } else {
+      if (matchIndex !== null && matchIndex > 0) return goTo(matchIndex - 1)
+      if (cursor.done) return goTo(count - 1)
+      pending.current = { cursor, to: "last", index: 0 }
+    }
+    const more = direction === 1 ? count + SEARCH_MATCH_LIMIT : Infinity
+    if (slicing) setWant({ cursor, count: more })
+    else {
+      cursor.run({ matches: more })
+      setVersion(v => v + 1)
+      settle(cursor)
+    }
+  }
+  // The background search. Each slice gives the thread back first, so input
+  // and paint come between slices, and renders only when there's news.
+  const live = useRef<typeof cursor>(null)
+  useOptionalLayoutEffect(() => {
+    if (!cursor) return
+    live.current = cursor
+    let cancelled = false
+    if (!cursor.done && cursor.matches.length < wanted) {
+      void (async () => {
+        while (!cancelled && !cursor.done && cursor.matches.length < wanted) {
+          await yieldToBrowser()
+          if (cancelled) return
+          const before = cursor.matches.length
+          cursor.run({ deadline: performance.now() + 8, matches: wanted })
+          if (cursor.matches.length > before || cursor.done) {
+            setVersion(v => v + 1)
+            latest.current.settle(cursor)
+          }
+        }
+      })()
+    }
+    return () => {
+      cancelled = true
+      live.current = null
+      // Strict Mode runs the effect again at once; only a replaced search closes.
+      queueMicrotask(() => { if (live.current !== cursor) cursor.close() })
+    }
+  }, [cursor, wanted])
 
   const openSet = useMemo(() => new Set(openKeys), [openKeys])
   const state = { ...rowState, open: openSet, pages }
-  const rows = visibleTree(current.root, state)
+  // Until the search ends, shown rows test themselves, so a match past the
+  // ones found is still highlighted.
+  const rows = visibleTree(current.root, partial && test ? { ...state, searchTest: test } : state)
+  const shownFields = new Map<string, "key" | "value">()
+  const collect = (list: InspectTreeRow[]) => list.forEach(row => {
+    if (row.type === "node" && row.searchField) shownFields.set(row.id, row.searchField)
+    if (row.children) collect(row.children)
+  })
+  if (partial) collect(rows)
+  const fieldOf = (id: string) => matchFields.get(id) ?? shownFields.get(id)
 
   const toItem = (row: InspectTreeRow): TreeItem => {
     const revealed = current.reveal?.id === row.id ? (current.reveal.n % 2 ? "odd" : "even") : undefined
@@ -342,12 +436,12 @@ export const Inspector = ({
     if (row.type !== "node") {
       // A line of an open string highlights when the string matched.
       const owner = row.type === "text" ? row.id.slice(0, row.id.lastIndexOf("~line:")) : undefined
-      const lineMarker = owner !== undefined && matchFields.get(owner) === "value"
+      const lineMarker = owner !== undefined && fieldOf(owner) === "value"
         && (!lineTest || lineTest(row.tokens.map(token => token.text).join(""))) ? marker : undefined
       return { id: row.id, label: renderTokens(row.tokens, inline, lineMarker), "data-type": row.type }
     }
     const target = row.target
-    const field = matchFields.get(row.id)
+    const field = fieldOf(row.id)
     // A closed container shows a preview, of which only its type matched.
     const valueMarked = field === "value" && !row.open && row.expandable && row.kind !== "string"
       ? sharedPrefix(row.tokens, label(nodeAt(current.root, row.id)!))
@@ -409,7 +503,8 @@ export const Inspector = ({
           query={query}
           onQueryChange={next => { setQuery(next); setSearchIndex(null) }}
           count={matches.length}
-          partial={!search.complete}
+          partial={partial}
+          busy={busy}
           index={matchIndex}
           onStep={step}
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}

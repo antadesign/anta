@@ -5,6 +5,14 @@ changes are not listed.
 
 ## Unreleased
 
+### Added
+
+- [TreeSearchBar](/tree/#search) accepts `busy` to show a loader while a search runs.
+
+### Changed
+
+- [Inspector search](/inspector/#search) finds up to 1,000 matches at a time and runs long searches in the background, so the page stays responsive.
+
 ### Fixed
 
 - [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.

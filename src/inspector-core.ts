@@ -1192,6 +1192,8 @@ export type InspectRow =
     open: boolean
     /** For a circular node, the id of the ancestor row it refers to. */
     target?: string
+    /** The field `RowState.searchTest` matches, if any. */
+    searchField?: 'key' | 'value'
     /**
      * A JavaScript accessor for this value from the root, such as
      * `results[3].details.error`; `''` for the root. Undefined where no
@@ -1263,6 +1265,8 @@ export type RowState = {
    * `close` rows or commas. Defaults to `repr`.
    */
   style?: 'repr' | 'tree'
+  /** Sets each node row's `searchField`, as search would match it. */
+  searchTest?: (text: string) => boolean
 }
 
 const LEAF_KINDS: ReadonlySet<NodeKind> = new Set([
@@ -1396,7 +1400,7 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
     return [{ text: safe_string(child.value.path.at(-1)), type: 'field_name' }, colon]
   }
 
-  const visit = (node: InspectNode, id: string, depth: number, key: Token[], ancestors: Open[], path_text: string | undefined) => {
+  const visit = (node: InspectNode, id: string, depth: number, key: Token[], ancestors: Open[], path_text: string | undefined, search_key?: string) => {
     const expandable = is_expandable(node, budget)
     const starts_open = depth < expand_depth && node.kind !== 'string'
     const open = expandable && (state.open ? state.open.has(id) : starts_open)
@@ -1405,6 +1409,7 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
       size: node.size, expandable, open,
     }
     if (path_text !== undefined) row.pathText = path_text
+    if (state.searchTest) row.searchField = rowMatch(node, search_key, state.searchTest)
     if (node.kind === 'circular') {
       for (let a = ancestors.length - 1; a >= 0; a--) {
         if (ancestors[a].identity === node.identity) { row.target = ancestors[a].id; break }
@@ -1478,7 +1483,7 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
           const { items, more } = group.children(0, Math.max(1, pages.get(group_id) ?? 1) * page_size)
           items.forEach((child, i) => {
             const segments = child.value.segments
-            visit(child.value, id + segmentKey(segments[segments.length - 1]), depth + 1, key_of(child), inner, child_path_text(node, path_text, child))
+            visit(child.value, id + segmentKey(segments[segments.length - 1]), depth + 1, key_of(child), inner, child_path_text(node, path_text, child), keyText(child))
             if (!tree && (more || i < items.length - 1)) {
               const last = rows.at(-1)!
               if (last.type !== 'more' && last.type !== 'chunk') last.tokens.push({ text: ',', type: 'comma' })
@@ -1497,7 +1502,7 @@ export function visibleRows(root: InspectNode, state: RowState = {}): InspectRow
             for (let i = start; i <= end; i++) {
               const child = group.childAt(i)!
               const segments = child.value.segments
-              visit(child.value, id + segmentKey(segments[segments.length - 1]), at, key_of(child), inner, child_path_text(node, path_text, child))
+              visit(child.value, id + segmentKey(segments[segments.length - 1]), at, key_of(child), inner, child_path_text(node, path_text, child), keyText(child))
               if (!tree && i < length - 1) {
                 const last = rows.at(-1)!
                 if (last.type !== 'more' && last.type !== 'chunk') last.tokens.push({ text: ',', type: 'comma' })
@@ -1816,19 +1821,56 @@ export type InspectorSearchResult = {
 /** Rows `searchNodes` reads inside repeated references before it stops. @internal */
 export const REPEAT_SEARCH_LIMIT = 1_000
 
+/** Which field of a row matches: its key if that matches, else its own value. @internal */
+export function rowMatch(node: InspectNode, key: string | undefined, test: (text: string) => boolean): InspectorMatch['field'] | undefined {
+  if (key !== undefined && test(key)) return 'key'
+  const text = valueText(node)
+  return text !== undefined && test(text) ? 'value' : undefined
+}
+
+/** A search that can pause and resume. @internal */
+export type SearchCursor = {
+  /** The matches so far, in order. It grows as the search runs. */
+  readonly matches: InspectorMatch[]
+  /** The walk reached the end, or stopped at the repeat limit. */
+  readonly done: boolean
+  /** False when more matches may exist past the end of the walk, as `InspectorSearchResult` has it. */
+  readonly complete: boolean
+  readonly closed: boolean
+  /** Walks on until the end, `deadline` (a `now()` time), or `matches` found in all. */
+  run(until?: { deadline?: number; matches?: number }): void
+  /** Ends the search. Custom types it reached stay kept. */
+  close(): void
+}
+
+export type SearchView = {
+  pages?: ReadonlyMap<string, number>
+  chunkSize?: number
+  /** Walk steps between clock reads. Defaults to 1,024. */
+  clockEvery?: number
+  now?: () => number
+}
+
+type SearchFrame = {
+  node: InspectNode
+  repeat: boolean
+  part: number
+  stream?: Iterator<InspectChild>
+  items?: InspectChild[]
+  next?: number
+}
+
 /**
- * Searches a described value from `root`, as `inspectorSearch` does.
- * `complete` is false when the search stopped at `limit`. Children are
- * streamed rather than cached, to save memory on large values. @internal
+ * Searches a described value from `root`, a slice at a time. The walk and its
+ * rules are `searchNodes`'s. @internal
  */
-export function searchNodes(
-  root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
-  view: { pages?: ReadonlyMap<string, number>; chunkSize?: number } = {},
-): InspectorSearchResult {
+export function searchCursor(root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT, view: SearchView = {}): SearchCursor {
   const test = matcherTest(matcher)
   const matches: InspectorMatch[] = []
   const pages = view.pages ?? new Map<string, number>()
   const page_size = paged_page_size(view.chunkSize ?? 100)
+  const clock_every = Math.max(1, view.clockEvery ?? 1024)
+  const now = view.now ?? (() => performance.now())
   // A cycle comes back as a `circular` node, which has no children, so the
   // walk ends there. A repeated reference is searched where each copy appears,
   // as the rows show it, but n nested `[x, x]` pairs make 2^n rows. Rows inside
@@ -1838,17 +1880,19 @@ export function searchNodes(
   let stopped = false
   // A paged group with items past its shown pages leaves the search partial.
   let partial = false
-  const visit = (node: InspectNode, key: string | undefined, repeat: boolean) => {
-    if (stopped) return
+  let started = false
+  let done = false
+  let closed = false
+  let visited = 0
+  const stack: SearchFrame[] = []
+
+  const enter = (node: InspectNode, key: string | undefined, repeat: boolean) => {
     if (repeat && --budget < 0) {
       stopped = true
       return
     }
-    if (key !== undefined && test(key)) matches.push({ path: node.segments, field: 'key' })
-    else {
-      const text = valueText(node)
-      if (text !== undefined && test(text)) matches.push({ path: node.segments, field: 'value' })
-    }
+    const field = rowMatch(node, key, test)
+    if (field) matches.push({ path: node.segments, field })
     if (LEAF_KINDS.has(node.kind)) return
     const identity = node.identity
     let inner = repeat
@@ -1856,24 +1900,83 @@ export function searchNodes(
       if (seen.has(identity)) inner = true
       else seen.add(identity)
     }
-    node.parts.forEach((part, p) => {
-      if (part.type === 'value') visit(part.node, undefined, inner)
-      else if (part.type === 'group' && part.group.paged) {
-        // Only the pages shown, as the rows have them: the list may not end.
-        const shown = Math.max(1, pages.get(`${inspectorPathKey(node.segments)}~g${p}`) ?? 1) * page_size
-        const { items, more } = part.group.children(0, shown)
-        for (const child of items) visit(child.value, keyText(child), inner)
-        if (more) partial = true
-      } else if (part.type === 'group') {
-        for (const child of part.group.stream()) {
-          visit(child.value, keyText(child), inner)
-          if (stopped) break
-        }
-      }
-    })
+    stack.push({ node, repeat: inner, part: 0 })
   }
-  visit(root, undefined, false)
-  return { matches, complete: !stopped && !partial }
+
+  // Runs open streams' `finally`, which keeps the custom types they reached.
+  const release = () => {
+    for (let i = stack.length - 1; i >= 0; i--) stack[i].stream?.return?.()
+    stack.length = 0
+  }
+
+  // One step: enters the next row, or moves past a finished part or node.
+  const step = () => {
+    const frame = stack[stack.length - 1]
+    if (frame.stream) {
+      const result = frame.stream.next()
+      if (result.done) { frame.stream = undefined; frame.part++ }
+      else enter(result.value.value, keyText(result.value), frame.repeat)
+      return
+    }
+    if (frame.items) {
+      const child = frame.items[frame.next!]
+      if (child) { frame.next!++; enter(child.value, keyText(child), frame.repeat) }
+      else { frame.items = undefined; frame.part++ }
+      return
+    }
+    const parts = frame.node.parts
+    if (frame.part >= parts.length) { stack.pop(); return }
+    const part = parts[frame.part]
+    if (part.type === 'value') { frame.part++; enter(part.node, undefined, frame.repeat) }
+    else if (part.type === 'group' && part.group.paged) {
+      // Only the pages shown, as the rows have them: the list may not end.
+      const shown = Math.max(1, pages.get(`${inspectorPathKey(frame.node.segments)}~g${frame.part}`) ?? 1) * page_size
+      const { items, more } = part.group.children(0, shown)
+      if (more) partial = true
+      frame.items = items
+      frame.next = 0
+    } else if (part.type === 'group') frame.stream = part.group.stream()
+    else frame.part++
+  }
+
+  return {
+    matches,
+    get done() { return done },
+    get complete() { return !stopped && !partial },
+    get closed() { return closed },
+    run(until = {}) {
+      if (done || closed) return
+      const cap = until.matches ?? Infinity
+      const deadline = until.deadline ?? Infinity
+      if (!started) { started = true; enter(root, undefined, false) }
+      while (!stopped && stack.length) {
+        if (matches.length >= cap) return
+        step()
+        if (++visited % clock_every === 0 && now() >= deadline) return
+      }
+      if (stopped) release()
+      done = true
+    },
+    close() {
+      if (closed) return
+      closed = true
+      release()
+    },
+  }
+}
+
+/**
+ * Searches a described value from `root`, as `inspectorSearch` does.
+ * `complete` is false when the search stopped at `limit`. Children are
+ * streamed rather than cached, to save memory on large values. @internal
+ */
+export function searchNodes(
+  root: InspectNode, matcher: InspectorMatcher, limit = REPEAT_SEARCH_LIMIT,
+  view: { pages?: ReadonlyMap<string, number>; chunkSize?: number } = {},
+): InspectorSearchResult {
+  const cursor = searchCursor(root, matcher, limit, view)
+  cursor.run()
+  return { matches: cursor.matches, complete: cursor.complete }
 }
 
 /**
