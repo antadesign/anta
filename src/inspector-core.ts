@@ -2138,7 +2138,12 @@ type SearchBlock = {
   edge: boolean
   /** The matches, once the cursor has moved on to the next block. */
   frozen?: InspectorMatch[]
+  /** Where the block's first match falls, counted in matches from the start
+   *  or the end of the value. Unknown for a block opened from `position`. */
+  anchor?: SearchAnchor
 }
+
+type SearchAnchor = { side: 'start' | 'end'; first: number }
 
 // A step waiting for `block` to find the match at walk index `index`.
 type SearchStep = { block: SearchBlock; index: number; direction: 1 | -1; skipped: number }
@@ -2177,6 +2182,13 @@ export class SearchBlocks {
   #pending: SearchStep | null = null
   #shown: { version: number; matches: InspectorMatch[] } | undefined
   #closed = false
+  // How many matches the blocks have reached from each end of the value, and
+  // the last of them, by path key, so a walk from the other end can tell when
+  // it has reached them too.
+  #reach = { start: 0, end: 0 }
+  #edges: { start?: string; end?: string } = {}
+  // The number of matches in the value, once a walk has covered all of it.
+  #total: number | undefined
 
   constructor(root: InspectNode, matcher: InspectorMatcher, options: SearchBlocksOptions = {}) {
     this.#root = root
@@ -2209,9 +2221,24 @@ export class SearchBlocks {
     return this.#active === null ? undefined : this.#found(this.#block)[this.#active]
   }
 
-  /** More matches may exist than `matches` holds. */
+  /** The current match's position among the `count` matches, from 0, or null
+   *  for a block opened from `position`. While the total isn't known, the
+   *  matches read from the end come after those read from the start. */
+  get position(): number | null {
+    const index = this.#active === null ? undefined : this.#indexOf(this.#block, this.#active)
+    if (index === undefined) return null
+    if (this.#block.anchor!.side === 'start') return index
+    return this.count - 1 - index
+  }
+
+  /** How many matches the value has, or at least has while `partial`. */
+  get count(): number {
+    return this.#total ?? Math.max(this.#reach.start + this.#reach.end, this.#found(this.#block).length)
+  }
+
+  /** More matches may exist than `count`. */
   get partial(): boolean {
-    return !this.#covers(this.#block)
+    return this.#total === undefined
   }
 
   /** A step is waiting, or the block is still filling. */
@@ -2235,6 +2262,7 @@ export class SearchBlocks {
       const pending = this.#pending
       const before = block.cursor.matches.length
       block.cursor.run({ deadline: until.deadline, matches: this.#size })
+      this.#record(block, before)
       if (block.cursor.matches.length !== before || block.cursor.done) this.version++
       if (pending) this.#settle(pending)
       block = this.#past(until.deadline) ? undefined : this.#work()
@@ -2262,9 +2290,53 @@ export class SearchBlocks {
     this.#pending?.block.cursor.close()
   }
 
-  #open(backward: boolean, from?: InspectorPath, cursor?: SearchCursor): SearchBlock {
+  // A block that starts past a match takes `anchor` from the block it came
+  // from; one that starts at an end counts from that end.
+  #open(backward: boolean, from?: InspectorPath, cursor?: SearchCursor, anchor?: SearchAnchor): SearchBlock {
     cursor ??= searchCursor(this.#root, this.#matcher, this.#limit, this.#view, { backward, from })
-    return { cursor, backward, edge: from === undefined }
+    if (from === undefined) anchor = { side: backward ? 'end' : 'start', first: 0 }
+    return { cursor, backward, edge: from === undefined, anchor }
+  }
+
+  // The position, counted from the block's anchored end, of the match at walk
+  // index `i`. A block walking away from that end counts up; one walking
+  // toward it counts down.
+  #indexOf(block: SearchBlock, i: number): number | undefined {
+    const anchor = block.anchor
+    if (!anchor) return undefined
+    const away = (anchor.side === 'start') !== block.backward
+    return away ? anchor.first + i : anchor.first - i
+  }
+
+  // The anchor of a block that starts at walk index `i` of `block`.
+  #anchorAt(block: SearchBlock, i: number): SearchAnchor | undefined {
+    const first = this.#indexOf(block, i)
+    return first === undefined ? undefined : { side: block.anchor!.side, first }
+  }
+
+  // Counts the matches `block` found from walk index `from` on. The blocks
+  // from each end cover the matches nearest it without gaps, so a walk that
+  // finds the other end's last match has met it, and the total is known.
+  #record(block: SearchBlock, from: number) {
+    const anchor = block.anchor
+    if (!anchor || block.frozen || this.#total !== undefined) return
+    const found = block.cursor.matches
+    const side = anchor.side
+    const other = side === 'start' ? 'end' : 'start'
+    const meet = this.#edges[other]
+    let furthest: number | undefined
+    for (let i = from; i < found.length; i++) {
+      const index = this.#indexOf(block, i)!
+      if (meet !== undefined && inspectorPathKey(found[i].path) === meet) {
+        this.#total = index + this.#reach[other]
+        return
+      }
+      if (index >= this.#reach[side]) { this.#reach[side] = index + 1; furthest = i }
+    }
+    if (furthest !== undefined) this.#edges[side] = inspectorPathKey(found[furthest].path)
+    // A walk away from its end that reached the other end has passed every match.
+    const away = (side === 'start') !== block.backward
+    if (away && block.cursor.done && block.cursor.complete) this.#total = this.#indexOf(block, found.length)!
   }
 
   #found(block: SearchBlock): InspectorMatch[] {
@@ -2301,7 +2373,7 @@ export class SearchBlocks {
       if (this.#covers(block)) return this.#goto(block, found.length - 1, direction, skipped)
       // Back past the start of a block that began at an end: wrap to the other end.
       if (block.edge) return this.#wait(this.#open(!block.backward), 0, direction, skipped)
-      return this.#wait(this.#open(!block.backward, found[0].path), 0, direction, skipped)
+      return this.#wait(this.#open(!block.backward, found[0].path, undefined, this.#anchorAt(block, -1)), 0, direction, skipped)
     }
     if (!block.cursor.done && found.length < this.#size) return this.#goto(block, next, direction, skipped)
     if (this.#covers(block)) return this.#goto(block, 0, direction, skipped)
@@ -2309,7 +2381,7 @@ export class SearchBlocks {
       // The walk paused just past the block's last match: the next block goes on from there.
       block.frozen = found.slice()
       block.cursor.clear()
-      return this.#wait(this.#open(block.backward, block.frozen.at(-1)!.path, block.cursor), 0, direction, skipped)
+      return this.#wait(this.#open(block.backward, block.frozen.at(-1)!.path, block.cursor, this.#anchorAt(block, block.frozen.length)), 0, direction, skipped)
     }
     // At the end of the value: wrap around to the end it started from.
     this.#wait(this.#open(block.backward), 0, direction, skipped)

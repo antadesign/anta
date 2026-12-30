@@ -1462,9 +1462,51 @@ test('search blocks step through every match in order, wrapping at both ends', (
       at = at === null ? (direction === 1 ? 0 : all.length - 1) : (at + direction + all.length) % all.length
       assert.equal(key(blocks.current), all[at])
       assert.equal(blocks.matches[blocks.index], blocks.current)
+      // A position counts the matches before it from the start, or, for a
+      // match read from the end, keeps its distance from the last match.
+      if (blocks.position !== null) {
+        assert.ok(blocks.position < blocks.count)
+        const fromStart = blocks.position === at
+        const fromEnd = blocks.count - 1 - blocks.position === all.length - 1 - at
+        assert.ok(fromStart || fromEnd, `position ${blocks.position} of ${blocks.count} is not match ${at} of ${all.length}`)
+        if (!blocks.partial) assert.equal(blocks.position, at)
+      }
+      assert.ok(blocks.count <= all.length, `count ${blocks.count} is more than ${all.length}`)
+      if (!blocks.partial) assert.equal(blocks.count, all.length)
     }
     if (all.length < size) assert.equal(blocks.partial, false, 'a block that holds every match is exact')
   }, settings)
+})
+
+test('search blocks count positions from the start, and the matches reached from both ends', () => {
+  const value = Array(25).fill('x')
+  const blocks = new core.SearchBlocks(core.describe(value), /x/, { size: 10 })
+  blocks.run()
+  assert.deepEqual([blocks.count, blocks.partial, blocks.position], [10, true, null])
+  blocks.step(1)
+  blocks.run()
+  assert.deepEqual([blocks.count, blocks.position], [10, 0])
+  // Back from the first match reads the last 10 from the end. They don't
+  // overlap the first 10, so there are at least 20, and the last match is
+  // the 20th of the matches read.
+  blocks.step(-1)
+  blocks.run()
+  assert.equal(core.inspectorPathKey(blocks.current.path), 'r/24')
+  assert.deepEqual([blocks.count, blocks.partial, blocks.position], [20, true, 19])
+  blocks.step(-1)
+  blocks.run()
+  assert.equal(blocks.position, 18)
+  blocks.step(1)
+  blocks.run()
+  assert.equal(blocks.position, 19)
+  // Forward wraps to the start; the next block's walk meets the matches read
+  // from the end, so the total is exact and every position is known.
+  for (let i = 0; i < 11; i++) { blocks.step(1); blocks.run() }
+  assert.equal(core.inspectorPathKey(blocks.current.path), 'r/10')
+  assert.deepEqual([blocks.count, blocks.partial, blocks.position], [25, false, 10])
+  for (let i = 0; i < 15; i++) { blocks.step(-1); blocks.run() }
+  assert.equal(core.inspectorPathKey(blocks.current.path), 'r/20')
+  assert.equal(blocks.position, 20)
 })
 
 test('search blocks pass over a match with no row, and go on from an earlier position', () => {

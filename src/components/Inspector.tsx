@@ -112,7 +112,6 @@ type View = {
    *  row and fades it; `n` alternates its animation so a repeat jump replays. */
   reveal: { id: string; n: number } | null
 }
-const NO_MATCHES: InspectorMatch[] = []
 
 type CopyKeys = { value: number; json: number; path: number }
 const NO_COPY_KEYS: CopyKeys = { value: 0, json: 0, path: 0 }
@@ -304,7 +303,6 @@ export const Inspector = ({
   const [, setTick] = useState(0)
   const seen = useRef<{ blocks: SearchBlocks | null; version: number; current: InspectorMatch | undefined }>({ blocks: null, version: -1, current: undefined })
   if (seen.current.blocks !== blocks) seen.current = { blocks, version: blocks?.version ?? -1, current: undefined }
-  const matches = blocks?.matches ?? NO_MATCHES
   const busy = !!blocks?.busy
   // A RegExp marks its hits; a function marks a matched field whole.
   const marker = useMemo<Marker>(() => {
@@ -470,10 +468,10 @@ export const Inspector = ({
         <TreeSearchBar
           query={query}
           onQueryChange={setQuery}
-          count={matches.length}
+          count={blocks?.count ?? 0}
           partial={!!blocks?.partial}
           busy={busy}
-          index={blocks?.index ?? null}
+          index={blocks?.position ?? null}
           onStep={step}
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
         />

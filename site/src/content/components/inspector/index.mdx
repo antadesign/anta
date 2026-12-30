@@ -457,12 +457,17 @@ once, as a key match when both its key and its value match. Search skips
 array indices.
 
 Search holds up to 1,000 matches at a time, and the count reads **1,000+
-matches** until search has read the whole value. Stepping past either end of
-those matches finds the next 1,000 in that direction, and the count starts
-again from 1. Past the end of the value, stepping wraps around to the start,
-and stepping back from the first match reads the value from its end, so it
-reaches the last match quickly. A row on screen that matches is highlighted
-whether or not it's among the matches held.
+matches** until search knows the total. Stepping past either end of those
+matches finds the next 1,000 in that direction. Past the end of the value,
+stepping wraps around to the start, and stepping back from the first match
+reads the value from its end, so it reaches the last match quickly. A row on
+screen that matches is highlighted whether or not it's among the matches held.
+
+The count includes every match search has read from either end of the value,
+such as **2,000+ matches** after reading 1,000 from each, and becomes exact
+once the two reads meet. The current match's position counts the matches read
+from the start, then the ones read from the end. After stepping back from the
+first match, the last match reads **2,000 of 2,000+**.
 
 A value that repeats the same object many times can hold far more rows than
 it shows, so search stops after reading 1,000 rows inside repeated
