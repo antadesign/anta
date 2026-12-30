@@ -123,6 +123,12 @@ const app = `
     const value = { note: 'abcdefghij'.repeat(20), counted }
     render(React.createElement(Inspector, { data: value, searchable: true, defaultOpen: ['r', 'r/.note'], textPageSize: 50, 'aria-label': 'Run' }), mount())
   }
+  // A value the test changes in place. The closed row's summary reads only
+  // o's first keys.
+  window.renderMutable = () => {
+    window.mutable = { o: Object.fromEntries(Array.from({ length: 50 }, (_, i) => [\`k\${i}\`, i])) }
+    render(React.createElement(Inspector, { data: window.mutable, searchable: true, 'aria-label': 'Run' }), mount())
+  }
   window.renderInspector = props => render(React.createElement(Inspector, { data: sample(), chunkSize: 6, 'aria-label': 'Run', ...props }), mount())
 
   // A stand-in for a worker renderer: it renders a Tree from the core itself,
@@ -1268,6 +1274,19 @@ for (const engine of engines) {
     await more.click()
     await until(page, async () => await more.textContent() !== before, 'Show more did not add characters')
     assert.equal(await page.evaluate(() => window.keyReads), reads, 'the search ran again')
+  })
+
+  test.fast(`${name}: stepping skips a match that has no row`, async t => {
+    const page = await pageFor(t, engine)
+    await page.evaluate(() => window.renderMutable())
+    // Added after the rows began reading o, so they never show it; search does.
+    await page.evaluate(() => { window.mutable.o.z = 'needle' })
+    await searchField(page).fill('needle')
+    await until(page, async () => await countText(page) === '1 match', `count is ${await countText(page)}`)
+    await searchField(page).press('Enter')
+    await page.waitForTimeout(50)
+    assert.equal(await currentId(page), null)
+    assert.equal(await countText(page), '1 match')
   })
 
   test.fast(`${name}: search stops early on heavily repeated references, and says so`, async t => {

@@ -303,7 +303,11 @@ export const Inspector = ({
   const step = (direction: 1 | -1) => {
     const count = matches.length
     if (!count) return
-    const index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
+    // A key added to the value in place can match without a row to show it; skip it.
+    const shown = (i: number) => nodeAt(root, inspectorPathKey(matches[i].path)) !== undefined
+    let index = matchIndex === null ? (direction === 1 ? 0 : count - 1) : (matchIndex + direction + count) % count
+    for (let tries = 1; tries < count && !shown(index); tries++) index = (index + direction + count) % count
+    if (!shown(index)) return
     setSearchIndex(index)
     // Open the rows above the match, as a request, so a controlled Inspector decides.
     const path = matches[index].path
