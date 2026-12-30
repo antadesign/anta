@@ -65,8 +65,8 @@ const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="st
 const feedback = (state: ControllerFieldState, hint?: string) => state.error ? { status: 'critical' as const, hint: state.error.message } : { hint }
 
 /**
- * Hydrated island for the React Hook Form integration page: a test launcher
- * whose values, validation, repeated rows, and submission belong to React Hook Form.
+ * Example form with values, validation, repeated rows, and submission managed
+ * by React Hook Form.
  */
 export default function FormReactHookFormPreview() {
   useElements()

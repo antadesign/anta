@@ -65,8 +65,8 @@ const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="st
 const feedback = (field: AnyFieldApi, hint?: string) => field.state.meta.isTouched && field.state.meta.errors.length ? { status: 'critical' as const, hint: String(field.state.meta.errors[0]) } : { hint }
 
 /**
- * Hydrated island for the TanStack Form integration page: a test launcher
- * whose values, validation, repeated rows, and submission belong to TanStack Form.
+ * Example form with values, validation, repeated rows, and submission managed
+ * by TanStack Form.
  */
 export default function FormTanStackFormPreview() {
   useElements()

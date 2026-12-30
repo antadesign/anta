@@ -88,8 +88,8 @@ const feedback = (formik: FormikProps<Run>, name: string, hint?: string) => {
 }
 
 /**
- * Hydrated island for the Formik integration page: a test launcher whose
- * values, validation, repeated rows, and submission belong to Formik.
+ * Example form with values, validation, repeated rows, and submission managed
+ * by Formik.
  */
 export default function FormFormikPreview() {
   useElements()
