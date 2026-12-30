@@ -10,9 +10,15 @@ import source from '../../components/FormReactHookFormPreview.tsx?raw'
 
 # React Hook Form
 
-This page runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.0. React Hook Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+Use a [React Hook Form](https://react-hook-form.com/) `Controller` to connect
+Anta fields. The form library
+tracks the values, validates them, and handles submission. See
+[Form integrations](/form-integrations/) for shared setup.
 
 ## Example
+
+Set the run options and select **Launch the test run** to see the submitted
+values.
 
 <Preview>
   <FormReactHookFormPreview client:only="preact" />
@@ -20,7 +26,9 @@ This page runs one form on [React Hook Form](https://react-hook-form.com/) 7.92.
 
 <Code code={source} lang="tsx" meta="folded" />
 
-Launch the run with **Config image** empty. React Hook Form's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+Leave **Config image** empty and select **Launch the test run**. The form
+shows React Hook Form’s error and moves focus to **Config image**. Enter an image
+name containing `missing` and submit again to see a simulated server error.
 
 ## Field connection
 
@@ -44,9 +52,9 @@ and spread the remaining registration props.
 
 ## Submit, errors, and reset
 
-- Set `noValidate` on the `Form`, so React Hook Form hears every submit.
+- Set `noValidate` on Form so React Hook Form handles validation on submit.
 - To show a message, set `status="critical"` and pass `fieldState.error.message` as the `hint`.
-- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on `formState.submitCount` and `formState.isSubmitting`.
+- After a submit attempt, call the example’s `focusFirstError` helper in an effect on `formState.submitCount` and `formState.isSubmitting`.
 - Call `reset()` from the form's `onReset`.
 
 ```tsx
@@ -55,12 +63,12 @@ const { formState: { isSubmitting, submitCount } } = useForm()
 useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, isSubmitting])
 ```
 
-## What works
+## Repeated rows and validation
 
-- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setValue` and `reset`.
-- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
-- `useFieldArray` adds and removes rows. The remaining rows keep their text.
-- A rule can span two fields. With `deps`, the email is required only while the `Switch` is on, and it has to look like an address.
-- Text that `InputDate` can't read stops the launch, and a reset clears it.
-- `setError` puts the server's message on a field, and an edit to that field clears it.
-- `formState.isSubmitting` sets `loading` on the submit `Button`.
+Use `useFieldArray` to add and remove rows. The values in the other rows
+stay in place. Use `deps` to revalidate **Email** when **Email the report**
+changes. The example requires a valid address while that setting is on.
+
+Use `setError` to attach a server error to a field. React Hook Form clears
+the error when you edit that field. Pass `formState.isSubmitting` to the
+submit button’s `loading` prop to show submission progress.

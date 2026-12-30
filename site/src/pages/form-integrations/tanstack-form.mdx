@@ -10,9 +10,14 @@ import source from '../../components/FormTanStackFormPreview.tsx?raw'
 
 # TanStack Form
 
-This page runs one form on [TanStack Form](https://tanstack.com/form/latest) 1.33.5. TanStack Form holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+Use `form.Field` to connect Anta fields to the
+[TanStack Form](https://tanstack.com/form/latest) store.
+See [Form integrations](/form-integrations/) for shared setup.
 
 ## Example
+
+Set the run options and select **Launch the test run** to see the submitted
+values.
 
 <Preview>
   <FormTanStackFormPreview client:only="preact" />
@@ -20,7 +25,9 @@ This page runs one form on [TanStack Form](https://tanstack.com/form/latest) 1.3
 
 <Code code={source} lang="tsx" meta="folded" />
 
-Launch the run with **Config image** empty. TanStack Form's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+Leave **Config image** empty and select **Launch the test run**. The form
+shows TanStack Form’s error and moves focus to **Config image**. Enter an image
+name containing `missing` and submit again to see a simulated server error.
 
 ## Field connection
 
@@ -40,9 +47,9 @@ Render each control inside `form.Field`. Pass `field.handleChange` to
 
 ## Submit, errors, and reset
 
-- Set `noValidate` on the `Form`, so TanStack Form hears every submit.
-- To show a message, set `status="critical"` and pass the field's first error as the `hint`. The example waits until the field was visited.
-- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on the store's `submissionAttempts` and `isSubmitting`.
+- Set `noValidate` on Form so TanStack Form handles validation on submit.
+- To show a message, set `status="critical"` and pass the field's first error as the `hint`. The example shows the message after the field is touched.
+- After a submit attempt, call the example’s `focusFirstError` helper in an effect on the store’s `submissionAttempts` and `isSubmitting`.
 - Call `form.reset()` from the form's `onReset`.
 
 ```tsx
@@ -52,13 +59,19 @@ const attempts = useStore(form.store, state => state.submissionAttempts)
 useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [attempts, isSubmitting])
 ```
 
-## What works
+## Repeated rows and validation
 
-- The nine field components show the form's default values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setFieldValue` and `reset`.
-- `onSubmitAsync` receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
-- A field with `mode="array"` adds and removes rows with `pushValue` and `removeValue`. The remaining rows keep their text.
-- A rule can span two fields. With `onChangeListenTo`, the email is required only while the `Switch` is on, and it has to look like an address.
-- Text that `InputDate` can't read stops the launch, and a reset clears it.
-- The output shows the run the server accepted, even when a field changes while the server answers. The example sets it in `onSubmitAsync`: TanStack Form calls `onSubmit` only if every field is still valid afterward.
-- `onSubmitAsync` returns the server's message for a field. An edit to that field clears it, and so does moving focus out of the field.
-- `isSubmitting` from the form's store sets `loading` on the submit `Button`.
+Use `mode="array"` and call `pushValue` or `removeValue` to edit the rows.
+The values in the other rows stay in place. Use `onChangeListenTo` to
+revalidate **Email** when **Email the report** changes. The example requires a
+valid address while that setting is on.
+
+Return field errors from `onSubmitAsync`. TanStack Form validates again on
+edit and blur, clearing the server message when validation passes. Read
+`isSubmitting` from the form store and pass it to the submit button’s
+`loading` prop.
+
+The example records the accepted values in `onSubmitAsync`. If a user makes
+an invalid edit while the server responds, TanStack Form can skip `onSubmit`.
+Recording the values in the async handler keeps the output tied to what the
+server accepted.

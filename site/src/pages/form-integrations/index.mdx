@@ -5,49 +5,59 @@ title: Form integrations
 
 # Form integrations
 
-A form library can hold the values of a [`Form`](/form/), validate them, and handle the submit. Each page shows the same example with a different library.
+Use [Form](/form/) to lay out fields while a form library stores their values,
+validates them, and handles submission. Each example uses the same fields
+with a different library.
 
 | | [React Hook Form](/form-integrations/react-hook-form/) | [Formik](/form-integrations/formik/) | [TanStack Form](/form-integrations/tanstack-form/) |
 | --- | --- | --- | --- |
-| Version | 7.92.0 | 2.4.9 | 1.33.5 |
-| Field connection | `Controller`'s `field` | `setFieldValue` from `useFormik` | `handleChange` from `form.Field` |
+| Version in the example | 7.92.0 | 2.4.9 | 1.33.5 |
+| Field binding | `Controller` and `field.onChange` | `setFieldValue` from `useFormik` | `form.Field` and `field.handleChange` |
 | Repeated rows | `useFieldArray` | `FieldArray` | `mode="array"` |
-| A server's error on a field | `setError` | `setFieldError` | `onSubmitAsync` |
-| Reset | `reset()` in `onReset` | `handleReset` in `onReset` | `form.reset()` in `onReset` |
+| Server field errors | `setError` | `setFieldError` | `onSubmitAsync` |
 
 ## Field connection
 
-Pass the library's value to the Anta field and its setter to `onValueChange`.
-Use `checked` for Checkbox and Switch. Pass the library's blur handler to
-`onBlur` if it tracks touched fields.
+Pass the library's value to the field and call its setter from
+`onValueChange`. Use `checked` for Checkbox and Switch. When the library
+tracks touched fields, connect its blur handler to `onBlur`.
 
 ```tsx
 <Input name="image" value={image} onValueChange={setImage} />
 <Switch name="emailReport" checked={emailReport} onValueChange={setEmailReport} />
 ```
 
-The [Form events table](/form/#field-events-and-callbacks) lists each field's
-value type and when it reports an edit. A single Select uses `null` for an
-empty selection.
+The [field events table](/form/#field-events-and-callbacks) shows what each
+control reports. A cleared single Select reports `null`. A multiple Select
+reports an array, Slider reports a number or range, and Checkbox and Switch
+report booleans.
 
 ## Errors
 
-To show the library's message, set `status="critical"` and pass the message as the `hint`.
+When the library validates submissions, set `noValidate` on Form. Set
+`status="critical"` on the field and pass the error message as its `hint`.
+Input, InputDate, InputTime, and InputAutocomplete mark themselves invalid
+when their status is critical. With browser validation enabled, an invalid
+field blocks the submit event before it reaches the library.
 
-Set `noValidate` on the `Form`. On `Input`, `InputDate`, `InputTime`, and `InputAutocomplete`, a `critical` status also marks the field invalid for the browser. With browser validation on, the submit stops before the form's `submit` event, and the library never hears it. A field that shows a server's message then can't be submitted again until it is edited.
+After an unsuccessful submit, move focus to the first field with an error.
+The examples use an application helper, `focusFirstError`, to find the first
+field with `status="critical"` and focus it.
 
-With `noValidate`, React Hook Form keeps a server's message until that field is edited. In these examples Formik and TanStack Form drop it when focus leaves the field, with the value unchanged.
+React Hook Form keeps a server error until you edit the field. In the Formik
+and TanStack Form examples, moving focus out of the field also clears the
+server message when the next validation passes.
 
-`InputDate` keeps an unreadable draft while the library holds the last parsed
-date. It marks the draft invalid when parsing fails on blur or Enter. The
-examples check `:invalid` after the submit button moves focus out of the
-field. On reset they give `InputDate` a new `key` to clear the draft.
-
-`focusFirstError` moves focus to the first field that shows a `critical` status. It takes the form or its `id`. Call it when a submit ends, as each example does.
+InputDate keeps unreadable text while the library holds the last parsed date.
+The field marks the draft invalid when parsing fails on blur or Enter. The
+examples check the field with `:invalid` after focus moves to the submit button.
+They also change the field's `key` on reset to clear the draft.
 
 ## Reset
 
-Call the library's reset from the form's `onReset`. A reset `Button` resets the native form, and the library still holds its own values. Each example's handler also clears its output and changes the `InputDate`'s `key`. Plain HTML inputs with a plain reset button need the same call: in each library they kept the edited values and submitted them.
+Connect the library's reset handler to the form's `onReset` so a reset
+restores the values the library owns. The examples also clear the submitted
+output.
 
 | Library | Reset handler |
 | --- | --- |
@@ -55,29 +65,29 @@ Call the library's reset from the form's `onReset`. A reset `Button` resets the 
 | Formik | `onReset={formik.handleReset}` |
 | TanStack Form | `onReset={() => form.reset()}` |
 
-## Disabled submit Button
+## Disable the submit button
 
-To disable the submit `Button` while the form is invalid, pass the library's validity to `disabled`.
+To disable submission while a form is invalid, pass the library's validity
+state to the submit button's `disabled` prop.
 
-| Library | Prop |
-| --- | --- |
-| React Hook Form | `disabled={!formState.isValid}`, with `mode: 'onChange'` in `useForm` |
-| Formik | `disabled={!formik.isValid}`, with `validateOnMount: true` in `useFormik` |
-| TanStack Form | `disabled={!canSubmit}`, from `useStore(form.store, state => state.canSubmit)`, with an `onMount` validator on each required field |
+| Library | Binding | Validate before the first edit |
+| --- | --- | --- |
+| React Hook Form | `disabled={!formState.isValid}` | Set `mode: 'onChange'` in `useForm`. |
+| Formik | `disabled={!formik.isValid}` | Set `validateOnMount: true` in `useFormik`. |
+| TanStack Form | `disabled={!canSubmit}` | Read `canSubmit` with `useStore(form.store, state => state.canSubmit)` and add an `onMount` validator to each required field. |
 
-On a form that starts empty, Formik and TanStack Form leave the `Button` enabled until the first edit unless they validate on mount. After a server's error, all three disable the `Button`. React Hook Form keeps it disabled until the field is edited. Formik and TanStack Form enable it again when focus leaves the field.
+The examples let users attempt to submit an invalid form. The attempt reveals
+the errors and moves focus to the first field that needs attention.
 
-The examples leave the `Button` enabled. A disabled `Button` can't be pressed to find out which field is wrong, and an enabled one shows each message and moves focus to the first.
+## Use a native button
 
-## Native Button
-
-`<Button native>` renders a `<button data-anta>`, a native button with Anta's styling. It works in these forms as Anta's own `Button` does: a submit, a reset, a `critical` status with and without `noValidate`, and `disabled` from the library's validity gave the same results.
-
-A native reset button needs the library's reset on the form's `onReset`, as any reset button does. This is React Hook Form's. For Formik and TanStack Form, use the handler from the [Reset](#reset) table.
+Pass `native` to Button to render a styled HTML button. Use `type="submit"`
+to submit the form and `type="reset"` to trigger its reset handler. Connect
+the library's reset to `onReset` with either button implementation.
 
 ```tsx
 <Form onReset={() => reset()}>
-  {/* The fields. */}
+  {/* Fields */}
   <Button native type="reset">Reset</Button>
 </Form>
 ```

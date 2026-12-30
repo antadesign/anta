@@ -10,9 +10,14 @@ import source from '../../components/FormFormikPreview.tsx?raw'
 
 # Formik
 
-This page runs one form on [Formik](https://formik.org/) 2.4.9. Formik holds the values, validates them, manages the repeated rows, and handles the submit. `Form` lays out the fields. The setup the three libraries share is on the [Form integrations](/form-integrations/) page.
+Connect Anta fields to [Formik](https://formik.org/) with `setFieldValue`
+and `setFieldTouched`.
+See [Form integrations](/form-integrations/) for shared setup.
 
 ## Example
+
+Set the run options and select **Launch the test run** to see the submitted
+values.
 
 <Preview>
   <FormFormikPreview client:only="preact" />
@@ -20,7 +25,9 @@ This page runs one form on [Formik](https://formik.org/) 2.4.9. Formik holds the
 
 <Code code={source} lang="tsx" meta="folded" />
 
-Launch the run with **Config image** empty. Formik's message replaces the hint, and focus moves to that field. An image name that contains `missing` comes back refused by the example's stand-in server.
+Leave **Config image** empty and select **Launch the test run**. The form
+shows Formik’s error and moves focus to **Config image**. Enter an image
+name containing `missing` and submit again to see a simulated server error.
 
 ## Field connection
 
@@ -42,21 +49,22 @@ For a plain text `Input` using `getFieldProps`, pass its `onChange` to
 
 ## Submit, errors, and reset
 
-- Set `noValidate` on the `Form`, so Formik hears every submit.
-- To show a message, set `status="critical"` and pass the field's error as the `hint`. The example waits until the field was visited.
-- To move focus to the first message when a submit ends, call `focusFirstError` in an effect on `formik.submitCount` and `formik.isSubmitting`.
+- Set `noValidate` on Form so Formik handles validation on submit.
+- To show a message, set `status="critical"` and pass the field's error as the `hint`. The example shows the message after the field is touched.
+- After a submit attempt, call the example’s `focusFirstError` helper in an effect on `formik.submitCount` and `formik.isSubmitting`.
 - Pass `formik.handleReset` to the form's `onReset`.
 
 ```tsx
 useEffect(() => { if (!formik.isSubmitting) focusFirstError(FORM_ID) }, [formik.submitCount, formik.isSubmitting])
 ```
 
-## What works
+## Repeated rows and validation
 
-- The nine field components show the form's initial values, report each edit as it happens (`InputDate` reports a date once it can read one), and follow `setFieldValue` and `resetForm`.
-- The submit handler receives a number from `Slider`, an array from a multiple `Select`, and booleans from `Checkbox` and `Switch`.
-- `FieldArray` adds and removes rows. The remaining rows keep their text.
-- One `validate` function checks the whole form, so a rule can span two fields. The email is required only while the `Switch` is on, and it has to look like an address.
-- Text that `InputDate` can't read stops the launch, and a reset clears it.
-- `setFieldError` puts the server's message on a field. An edit to that field clears it, and so does moving focus out of the field, because Formik validates again on blur.
-- `formik.isSubmitting` sets `loading` on the submit `Button`.
+Use `FieldArray` to add and remove rows. The values in the other rows stay
+in place. A form-level `validate` function can read both **Email the report**
+and **Email**. The example requires a valid address while that setting is on.
+
+Use `setFieldError` to attach a server error to a field. Formik validates
+again on edit and blur, clearing the server message when validation passes.
+Pass `formik.isSubmitting` to the submit button’s `loading` prop to show
+submission progress.
