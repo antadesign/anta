@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { FieldArray, FormikProvider, getIn, useFormik, type FormikErrors, type FormikProps } from 'formik'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
-import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
+import { focusFirstError } from './focus-first-form-error'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -74,11 +74,10 @@ const FORM_ID = 'launch-formik'
 // InputDate keeps text it cannot read and reports no change, so the library still holds the last date.
 const dateIsUnread = () => Boolean(document.querySelector(`#${FORM_ID} [name="startDate"]:invalid`))
 
-/** What Formik holds for one field, in the shape `valueProps`, `stateProps`, and `radioProps` take. */
-const held = (formik: FormikProps<Run>, name: string) => ({
+/** Formik handlers shared by the fields in this example. */
+const handlers = (formik: FormikProps<Run>, name: string) => ({
   name,
-  value: getIn(formik.values, name),
-  onChange: (value: any) => { formik.setFieldValue(name, value) },
+  onValueChange: (value: unknown) => { formik.setFieldValue(name, value) },
   onBlur: () => { formik.setFieldTouched(name) },
 })
 
@@ -112,24 +111,25 @@ export default function FormFormikPreview() {
   // When a submit ends with an error on the page, focus moves to the first one.
   useEffect(() => { if (!formik.isSubmitting) focusFirstError(FORM_ID) }, [formik.submitCount, formik.isSubmitting])
 
-  const value = (name: string) => valueProps(held(formik, name))
-  const state = (name: string) => stateProps(held(formik, name))
-  const radio = (name: string) => radioProps(held(formik, name))
+  const bind = (name: string) => ({
+    ...handlers(formik, name),
+    value: getIn(formik.values, name),
+  })
 
   return (
     <Box display="grid" gap={16} style={{ inlineSize: 'min(100%, 560px)' }}>
       <FormikProvider value={formik}>
         <Form id={FORM_ID} noValidate labelWidth="100%" onSubmit={formik.handleSubmit} onReset={formik.handleReset}>
-          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={formik.isSubmitting} {...value('image')} {...feedback(formik, 'image', 'An image with the orchestration and config files for your software.')} />
-          <Select label="Performance tier" options={TIERS} {...value('tier')} />
-          <Select label="Faults" selection="multiple" options={FAULTS} {...value('faults')} />
-          <Input label="Duration" type="number" {...value('duration')} {...feedback(formik, 'duration', 'The longest the run explores, in minutes.')} />
-          <Slider label="Parallel workers" min={1} max={16} {...value('workers')} />
-          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...radio('report')} />
+          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={formik.isSubmitting} {...bind('image')} {...feedback(formik, 'image', 'An image with the orchestration and config files for your software.')} />
+          <Select label="Performance tier" options={TIERS} {...bind('tier')} />
+          <Select label="Faults" selection="multiple" options={FAULTS} {...bind('faults')} />
+          <Input label="Duration" type="number" {...bind('duration')} {...feedback(formik, 'duration', 'The longest the run explores, in minutes.')} />
+          <Slider label="Parallel workers" min={1} max={16} {...bind('workers')} />
+          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...bind('report')} />
           {/* A new key remounts InputDate, which drops text it could not read. */}
-          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...value('startDate')} />
-          <InputTime label="Start time" {...value('startTime')} />
-          <InputAutocomplete label="Team" suggestions={TEAMS} {...value('team')} />
+          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...bind('startDate')} />
+          <InputTime label="Start time" {...bind('startTime')} />
+          <InputAutocomplete label="Team" suggestions={TEAMS} {...bind('team')} />
 
           <FieldArray name="attributes">
             {({ push, remove }) => (
@@ -137,8 +137,8 @@ export default function FormFormikPreview() {
                 <Text>Custom attributes. A key needs a value.</Text>
                 {formik.values.attributes.map((_row, index) => (
                   <Box key={index} display="grid" gap={8} style={ROW}>
-                    <Input aria-label={`Key ${index + 1}`} placeholder="key" {...value(`attributes.${index}.key`)} />
-                    <Input aria-label={`Value ${index + 1}`} placeholder="value" {...value(`attributes.${index}.value`)} {...feedback(formik, `attributes.${index}.value`)} />
+                    <Input aria-label={`Key ${index + 1}`} placeholder="key" {...bind(`attributes.${index}.key`)} />
+                    <Input aria-label={`Value ${index + 1}`} placeholder="value" {...bind(`attributes.${index}.value`)} {...feedback(formik, `attributes.${index}.value`)} />
                     {formik.values.attributes.length > 1 && <Button icon="x" priority="tertiary" aria-label={`Remove attribute ${index + 1}`} onClick={() => remove(index)} />}
                   </Box>
                 ))}
@@ -149,9 +149,9 @@ export default function FormFormikPreview() {
             )}
           </FieldArray>
 
-          <Checkbox label="Hide from findings history" {...state('hidden')} />
-          <Switch label="Email the report" {...state('emailReport')} />
-          <Input label="Email" type="email" disabled={!formik.values.emailReport} placeholder="your.email@domain.com" {...value('recipient')} {...feedback(formik, 'recipient', 'The address the report goes to when the run finishes.')} />
+          <Checkbox label="Hide from findings history" checked={formik.values.hidden} {...handlers(formik, 'hidden')} />
+          <Switch label="Email the report" checked={formik.values.emailReport} {...handlers(formik, 'emailReport')} />
+          <Input label="Email" type="email" disabled={!formik.values.emailReport} placeholder="your.email@domain.com" {...bind('recipient')} {...feedback(formik, 'recipient', 'The address the report goes to when the run finishes.')} />
 
           <Box display="flex" gap={8}>
             <Button type="submit" priority="primary" loading={formik.isSubmitting}>Launch the test run</Button>

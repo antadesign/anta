@@ -146,7 +146,7 @@ function MarksExample() {
       <div className={styles.toolbar}>
         <label className={styles.field}>
           Find
-          <Input size="small" aria-label="Find" value={query} onValueChange={(_, { value }) => { setQuery(value); setActive(undefined) }} style={{ width: 200 }} />
+          <Input size="small" aria-label="Find" value={query} onValueChange={value => { setQuery(value); setActive(undefined) }} style={{ width: 200 }} />
         </label>
         <Button size="small" priority="secondary" label="Previous" onClick={() => go(-1)} />
         <Button size="small" priority="secondary" label="Next" onClick={() => go(1)} />
@@ -189,7 +189,7 @@ function RestoreExample() {
       <div className={styles.toolbar}>
         <label className={styles.field}>
           Row
-          <Input size="small" aria-label="Row" value={row} inputMode="numeric" onValueChange={(_, { value }) => setRow(value)} style={{ width: 120 }} />
+          <Input size="small" aria-label="Row" value={row} inputMode="numeric" onValueChange={value => setRow(value)} style={{ width: 120 }} />
         </label>
         <Button size="small" priority="secondary" label="Jump to row" disabled={!validRow}
           onClick={() => setJump(previous => ({ index, key: (previous?.key ?? 0) + 1 }))} />

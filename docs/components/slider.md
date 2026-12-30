@@ -32,7 +32,7 @@ function SliderOwnershipDemo() {
         label="Volume"
         value={value}
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setRequested(next)
           if (accept) setValue(next)
         }}
@@ -128,7 +128,7 @@ function SliderRangeDemo() {
       <Slider
         label="Selected interval"
         value={value}
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setLastChange(next)
         }}
@@ -208,7 +208,7 @@ thumb in every theme. The native range uses the same rule for `thumb-tone`.
 | `max?` | number | 100 | Highest permitted value. A lower bound than `min` collapses the range to `min`. Nonfinite values use 100. |
 | `min?` | number | 0 | Lowest permitted value and step origin. Nonfinite values use 0. |
 | `name?` | string | — | Form field name. A range submits two values under this name. |
-| `onValueChange?` | (event, attrs) => void | — | Reports each distinct requested value during a drag and each keyboard step. `onInput` runs first. The snapshot contains the requested value and effective constraints; the element's `value` remains the applied value. Controlled sliders accept by updating `value` and reject by leaving it unchanged. Events are notifications; `preventDefault()` does not veto a value request. |
+| `onValueChange?` | (value, attrs) => void | — | Reports each distinct requested value during a drag and each keyboard step. `onInput` runs first. The snapshot contains the requested value and effective constraints; the element's `value` remains the applied value. Controlled sliders accept by updating `value` and reject by leaving it unchanged. Events are notifications; `preventDefault()` does not veto a value request. |
 | `onValueCommit?` | (event, attrs) => void | — | Reports the final requested value after a drag, cancellation, or capture loss, and after each keyboard step. `onChange` runs first. A drag ending at its starting value is silent. Controlled requests can commit without being accepted. Uncontrolled form reset emits both callbacks when it changes the value; state restoration and application updates are silent. |
 | `round?` | boolean \| number \| string | — | Fully round the rail and thumb. Pass a number (px) or CSS length string for a shared custom radius. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size variant. small=24px, medium=28px, large=32px tall. |
@@ -369,7 +369,7 @@ function SliderEditableValueDemo() {
         value={value}
         valueDisplay="none"
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setDraft(String(next))
         }}

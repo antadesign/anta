@@ -434,9 +434,7 @@ const DATE_FACETS: SelectFacet[] = [
         <Calendar
           size="small"
           value={value ? toISODay(value) : ''}
-          // Controlled: apply the pick in onStateChange (onValueChange fires only
-          // after value changes). Cast the ISO string to the Date we store.
-          onStateChange={(_e: any, { next }: any) => onChange(fromISODay(next))}
+          onValueChange={next => onChange(fromISODay(next))}
         />
       </div>
     ),

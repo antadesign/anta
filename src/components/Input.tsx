@@ -10,11 +10,8 @@ export type { InputFormValue } from '../input-events'
 
 /** Convenience snapshot passed as the 2nd argument to `onValueChange`. */
 export interface InputChangeAttrs {
-  /** Current value. */
-  value: string
   /** The field's `name` — handy for keyed updates: `s => ({ ...s, [name]: value })`.
-   *  The one caller-provided field carried here, for that pattern; read anything
-   *  else (`id`, `type`, `className`) off `event.target`. */
+   * Read other DOM attributes from the `onInput` event. */
   name?: string
   /** `true` when the value is empty. */
   empty: boolean
@@ -154,10 +151,9 @@ export interface InputProps extends BaseProps, DOMEventHandlers {
    * React's `<input onChange>` fires on every edit. Use `onInput` for that timing
    * with Anta's `Input`. Read `e.target.value`. */
   onChange?: (e: any) => void
-  /** Receive the current text, field name, and validation result while editing
-   * and when an edit is committed, including clear. Can run more than once for
-   * the same value. Use `event.type` to distinguish the events. */
-  onValueChange?: (event: any, attrs: InputChangeAttrs) => void
+  /** Reports the text and its validation result as it changes, including clear.
+   * Use `onChange` for the event when an edit is committed. */
+  onValueChange?: (value: string, attrs: InputChangeAttrs) => void
   /** Fires before the built-in clear action. Call `e.preventDefault()`
    * synchronously to keep the value and cancel `onClearInput`. Corresponds to the
    * cancelable, bubbling `clearclick` event. */
@@ -188,7 +184,7 @@ const presence = (on: boolean | undefined) => (on ? '' : undefined)
 // host — the value retargets to it). Carries the value + derived results only;
 // `name` is the lone caller-provided field, kept for keyed `[name]: value`
 // updates. Read `id` / `type` / `className` off `event.target` if needed.
-const attrsOf = (e: any): InputChangeAttrs => {
+const attrsOf = (e: any): InputChangeAttrs & { value: string } => {
   const el = e?.target ?? {}
   const value = el.value ?? ''
   return {
@@ -290,8 +286,15 @@ export const Input = ({
   ...rest
 }: InputProps) => {
   const eventProps = useNativeEventProps({
-    oninput: onInput || onValueChange ? (e: any) => { onInput?.(e); onValueChange?.(e, attrsOf(e)) } : undefined,
-    onchange: onChange || onValueChange ? (e: any) => { onChange?.(e); onValueChange?.(e, attrsOf(e)) } : undefined,
+    oninput: onInput || onValueChange ? (e: any) => {
+      const snapshot = onValueChange ? attrsOf(e) : undefined
+      onInput?.(e)
+      if (snapshot) {
+        const { value, ...attrs } = snapshot
+        onValueChange?.(value, attrs)
+      }
+    } : undefined,
+    onchange: onChange,
     onclearclick: onClearClick ? (e: any) => onClearClick(nativeStateChange(e).event) : undefined,
     onclearinput: onClearInput ? (e: any) => onClearInput(nativeStateChange(e).event) : undefined,
     oninputformreset: onFormReset,

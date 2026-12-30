@@ -24,7 +24,7 @@ export function Input({ id, disabled = false, readOnly = false, clearable = fals
 
   return <AntaInput id={id} name={id} label="Name" placeholder="Enter your name" disabled={disabled}
     readOnly={readOnly} clearable={clearable} value={value}
-    onValueChange={(_event, { value }) => {
+    onValueChange={value => {
       window.__antaInput!.value = value
       setValue(value)
     }} />

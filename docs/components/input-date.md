@@ -87,7 +87,7 @@ const [date, setDate] = useState('2026-06-15')
 | `min?` | string | — | Earliest selectable date (ISO). Earlier days disable, and a typed date before it stays uncommitted. |
 | `name?` | string | — | Form field name — the ISO value submits under this key. |
 | `offset?` | number | 4 | Gap in pixels between the field and the calendar menu. |
-| `onValueChange?` | (value, attrs) => void | — | Fired after the value resolves (a recognized entry, a calendar pick, a time change, or a clear), with the new ISO value (`''` when cleared) and a `{ value, name }` snapshot. An unrecognized entry does not fire it. |
+| `onValueChange?` | (value, attrs) => void | — | Fired after the value resolves (a recognized entry, a calendar pick, a time change, or a clear), with the new ISO value (`''` when cleared) and a field name. An unrecognized entry does not fire it. |
 | `placeholder?` | string | the locale's format mask (e.g. `MM/DD/YYYY`, `MM/DD/YYYY HH:MM` with `time`) | Placeholder shown when empty. |
 | `placement?` | 'left' \| 'right' \| 'bottom' \| 'top' \| 'bottom-start' \| 'bottom-end' \| 'top-start' \| 'top-end' \| 'right-start' \| 'right-end' \| 'left-start' \| 'left-end' | bottom-start | Preferred placement of the calendar menu relative to the field. Same values as `Menu`; it auto-flips and clamps when space runs out. |
 | `round?` | boolean \| number \| string | — | Round the field corners — `true` for fully round, or a number / CSS length. |
@@ -180,22 +180,22 @@ Calendar uses the browser's locale by default. Pass a locale tag such as
 ## Controlled
 
 Uncontrolled by default: pass `defaultValue` and read the date from `onValueChange`
-or at form submit. Make it controlled with `value` + `onStateChange` to drive it
+or at form submit. Make it controlled with `value` + `onValueChange` to drive it
 from your store. The grid then follows `value`, and a pick only *requests* a change:
 answer by updating `value`, reject by doing nothing.
 
 ```tsx
-const [date, setDate] = useState('2026-06-28')
+const [date, setDate] = useState<string | null>('2026-06-28')
 
 <Calendar
   value={date}
-  onStateChange={(_e, { next }) => setDate(next ?? '')}
+  onValueChange={setDate}
 />
 ```
 
 `onStateChange` fires before the element applies, with `(event, { next, prev, reason })`
 where `next` / `prev` are ISO strings. For a `'user'` pick, `event.preventDefault()`
-vetoes it (uncontrolled). A controlled calendar with no `onStateChange` is read-only.
+vetoes it (uncontrolled). To control selection, update `value` from `onValueChange`.
 
 ## Disabled
 
@@ -401,9 +401,9 @@ to `undefined` releases control.
 | `name?` | string | — | Form field name — the selected ISO date submits under this key. |
 | `onChange?` | (event) => void | — | Fired *after* the selection changes (post-apply). Not cancelable; for a controlled calendar it fires once you've updated `value`. |
 | `onStateChange?` | (event, detail) => void | — | Fired whenever the selection changes — event-first. `detail` is `{ next, prev, reason }`: `next` / `prev` are ISO date strings (`null` = none); `reason` is `'user'` \| `'reset'` \| `'restore'`. A `'user'` pick fires *before* applying and is **cancelable** — `event.preventDefault()` vetoes it (uncontrolled), or in controlled mode answer by updating `value`. `'reset'` / `'restore'` are not cancelable. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ value, name }` snapshot as the second argument, matching `Input`. |
+| `onValueChange?` | (value) => void | — | Reports the next selection requested by the user. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size of the whole calendar — scales the day cells, the chevrons, and the weekday / month-heading type together (uses Button's `small` / `medium` / `large` scale). |
-| `value?` | string \| null | — | Controlled selected date — ISO `YYYY-MM-DD`. When provided, the application controls selection: the grid follows this prop and a pick only *requests* a change via `onStateChange`. Use `null` for a controlled empty selection or leave undefined for uncontrolled. An empty string also clears selection. |
+| `value?` | string \| null | — | Controlled selected date — ISO `YYYY-MM-DD`. When provided, the application controls selection: the grid follows this prop and a pick only *requests* a change via `onValueChange`. Use `null` for a controlled empty selection or leave undefined for uncontrolled. An empty string also clears selection. |
 
 ## Web Component
 

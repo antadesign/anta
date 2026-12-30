@@ -5,7 +5,7 @@
 // that opens from the field itself (click or ArrowDown), anchored to it like
 // Select. There is no `a-inputdate` element; the wrapper is the coordinator.
 import { useMemo, useState } from '../jsx-runtime'
-import { isModifiedNavigationKey, unwrapNativeEvent, useValueMirror } from '../anta_helpers'
+import { isModifiedNavigationKey, useValueMirror } from '../anta_helpers'
 import { Temporal } from 'temporal-polyfill'
 import type { BaseProps } from '../general_types'
 import type { IconShape } from '../elements/a-icon.shapes'
@@ -26,10 +26,8 @@ import { Button } from './Button'
 import { Icon } from './Icon'
 import { InputTime } from './InputTime'
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new ISO value
- *  (`''` when cleared) plus the field name (mirrors `Input` / `Calendar`). */
+/** Snapshot passed as the 2nd argument to `onValueChange` alongside the ISO value. */
 export interface InputDateChangeAttrs {
-  value: string
   name?: string
 }
 
@@ -97,7 +95,7 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
   hour12?: boolean
   /** Fired after the value resolves (a recognized entry, a calendar pick, a time
    *  change, or a clear), with the new ISO value (`''` when cleared) and a
-   *  `{ value, name }` snapshot. An unrecognized entry does not fire it. */
+   *  field name. An unrecognized entry does not fire it. */
   onValueChange?: (value: string, attrs: InputDateChangeAttrs) => void
 }
 
@@ -206,7 +204,7 @@ export const InputDate = ({
   }
   const commit = (iso: string) => {
     if (!controlled) setInternal(iso || undefined)
-    onValueChange?.(iso, { value: iso, name })
+    onValueChange?.(iso, { name })
   }
 
   // Combine a picked date with the committed time (midnight when none is set yet),
@@ -373,15 +371,14 @@ export const InputDate = ({
                 disabled={disabled}
                 aria-label="Time"
                 value={hasTime ? `${String(h24).padStart(2, '0')}:${curM}` : ''}
-                onValueChange={(e: any, { value: t }: { value: string }) => {
+                onChange={(event: any) => {
                   // Commit on blur only (`change`), not on every segment edit
                   // (`input`) — consistent with the date field, and it keeps the
                   // controlled `value` stable while the user edits so it doesn't
                   // fight them. A cleared / incomplete time (`t === ''`) commits
                   // the date alone (time undefined), so the clear sticks instead
                   // of the stale time reappearing on the next render.
-                  const ev = unwrapNativeEvent(e)
-                  if (ev?.type !== 'change') return
+                  const t = event.currentTarget.value
                   const base = dateISO || Temporal.Now.plainDateISO().toString()
                   commit(t ? `${base}T${t}` : base)
                 }}

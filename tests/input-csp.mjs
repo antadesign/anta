@@ -29,7 +29,7 @@ const factory = `const app = (props = {}) => React.createElement(Input, {
   hint:React.createElement('em', {}, 'Helpful hint'), defaultValue:'Hello', clearable:true,
   leading:React.createElement('span', {}, 'Prefix'),
   trailing:React.createElement(Button, {'aria-label':'Action', icon:'eye'}), ...props,
-  onValueChange:(event, attrs)=>{window.valueReport=attrs},
+  onValueChange:(value, attrs)=>{window.valueReport={value,...attrs}},
 })`
 
 

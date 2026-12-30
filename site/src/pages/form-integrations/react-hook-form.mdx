@@ -24,18 +24,23 @@ Launch the run with **Config image** empty. React Hook Form's message replaces t
 
 ## Field connection
 
-Wrap each field in `Controller`, and spread `valueProps(field)`, `stateProps(field)`, or `radioProps(field)` onto it. `Controller`'s `field` already has the `name`, `value`, `onChange`, and `onBlur` the three functions take.
+Use `Controller` and pass `field.onChange` to Anta's `onValueChange`. Pass
+`field.value` as `value` for text and selection fields, or `checked` for
+`Checkbox` and `Switch`.
 
 ```tsx
 <Controller name="image" control={control} render={({ field }) => (
-  <Input label="Config image" {...valueProps(field)} />
+  <Input label="Config image" name={field.name} value={field.value}
+    onValueChange={field.onChange} onBlur={field.onBlur} />
 )} />
 <Controller name="hidden" control={control} render={({ field }) => (
-  <Checkbox label="Hide from findings history" {...stateProps(field)} />
+  <Checkbox label="Hide from findings history" name={field.name} checked={field.value}
+    onValueChange={field.onChange} onBlur={field.onBlur} />
 )} />
 ```
 
-Use `Controller`, not `register`. `register` returns props for a native input: it listens for `change` and reads the value from `event.target`. With `register` on Anta's fields, `Input`, `InputTime`, and `InputAutocomplete` updated only when focus left the field. `Select`, `Slider`, `RadioGroup`, `InputDate`, `Checkbox`, and `Switch` never updated.
+For a plain text `Input` using `register`, pass its `onChange` to `onInput`
+and spread the remaining registration props.
 
 ## Submit, errors, and reset
 
@@ -59,7 +64,3 @@ useEffect(() => { if (!isSubmitting) focusFirstError(FORM_ID) }, [submitCount, i
 - Text that `InputDate` can't read stops the launch, and a reset clears it.
 - `setError` puts the server's message on a field, and an edit to that field clears it.
 - `formState.isSubmitting` sets `loading` on the submit `Button`.
-
-## How this was checked
-
-Real keys and clicks ran 32 checks on this page in Chrome 158, Firefox 155, and WebKit 26.6. The page runs on Preact, like the rest of this site. The same form passed the same checks on React 19.3.0. The `register` results come from all three browsers on React 19.3.0.

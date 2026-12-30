@@ -460,9 +460,38 @@ export default function Demo() {
 
 Type `team` in **Key**, leave **Value** empty, and select **Save attributes**. Focus moves to **Value**, which shows **Value is required**. Enter `platform` and save again to see **Saved 1 attribute.** A row with both fields empty is skipped. The rows below move down while the message shows.
 
+## Field events and callbacks
+
+Use `onValueChange={setValue}` to store edits in a controlled form. The first
+argument is the next value. A second argument, where present, gives context such
+as validation or the option that changed.
+
+```tsx
+<Input name="image" value={image} onValueChange={setImage} />
+<Switch name="emailReport" checked={emailReport} onValueChange={setEmailReport} />
+```
+
+| Field | Controlled prop | What `onValueChange` reports | DOM events for lower-level handling |
+| --- | --- | --- | --- |
+| Input, InputTime | `value` | Text or time as you edit. Committing the edit alone doesn’t report it again. | `input` while editing, `change` on commit |
+| InputAutocomplete | `value` | Text as you edit or choose a suggestion | The inner Input emits `input`, and menu items emit `click`. |
+| InputDate | `value` | The resolved ISO date or date-time. Unreadable text stays a draft. | The inner Input emits `input` and `change`. The Calendar emits `statechange` for a pick. |
+| Select, SelectFaceted | `value` | The requested option, options, or filter values | Menu item activation uses `click`. The wrapper calls `onValueChange` for selection changes. |
+| Slider | `value` | The requested number or range during a drag or keyboard step | `input` carries the request. `change` carries the final request, also available through `onValueCommit`. |
+| Checkbox, Switch | `checked` | The requested checked state | `statechange` requests a toggle. `change` reports an applied toggle. |
+| RadioGroup, Calendar | `value` | The requested option or date | `statechange` requests a selection. `change` reports an applied selection. |
+
+Use `onInput` or `onChange` to receive the corresponding event. On Checkbox,
+Switch, RadioGroup, and Calendar, `onStateChange` receives the cancelable
+`statechange` event for a user action. It runs before `onValueChange`, so
+`event.preventDefault()` also skips the value callback.
+
 ## Form libraries
 
-A form library can hold the values, run the validation, and handle the submit. [Form integrations](https://anta.design/form-integrations/) runs one form on [React Hook Form](https://anta.design/form-integrations/react-hook-form/), [Formik](https://anta.design/form-integrations/formik/), and [TanStack Form](https://anta.design/form-integrations/tanstack-form/). It has three functions that connect each Anta field to the library.
+Connect the library's setter to `onValueChange` and its blur handler to
+`onBlur`. The [Form integrations](https://anta.design/form-integrations/) guide shows the
+bindings for [React Hook Form](https://anta.design/form-integrations/react-hook-form/),
+[Formik](https://anta.design/form-integrations/formik/), and [TanStack Form](https://anta.design/form-integrations/tanstack-form/).
 
 ## Component props
 

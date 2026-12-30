@@ -9,6 +9,10 @@ changes are not listed.
 
 - [Form](./components/form.md) aligns labels and fields in a native form and stacks them in narrow containers. See the patterns for [a submit hotkey](./components/form.md#submit-hotkey) and [sticky actions](./components/form.md#actions).
 
+### Breaking
+
+- [Form fields](./components/form.md#field-events-and-callbacks) pass the next value first to `onValueChange`. Input and InputTime report edits once. Checkbox, Switch, RadioGroup, and Calendar report user requests. Use `onChange` for commit or applied events and `onStateChange` to cancel a state request. Select option details expose the option as `option`.
+
 ### Changed
 
 - [Menu](./components/menu.md#tone), [Select](./components/select.md#indicators-and-selection-colors), and [SelectFaceted](./components/select-faceted.md#tone) keep labels, hints, and ordinary icons neutral in selected tone scope. The selected background and indicator take the tone where present.

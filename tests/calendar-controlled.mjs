@@ -50,7 +50,7 @@ before(async () => {
                       if (window.veto) event.preventDefault()
                       if (options.accept && value !== undefined) setValue(detail.next ?? '')
                     },
-                    onValueChange: (_event, attrs) => window.log.changes.push(attrs.value),
+                    onChange: event => window.log.changes.push(event.currentTarget.value),
                   })
               return React.createElement('form', { id: 'form' }, child)
             }

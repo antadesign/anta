@@ -8,8 +8,6 @@ import { Icon } from './Icon'
 
 /** Convenience snapshot passed as the 2nd argument to `onValueChange`. */
 export interface InputTimeChangeAttrs {
-  /** Current value — 24-hour `"HH:mm"`, `''` when incomplete. */
-  value: string
   /** The field's `name`, for keyed updates: `s => ({ ...s, [name]: value })`. */
   name?: string
   /** `true` when the value is empty / incomplete. */
@@ -85,11 +83,9 @@ export interface InputTimeProps extends BaseProps, DOMEventHandlers {
   round?: boolean | number | string
   /** Focus this field when its containing `Dialog` opens. */
   autoFocus?: boolean
-  /** Fires on every edit (`input`), with the native event + an `attrs` snapshot
-   *  (`value`, `name`, `empty`, `valid`, `validationMessage`). Also fires on
-   *  `change` (blur) and on clear. Read-only blur is silent unless committing
-   *  an edit made before the field became read-only. */
-  onValueChange?: (event: any, attrs: InputTimeChangeAttrs) => void
+  /** Reports `"HH:mm"` as the time is edited, or `''` when it is incomplete or
+   * cleared. Use `onChange` for the event when an edit is committed. */
+  onValueChange?: (value: string, attrs: InputTimeChangeAttrs) => void
   /** Fires before clearing. Call `preventDefault()` synchronously to keep the value. */
   onClearClick?: (e: CustomEvent) => void
   /** Fires after the built-in clear button has cleared the field. */
@@ -102,7 +98,7 @@ export interface InputTimeProps extends BaseProps, DOMEventHandlers {
 
 const presence = (on: boolean | undefined) => (on ? '' : undefined)
 
-const attrsOf = (e: any): InputTimeChangeAttrs => {
+const attrsOf = (e: any): InputTimeChangeAttrs & { value: string } => {
   const el = e?.target ?? {}
   const value = el.value ?? ''
   return {
@@ -141,7 +137,7 @@ const STATUS_ICON: Record<string, IconShape> = {
  *
  * @example
  * ```tsx
- * <InputTime label="Start" defaultValue="09:30" onValueChange={(_, { value }) => save(value)} />
+ * <InputTime label="Start" defaultValue="09:30" onValueChange={save} />
  * ```
  */
 export const InputTime = ({
@@ -167,6 +163,8 @@ export const InputTime = ({
   dimActions,
   trailing,
   autoFocus,
+  onInput,
+  onChange,
   onValueChange,
   onClearClick,
   onClearInput,
@@ -176,8 +174,15 @@ export const InputTime = ({
   ...rest
 }: InputTimeProps) => {
   const eventProps = useNativeEventProps({
-    oninput: onValueChange ? (e: any) => onValueChange(e, attrsOf(e)) : undefined,
-    onchange: onValueChange ? (e: any) => onValueChange(e, attrsOf(e)) : undefined,
+    oninput: onInput || onValueChange ? (e: any) => {
+      const snapshot = onValueChange ? attrsOf(e) : undefined
+      onInput?.(e)
+      if (snapshot) {
+        const { value, ...attrs } = snapshot
+        onValueChange?.(value, attrs)
+      }
+    } : undefined,
+    onchange: onChange,
     onclearclick: onClearClick ? (e: any) => onClearClick(nativeStateChange(e).event) : undefined,
     onclearinput: onClearInput ? (e: any) => onClearInput(nativeStateChange(e).event) : undefined,
   })

@@ -13,7 +13,7 @@ export default function SliderOwnershipDemo() {
         label="Volume"
         value={value}
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setRequested(next)
           if (accept) setValue(next)
         }}

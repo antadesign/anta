@@ -60,7 +60,7 @@ export function WheelCapturePreview() {
           step={50}
           valueSuffix="ms"
           disabled={!needsSettle}
-          onValueChange={(_, { value }) => setDelay(value)}
+          onValueChange={value => setDelay(value)}
         />
       </div>
 

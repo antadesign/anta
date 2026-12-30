@@ -14,18 +14,11 @@ type StateReason = "user" | "reset" | "restore"
 type StateDetail = { next: string | null; prev: string | null; reason: StateReason }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new ISO date plus
- *  the field name (mirrors `Input` / `RadioGroup`). */
-export interface CalendarChangeAttrs {
-  value: string | null
-  name?: string
-}
-
 /** Public props for `<Calendar>` — the single-date month grid. */
 export interface CalendarProps extends Omit<BaseProps, "children" | "onChange"> {
   /** Controlled selected date — ISO `YYYY-MM-DD`. When provided, the application
    *  controls selection: the grid follows this prop and a pick only *requests* a change via
-   *  `onStateChange`. Use `null` for a controlled empty selection or leave
+   *  `onValueChange`. Use `null` for a controlled empty selection or leave
    *  undefined for uncontrolled. An empty string also clears selection. */
   value?: string | null
   /** Initial selected date for the uncontrolled case (ISO `YYYY-MM-DD`), or
@@ -66,9 +59,8 @@ export interface CalendarProps extends Omit<BaseProps, "children" | "onChange"> 
   /** Fired *after* the selection changes (post-apply). Not cancelable; for a
    *  controlled calendar it fires once you've updated `value`. */
   onChange?: (event: Event) => void
-  /** Like `onChange`, but with a `{ value, name }` snapshot as the second argument,
-   *  matching `Input`. */
-  onValueChange?: (event: Event, attrs: CalendarChangeAttrs) => void
+  /** Reports the next selection requested by the user. */
+  onValueChange?: (value: string | null) => void
 }
 
 /**
@@ -86,7 +78,7 @@ export interface CalendarProps extends Omit<BaseProps, "children" | "onChange"> 
  * is a sibling rendered *outside* the grid, so it can be extended (month/year
  * pickers) independently.
  *
- * Controlled (`value` + `onStateChange`) or uncontrolled (`defaultValue`).
+ * Controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`).
  * Requires `@antadesign/anta/elements` (client-side only).
  *
  * @remarks Not SSR-safe. It reads the current date (`Temporal.Now`) and locale
@@ -256,6 +248,7 @@ export const Calendar = ({
     const { event, detail } = nativeStateChange<StateDetail>(raw)
     if (!detail) return
     onStateChange?.(event, detail)
+    if (detail.reason === "user" && !event.defaultPrevented) onValueChange?.(detail.next)
     if (detail.reason === "user" && (controlled || event.defaultPrevented)) return
     const next = parseISODate(detail.next)
     if (!controlled) setInternalSelected(next)
@@ -265,7 +258,6 @@ export const Calendar = ({
   const onElementChange = (raw: Event) => {
     const e = "nativeEvent" in raw ? (raw as any).nativeEvent : raw
     onChange?.(e)
-    onValueChange?.(e, { value: (e?.target as { value?: string } | null)?.value || null, name })
   }
 
   // Keyboard navigation is owned by the `<a-calendar>` element (it focuses cells

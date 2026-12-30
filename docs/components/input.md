@@ -204,13 +204,12 @@ formatting in your change handler.
 |---|---|---|
 | `onInput(e)` | When editing changes the value, or the field is cleared | Read `e.target.value` |
 | `onChange(e)` | On commit, such as blur or Enter, or when cleared | Read `e.target.value` |
-| `onValueChange(e, attrs)` | On both `input` and `change` | `{ value, name, empty, valid, validationMessage }` |
+| `onValueChange(value, attrs)` | While editing and on clear | Text plus `{ name, empty, valid, validationMessage }` |
 | `onClearClick(e)` | Before clearing | Call `e.preventDefault()` synchronously to cancel |
 | `onClearInput(e)` | After clearing | The value is empty |
 
 Use `onValueChange` to receive the current text and validation result together.
-It runs while editing and when an edit is committed, so it can run more than
-once for the same value.
+Use `onChange` for the event when an edit is committed.
 
 Use `onClearClick` to keep a draft from being cleared. Try **Clear** with
 **Protect draft** enabled, then turn protection off and try again.
@@ -230,10 +229,11 @@ function Demo() {
         value={value}
         clearable
         hint={event}
-        onValueChange={(event, { value }) => {
+        onValueChange={value => {
           setValue(value)
-          setEvent(event.type === 'input' ? 'Draft updated.' : 'Draft committed.')
+          setEvent('Draft updated.')
         }}
+        onChange={() => setEvent('Draft committed.')}
         onClearClick={event => {
           if (protect) {
             event.preventDefault()
@@ -243,7 +243,7 @@ function Demo() {
         onClearInput={() => setEvent('Draft cleared.')}
       />
       <Checkbox label="Protect draft" checked={protect}
-        onStateChange={(_, { next }) => setProtect(next)} />
+        onValueChange={setProtect} />
       <Button label="Restore draft" onClick={() => setValue('Keep this draft')} />
     </div>
   )
@@ -479,7 +479,7 @@ Narrow the preview to see the layout adjust.
 | `onFocus?` | (e) => void | — | Fires when the field gains focus. |
 | `onFormReset?` | (e) => void | — | Fires on form reset before the field handles it. Prevent the default to let a composed field restore its own value and displayed text. Button-mode triggers preserve their text when no handler takes ownership. |
 | `onInput?` | (e) => void | — | Fires when editing changes the value or the field is cleared. Read `e.target.value`. |
-| `onValueChange?` | (event, attrs) => void | — | Receive the current text, field name, and validation result while editing and when an edit is committed, including clear. Can run more than once for the same value. Use `event.type` to distinguish the events. |
+| `onValueChange?` | (value, attrs) => void | — | Reports the text and its validation result as it changes, including clear. Use `onChange` for the event when an edit is committed. |
 | `pattern?` | string | — | Validation pattern for supported single-line types. Checks validity without preventing typing. |
 | `placeholder?` | string | — | Placeholder shown when empty. |
 | `priority?` | 'primary' \| 'secondary' \| 'tertiary' | primary | Field emphasis. `primary` has a fill and border, `secondary` keeps the border without a fill, and `tertiary` makes the border transparent until hover or focus. Status borders remain visible at rest. |

@@ -8,6 +8,6 @@ export default `import { InputTime } from '@antadesign/anta'
 <InputTime
   label="Start time"
   defaultValue="09:30"
-  onValueChange={(_, { value }) => console.log('time', value)}
+  onValueChange={value => console.log('time', value)}
 />
 `

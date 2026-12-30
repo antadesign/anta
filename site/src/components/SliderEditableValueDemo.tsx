@@ -34,7 +34,7 @@ export default function SliderEditableValueDemo() {
         value={value}
         valueDisplay="none"
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setDraft(String(next))
         }}

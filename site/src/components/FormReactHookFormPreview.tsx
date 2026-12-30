@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Controller, useFieldArray, useForm, useWatch, type ControllerFieldState } from 'react-hook-form'
 import { Box, Button, Checkbox, Form, Input, InputAutocomplete, InputDate, InputTime, RadioGroup, Select, Slider, Switch, Text, type SelectOption } from '@antadesign/anta'
-import { focusFirstError, radioProps, stateProps, valueProps } from './formFieldProps'
+import { focusFirstError } from './focus-first-form-error'
 import { useElements } from './useElements'
 
 const TIERS: SelectOption[] = [
@@ -97,32 +97,32 @@ export default function FormReactHookFormPreview() {
         onReset={() => { reset(); setLaunched(null); setResets(count => count + 1) }}
       >
         <Controller name="image" control={control} rules={{ required: 'Enter a config image' }} render={({ field, fieldState }) => (
-          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} {...valueProps(field)} {...feedback(fieldState, 'An image with the orchestration and config files for your software.')} />
+          <Input label="Config image" placeholder="<repository>/<image name>:<tag>" disabled={isSubmitting} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} {...feedback(fieldState, 'An image with the orchestration and config files for your software.')} />
         )} />
         <Controller name="tier" control={control} render={({ field }) => (
-          <Select label="Performance tier" options={TIERS} {...valueProps(field)} />
+          <Select label="Performance tier" options={TIERS} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="faults" control={control} render={({ field }) => (
-          <Select label="Faults" selection="multiple" options={FAULTS} {...valueProps(field)} />
+          <Select label="Faults" selection="multiple" options={FAULTS} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="duration" control={control} rules={{ validate: value => Number(value) >= 1 || 'Enter at least 1 minute' }} render={({ field, fieldState }) => (
-          <Input label="Duration" type="number" {...valueProps(field)} {...feedback(fieldState, 'The longest the run explores, in minutes.')} />
+          <Input label="Duration" type="number" name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} {...feedback(fieldState, 'The longest the run explores, in minutes.')} />
         )} />
         <Controller name="workers" control={control} render={({ field }) => (
-          <Slider label="Parallel workers" min={1} max={16} {...valueProps(field)} />
+          <Slider label="Parallel workers" min={1} max={16} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="report" control={control} render={({ field }) => (
-          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} {...radioProps(field)} />
+          <RadioGroup label="Report" orientation="horizontal" options={REPORTS} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="startDate" control={control} render={({ field }) => (
           // A new key remounts InputDate, which drops text it could not read.
-          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." {...valueProps(field)} />
+          <InputDate key={resets} label="Start date" hint="Leave the date empty to start now." name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="startTime" control={control} render={({ field }) => (
-          <InputTime label="Start time" {...valueProps(field)} />
+          <InputTime label="Start time" name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="team" control={control} render={({ field }) => (
-          <InputAutocomplete label="Team" suggestions={TEAMS} {...valueProps(field)} />
+          <InputAutocomplete label="Team" suggestions={TEAMS} name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
 
         <Box display="grid" gap={8}>
@@ -130,10 +130,10 @@ export default function FormReactHookFormPreview() {
           {attributes.fields.map((row, index) => (
             <Box key={row.id} display="grid" gap={8} style={ROW}>
               <Controller name={`attributes.${index}.key`} control={control} rules={{ deps: [`attributes.${index}.value`] }} render={({ field }) => (
-                <Input aria-label={`Key ${index + 1}`} placeholder="key" {...valueProps(field)} />
+                <Input aria-label={`Key ${index + 1}`} placeholder="key" name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
               )} />
               <Controller name={`attributes.${index}.value`} control={control} rules={{ validate: (value, run) => !run.attributes[index]?.key || Boolean(value) || 'Value is required' }} render={({ field, fieldState }) => (
-                <Input aria-label={`Value ${index + 1}`} placeholder="value" {...valueProps(field)} {...feedback(fieldState)} />
+                <Input aria-label={`Value ${index + 1}`} placeholder="value" name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} {...feedback(fieldState)} />
               )} />
               {attributes.fields.length > 1 && <Button icon="x" priority="tertiary" aria-label={`Remove attribute ${index + 1}`} onClick={() => attributes.remove(index)} />}
             </Box>
@@ -144,13 +144,13 @@ export default function FormReactHookFormPreview() {
         </Box>
 
         <Controller name="hidden" control={control} render={({ field }) => (
-          <Checkbox label="Hide from findings history" {...stateProps(field)} />
+          <Checkbox label="Hide from findings history" name={field.name} checked={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="emailReport" control={control} rules={{ deps: ['recipient'] }} render={({ field }) => (
-          <Switch label="Email the report" {...stateProps(field)} />
+          <Switch label="Email the report" name={field.name} checked={field.value} onValueChange={field.onChange} onBlur={field.onBlur} />
         )} />
         <Controller name="recipient" control={control} rules={{ validate: (value, run) => !run.emailReport || (value ? isEmail(value) || 'Enter a valid email address' : 'Enter an email address') }} render={({ field, fieldState }) => (
-          <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" {...valueProps(field)} {...feedback(fieldState, 'The address the report goes to when the run finishes.')} />
+          <Input label="Email" type="email" disabled={!emailReport} placeholder="your.email@domain.com" name={field.name} value={field.value} onValueChange={field.onChange} onBlur={field.onBlur} {...feedback(fieldState, 'The address the report goes to when the run finishes.')} />
         )} />
 
         <Box display="flex" gap={8}>
