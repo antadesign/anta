@@ -1,7 +1,7 @@
 import { useValueMirror, yieldToBrowser } from "../anta_helpers"
 import type { BaseProps } from "../general_types"
-import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, SearchBlocks, visibleTree, type InspectNode, type InspectorMatch, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type Token } from "../inspector-core"
-import { canRunLayoutEffects, useMemo, useOptionalLayoutEffect, useRef, useState } from "../jsx-runtime"
+import { copyText, deepOpen, describe, expandToPath, inspectorPathKey, jsonText, label, matcherTest, nodeAt, openIds, SearchBlocks, visibleTree, type InspectNode, type InspectorMatch, type InspectorMatcher, type InspectorPath, type InspectTreeRow, type NodeKind, type SearchSnapshot, type Token } from "../inspector-core"
+import { canRunLayoutEffects, useMemo, useOptionalLayoutEffect, useRef, useState, useSyncExternalStore } from "../jsx-runtime"
 import { Menu } from "./Menu"
 import { MenuItemCopy } from "./MenuItemCopy"
 import { matchQueryRegex } from "../match-query"
@@ -126,6 +126,10 @@ const remount = (keys: CopyKeys, keep?: keyof CopyKeys): CopyKeys => ({
 const BLOCK_SUMMARY_LIMIT = 300
 const NO_PAGES: ReadonlyMap<string, number> = new Map()
 const NO_OPEN: ReadonlySet<string> = new Set()
+// The search state with no query, which never changes.
+const EMPTY_SEARCH: SearchSnapshot = { current: undefined, count: 0, partial: false, position: null, busy: false }
+const NO_SEARCH = () => EMPTY_SEARCH
+const NO_SUBSCRIPTION = () => () => {}
 // A search step needs an event to cancel, as a click's request has.
 const revealEvent = () => new CustomEvent("statechange", { cancelable: true })
 
@@ -299,11 +303,13 @@ export const Inspector = ({
     if (!slicing) lastSearch.current.blocks?.close()
     lastSearch.current = { blocks, matcher }
   }
-  // Rendered when the search changes; `seen` is what was last rendered.
-  const [, setTick] = useState(0)
-  const seen = useRef<{ blocks: SearchBlocks | null; version: number; current: InspectorMatch | undefined }>({ blocks: null, version: -1, current: undefined })
-  if (seen.current.blocks !== blocks) seen.current = { blocks, version: blocks?.version ?? -1, current: undefined }
-  const busy = !!blocks?.busy
+  // Renders again whenever the search changes.
+  const search = useSyncExternalStore(
+    blocks ? blocks.subscribe : NO_SUBSCRIPTION,
+    blocks ? blocks.getSnapshot : NO_SEARCH,
+    blocks ? blocks.getSnapshot : NO_SEARCH,
+  )
+  const busy = search.busy
   // A RegExp marks its hits; a function marks a matched field whole.
   const marker = useMemo<Marker>(() => {
     if (!matcher) return undefined
@@ -312,7 +318,7 @@ export const Inspector = ({
   }, [matcher])
   const test = useMemo(() => matcher ? matcherTest(matcher) : undefined, [matcher])
   const lineTest = matcher && typeof matcher === "function" ? test : undefined
-  const currentMatch = blocks?.current
+  const currentMatch = search.current
   const currentKey = currentMatch
     ? inspectorPathKey(currentMatch.path)
     : currentPath && inspectorPathKey(currentPath)
@@ -325,22 +331,22 @@ export const Inspector = ({
     requestOpen(revealEvent(), { id: result[openKeys.length], state: "open", scope: "reveal" },
       open => expandToPath(root, open, path, chunkSize))
   }
-  // Renders what the search changed, and reveals a new current match.
-  const sync = (live: SearchBlocks) => {
-    const last = seen.current
-    if (last.blocks !== live || last.version === live.version) return
-    const moved = live.current !== last.current
-    seen.current = { blocks: live, version: live.version, current: live.current }
-    setTick(tick => tick + 1)
-    if (moved && live.current) reveal(live.current.path)
+  // The match last revealed, so each new current match is revealed once.
+  const revealed = useRef<{ blocks: SearchBlocks | null; current: InspectorMatch | undefined }>({ blocks: null, current: undefined })
+  if (revealed.current.blocks !== blocks) revealed.current = { blocks, current: undefined }
+  const revealCurrent = (live: SearchBlocks) => {
+    const last = revealed.current
+    if (last.blocks !== live || last.current === live.current) return
+    revealed.current = { blocks: live, current: live.current }
+    if (live.current) reveal(live.current.path)
   }
-  const latest = useRef({ sync })
-  latest.current = { sync }
+  const latest = useRef({ revealCurrent })
+  latest.current = { revealCurrent }
   const step = (direction: 1 | -1) => {
     if (!blocks) return
     blocks.step(direction)
     if (!slicing) blocks.run()
-    sync(blocks)
+    revealCurrent(blocks)
   }
   // The background search. Each slice gives the thread back first, so input
   // and paint come between slices, and renders only when there's news. Once
@@ -358,7 +364,7 @@ export const Inspector = ({
           const deadline = performance.now() + 8
           if (blocks.busy) blocks.run({ deadline })
           else blocks.runCount({ deadline })
-          latest.current.sync(blocks)
+          latest.current.revealCurrent(blocks)
         }
       })()
     }
@@ -471,10 +477,10 @@ export const Inspector = ({
         <TreeSearchBar
           query={query}
           onQueryChange={setQuery}
-          count={blocks?.count ?? 0}
-          partial={!!blocks?.partial}
+          count={search.count}
+          partial={search.partial}
           busy={busy}
-          index={blocks?.position ?? null}
+          index={search.position}
           onStep={step}
           aria-label={rest["aria-label"] ? `Search ${rest["aria-label"]}` : "Search"}
         />

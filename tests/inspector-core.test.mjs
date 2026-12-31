@@ -1442,6 +1442,14 @@ test('a backward search reads the children rows have read as the rows show them'
   }, settings)
 })
 
+// Reads the snapshot on each change, as React does.
+const readOnChange = blocks => { blocks.subscribe(() => blocks.getSnapshot()); return blocks }
+// A snapshot that matches the getters, so every change bumped `version`.
+const assertSnapshot = blocks => {
+  const { current, count, partial, position, busy } = blocks
+  assert.deepEqual(blocks.getSnapshot(), { current, count, partial, position, busy })
+}
+
 test('search blocks step through every match in order, wrapping at both ends', () => {
   const key = m => m && core.inspectorPathKey(m.path)
   hegel.test(tc => {
@@ -1454,13 +1462,14 @@ test('search blocks step through every match in order, wrapping at both ends', (
     // A stub clock lets a background count stop after any row.
     let tick = 0
     const view = { clockEvery: 1, now: () => tick++ }
-    const blocks = new core.SearchBlocks(core.describe(value, opts), matcher, { size, repeatLimit: 1e6, view })
+    const blocks = readOnChange(new core.SearchBlocks(core.describe(value, opts), matcher, { size, repeatLimit: 1e6, view }))
     blocks.run()
     let at = null
     for (const direction of tc.draw(gs.arrays(gs.sampledFrom([1, -1]), { maxSize: 12 }), 'steps')) {
       if (tc.draw(gs.sampledFrom([true, false]), 'count')) blocks.runCount({ deadline: tick + tc.draw(gs.integers({ minValue: 0, maxValue: 5 }), 'rows') })
       blocks.step(direction)
       blocks.run()
+      assertSnapshot(blocks)
       assert.equal(blocks.busy, false)
       assert.ok(blocks.matches.length <= size)
       if (!all.length) { assert.equal(blocks.current, undefined); continue }
@@ -1558,6 +1567,23 @@ test('the background count stops once it reaches the matches read from the end',
   assert.equal(blocks.position, 24)
 })
 
+test('search blocks tell subscribers about each change, with a snapshot that changes only then', () => {
+  const blocks = new core.SearchBlocks(core.describe(['x', 'x']), /x/)
+  let changes = 0
+  const stop = blocks.subscribe(() => changes++)
+  const before = blocks.getSnapshot()
+  assert.equal(blocks.getSnapshot(), before)
+  blocks.run()
+  assert.ok(changes > 0)
+  assert.notEqual(blocks.getSnapshot(), before)
+  assertSnapshot(blocks)
+  stop()
+  const seen = changes
+  blocks.step(1)
+  assert.equal(changes, seen)
+  assert.equal(blocks.getSnapshot().position, 0)
+})
+
 test('search blocks pass over a match with no row, and go on from an earlier position', () => {
   const value = ['x', 'y', 'x', 'x']
   const root = core.describe(value)
@@ -1567,11 +1593,12 @@ test('search blocks pass over a match with no row, and go on from an earlier pos
   for (let i = 0; i < 4; i++) { blocks.step(1); blocks.run(); steps.push(core.inspectorPathKey(blocks.current.path)) }
   assert.deepEqual(steps, ['r/0', 'r/3', 'r/0', 'r/3'])
   // With no match that has a row, stepping leaves no current match.
-  const none = new core.SearchBlocks(root, /^y$/, { reachable: () => false })
+  const none = readOnChange(new core.SearchBlocks(root, /^y$/, { reachable: () => false }))
   none.run()
   none.step(1)
   none.run()
   assert.equal(none.current, undefined)
+  assertSnapshot(none)
   assert.equal(none.matches.length, 1)
   // A new search of the same query steps on from where the last one was.
   const next = new core.SearchBlocks(root, /x/, { size: 2, position: [{ type: 'index', index: 2 }] })

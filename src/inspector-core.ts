@@ -2148,6 +2148,15 @@ type SearchAnchor = { side: 'start' | 'end'; first: number }
 // A step waiting for `block` to find the match at walk index `index`.
 type SearchStep = { block: SearchBlock; index: number; direction: 1 | -1; skipped: number }
 
+/** What a search shows, from `SearchBlocks.getSnapshot()`. @internal */
+export type SearchSnapshot = {
+  readonly current: InspectorMatch | undefined
+  readonly count: number
+  readonly partial: boolean
+  readonly position: number | null
+  readonly busy: boolean
+}
+
 /** Options for `SearchBlocks`. @internal */
 export type SearchBlocksOptions = {
   /** Matches per block. Defaults to `SEARCH_BLOCK_SIZE`. */
@@ -2167,8 +2176,9 @@ export type SearchBlocksOptions = {
  * search never needs the total. @internal
  */
 export class SearchBlocks {
-  /** Changes whenever what the getters return does. */
-  version = 0
+  #version = 0
+  #listeners = new Set<() => void>()
+  #snapshot: { version: number; value: SearchSnapshot } | undefined
   #root: InspectNode
   #matcher: InspectorMatcher
   #size: number
@@ -2205,11 +2215,38 @@ export class SearchBlocks {
     this.#block = this.#open(false)
   }
 
+  /** Changes whenever what the getters return does. */
+  get version(): number {
+    return this.#version
+  }
+
+  /** Calls `onChange` after each change to `version`, and returns a function
+   *  that stops it. For `useSyncExternalStore`. */
+  subscribe = (onChange: () => void): (() => void) => {
+    this.#listeners.add(onChange)
+    return () => { this.#listeners.delete(onChange) }
+  }
+
+  /** The getters' values, in an object replaced only when `version` changes.
+   *  For `useSyncExternalStore`. */
+  getSnapshot = (): SearchSnapshot => {
+    if (this.#snapshot?.version !== this.#version) {
+      const value = { current: this.current, count: this.count, partial: this.partial, position: this.position, busy: this.busy }
+      this.#snapshot = { version: this.#version, value }
+    }
+    return this.#snapshot.value
+  }
+
+  #changed(): void {
+    this.#version++
+    for (const listener of this.#listeners) listener()
+  }
+
   /** The block's matches, in the order the rows show them. */
   get matches(): InspectorMatch[] {
-    if (this.#shown?.version !== this.version) {
+    if (this.#shown?.version !== this.#version) {
       const found = this.#found(this.#block)
-      this.#shown = { version: this.version, matches: this.#block.backward ? found.slice().reverse() : found.slice() }
+      this.#shown = { version: this.#version, matches: this.#block.backward ? found.slice().reverse() : found.slice() }
     }
     return this.#shown.matches
   }
@@ -2269,10 +2306,10 @@ export class SearchBlocks {
       this.#countEnded = true
       cursor.close()
       this.#counter = undefined
-      this.version++
+      this.#changed()
     } else if (now - this.#countShownAt >= 250) {
       this.#countShownAt = now
-      this.version++
+      this.#changed()
     }
   }
 
@@ -2298,7 +2335,7 @@ export class SearchBlocks {
       const before = block.cursor.matches.length
       block.cursor.run({ deadline: until.deadline, matches: this.#size })
       this.#record(block, before)
-      if (block.cursor.matches.length !== before || block.cursor.done) this.version++
+      if (block.cursor.matches.length !== before || block.cursor.done) this.#changed()
       if (pending) this.#settle(pending)
       block = this.#past(until.deadline) ? undefined : this.#work()
     }
@@ -2433,7 +2470,7 @@ export class SearchBlocks {
     const old = this.#pending
     if (old && old.block.cursor !== block.cursor && old.block.cursor !== this.#block.cursor) old.block.cursor.close()
     this.#pending = { block, index, direction, skipped }
-    this.version++
+    this.#changed()
     this.#settle(this.#pending)
   }
 
@@ -2450,7 +2487,7 @@ export class SearchBlocks {
     // The shown block ended before the match wanted: step on from its last one.
     if (block === this.#block) {
       if (found.length) this.#move(found.length - 1, direction, skipped)
-      else { this.#active = null; this.version++ }
+      else { this.#active = null; this.#changed() }
       return
     }
     // A walk from a match found nothing more: wrap to the end it walks from.
@@ -2458,7 +2495,7 @@ export class SearchBlocks {
     // No match anywhere.
     this.#show(block)
     this.#active = null
-    this.version++
+    this.#changed()
   }
 
   #show(block: SearchBlock) {
@@ -2469,13 +2506,13 @@ export class SearchBlocks {
   #activate(block: SearchBlock, index: number, direction: 1 | -1, skipped: number) {
     this.#show(block)
     this.#active = index
-    this.version++
+    this.#changed()
     const found = this.#found(block)
     // A key added in place can match without a row; pass over it, until
     // stepping has passed every match the block can hold.
     if (!this.#reachable || this.#reachable(found[index].path)) return
     if (skipped < (this.#covers(block) ? found.length - 1 : this.#size)) this.#move(index, direction, skipped + 1)
-    else this.#active = null
+    else { this.#active = null; this.#changed() }
   }
 }
 
