@@ -399,11 +399,17 @@ stepping wraps around to the start, and stepping back from the first match
 reads the value from its end, so it reaches the last match quickly. A row on
 screen that matches is highlighted whether or not it's among the matches held.
 
-The count includes every match search has read from either end of the value,
-such as **2,000+ matches** after reading 1,000 from each, and becomes exact
-once the two reads meet. The current match's position counts the matches read
-from the start, then the ones read from the end. After stepping back from the
-first match, the last match reads **2,000 of 2,000+**.
+Once search holds its 1,000 matches, it counts the rest in the background,
+without a loader, by reading the value once from the start. The count grows a
+few times a second and becomes exact when counting reaches the end, or reaches
+the matches read from the end. On a 100 MB value, that takes about as long as
+a full search. Typing a new query stops it.
+
+Until then, the count includes every match search has read from either end of
+the value, such as **2,000+ matches** after reading 1,000 from each. The
+current match's position counts the matches read from the start, then the
+ones read from the end, so after stepping back from the first match, the last
+match can read **2,000 of 2,000+**.
 
 A value that repeats the same object many times can hold far more rows than
 it shows, so search stops after reading 1,000 rows inside repeated
@@ -424,9 +430,9 @@ connecting a search field.
 
 Inspector reads a value only as users open its rows, and long lists open as
 ranges, so a 100 MB value renders its first rows in under 30 ms on a recent
-laptop. [Search](#search) reads the value until it finds 1,000 matches, in
-the background when that takes longer than a frame, so typing stays responsive
-while it runs.
+laptop. [Search](#search) reads the value until it finds 1,000 matches, then
+counts the rest. Both run in the background when they take longer than a
+frame, so typing stays responsive while they run.
 
 In the example below, load a file of up to 100 MB to see how long each step
 takes on your device.

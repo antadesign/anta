@@ -2189,6 +2189,10 @@ export class SearchBlocks {
   #edges: { start?: string; end?: string } = {}
   // The number of matches in the value, once a walk has covered all of it.
   #total: number | undefined
+  // The background count: a walk from the start that keeps no matches.
+  #counter: SearchBlock | undefined
+  #countEnded = false
+  #countShownAt = -Infinity
 
   constructor(root: InspectNode, matcher: InspectorMatcher, options: SearchBlocksOptions = {}) {
     this.#root = root
@@ -2241,6 +2245,37 @@ export class SearchBlocks {
     return this.#total === undefined
   }
 
+  /** `runCount` can still make `count` exact. */
+  get counting(): boolean {
+    return !this.#closed && !this.#countEnded && this.#total === undefined
+  }
+
+  /** Counts matches from the start of the value without keeping them, until
+   *  `deadline`, a `view.now()` time, so `count` and `position` become exact.
+   *  Without a deadline it counts to the end. The count grows in `count` at
+   *  most every 250 ms, so a long count renders a few times a second. */
+  runCount(until: { deadline?: number } = {}): void {
+    if (!this.counting) return
+    this.#counter ??= this.#open(false)
+    const counter = this.#counter
+    const cursor = counter.cursor
+    cursor.run({ deadline: until.deadline })
+    this.#record(counter, 0)
+    // The matches counted are dropped; the next ones count on from them.
+    counter.anchor!.first += cursor.matches.length
+    cursor.clear()
+    const now = (this.#view.now ?? (() => performance.now()))()
+    if (cursor.done || this.#total !== undefined) {
+      this.#countEnded = true
+      cursor.close()
+      this.#counter = undefined
+      this.version++
+    } else if (now - this.#countShownAt >= 250) {
+      this.#countShownAt = now
+      this.version++
+    }
+  }
+
   /** A step is waiting, or the block is still filling. */
   get busy(): boolean {
     return !!this.#pending || this.#wants(this.#block)
@@ -2288,6 +2323,7 @@ export class SearchBlocks {
     this.#closed = true
     this.#block.cursor.close()
     this.#pending?.block.cursor.close()
+    this.#counter?.cursor.close()
   }
 
   // A block that starts past a match takes `anchor` from the block it came

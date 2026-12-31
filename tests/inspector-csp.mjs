@@ -1314,15 +1314,15 @@ for (const engine of engines) {
     assert.equal(await page.evaluate(() => window.keyReads), reads, 'the search ran again')
   })
 
-  test.fast(`${name}: search shows the first 1,000 matches, and highlights shown rows past them`, async t => {
+  test.fast(`${name}: search holds 1,000 matches, counts the rest, and highlights shown rows past them`, async t => {
     const page = await pageFor(t, engine)
     await renderInspector(page, { data: { a: Array(1000).fill('needle'), b: 'needle' }, searchable: true })
     await searchField(page).fill('needle')
-    await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
-    // r/.b is the 1,001st match, which the search hasn't reached.
+    // The block holds the first 1,000; the background count finds the 1,001st.
+    await until(page, async () => await countText(page) === '1,001 matches', `count is ${await countText(page)}`)
+    // r/.b is the 1,001st match, outside the block.
     assert.deepEqual(await marks(page, 'r/.b'), ['needle'])
-    // Back from the first match reads from the end, so it finds the last match
-    // first. That walk then reaches the first 1,000, so the count is exact.
+    // Back from the first match reads from the end, so it finds the last match first.
     await searchField(page).press('Shift+Enter')
     await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b')
@@ -1331,22 +1331,22 @@ for (const engine of engines) {
     assert.equal(await currentId(page), 'r/.a/0')
   })
 
-  test.fast(`${name}: back from the first match, the position counts the matches read from both ends`, async t => {
+  test.fast(`${name}: once counted, back from the first match gives absolute positions`, async t => {
     const page = await pageFor(t, engine)
-    // 3,000 matches: the first 1,000 and the last 1,000 don't meet, so the total stays unknown.
+    // 3,000 matches, more than a block holds from either end.
     await renderInspector(page, { data: { a: Array(1500).fill('needle'), b: Array(1500).fill('needle') }, searchable: true })
     await searchField(page).fill('needle')
-    await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '3,000 matches', `count is ${await countText(page)}`)
     await searchField(page).press('Shift+Enter')
-    await until(page, async () => await countText(page) === '2,000 of 2,000+', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '3,000 of 3,000', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b/1499')
     await searchField(page).press('Shift+Enter')
-    await until(page, async () => await countText(page) === '1,999 of 2,000+', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '2,999 of 3,000', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b/1498')
     await searchField(page).press('Enter')
-    await until(page, async () => await countText(page) === '2,000 of 2,000+', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '3,000 of 3,000', `count is ${await countText(page)}`)
     await searchField(page).press('Enter')
-    await until(page, async () => await countText(page) === '1 of 2,000+', 'Enter did not wrap to the first match')
+    await until(page, async () => await countText(page) === '1 of 3,000', 'Enter did not wrap to the first match')
     assert.equal(await currentId(page), 'r/.a/0')
   })
 
@@ -1354,7 +1354,7 @@ for (const engine of engines) {
     const page = await pageFor(t, engine)
     await renderInspector(page, { data: { a: Array(1000).fill('needle'), b: 'needle' }, searchable: true })
     await searchField(page).fill('needle')
-    await until(page, async () => await countText(page) === '1,000+ matches', `count is ${await countText(page)}`)
+    await until(page, async () => await countText(page) === '1,001 matches', `count is ${await countText(page)}`)
     // Each Enter waits for the render it causes, since the next step reads it.
     await searchField(page).evaluate(async input => {
       for (let i = 0; i < 1000; i++) {
@@ -1362,8 +1362,8 @@ for (const engine of engines) {
         await new Promise(resolve => setTimeout(resolve))
       }
     })
-    await until(page, async () => await countText(page) === '1,000 of 1,000+', `count is ${await countText(page)}`)
-    // The next block holds the 1,001st match and reaches the end, so the count is exact.
+    await until(page, async () => await countText(page) === '1,000 of 1,001', `count is ${await countText(page)}`)
+    // The next block holds the 1,001st match.
     await searchField(page).press('Enter')
     await until(page, async () => await countText(page) === '1,001 of 1,001', `count is ${await countText(page)}`)
     assert.equal(await currentId(page), 'r/.b')
@@ -1387,6 +1387,28 @@ for (const engine of engines) {
     for (let i = 0; i < 50 && await countText(page) !== '1 match'; i++) await page.waitForTimeout(200)
     assert.equal(await countText(page), '1 match')
     assert.equal(await page.locator('a-inspector > a-input a-loader').count(), 0, 'the loader stayed')
+    const gap = await page.evaluate(() => { window.stopFrames = true; return window.gap })
+    assert.ok(gap < 250, `a frame waited ${Math.round(gap)} ms`)
+  })
+
+  test.fast(`${name}: past the first 1,000 matches, the count goes on between frames, without a loader`, async t => {
+    const page = await pageFor(t, engine)
+    // Every number with a 1 in it matches, and so does the list's label,
+    // Array(100001): 40,952 matches. Slow tests make the count take many frames.
+    await page.evaluate(() => { window.matcherWork = 5000; window.renderSlowSearch(100_000) })
+    await page.evaluate(() => {
+      window.gap = 0
+      let last = performance.now()
+      const frame = now => { window.gap = Math.max(window.gap, now - last); last = now; if (!window.stopFrames) requestAnimationFrame(frame) }
+      requestAnimationFrame(frame)
+    })
+    await searchField(page).fill('1')
+    // Once the block holds 1,000, the search is done, and only the count goes on.
+    const counted = text => Number(/^([\d,]+)\+ matches$/.exec(text)?.[1].replaceAll(',', '') ?? 0)
+    await until(page, async () => counted(await countText(page)) >= 1000, `count is ${await countText(page)}`)
+    assert.equal(await page.locator('a-inspector > a-input a-loader').count(), 0, 'the count showed a loader')
+    for (let i = 0; i < 100 && await countText(page) !== '40,952 matches'; i++) await page.waitForTimeout(200)
+    assert.equal(await countText(page), '40,952 matches')
     const gap = await page.evaluate(() => { window.stopFrames = true; return window.gap })
     assert.ok(gap < 250, `a frame waited ${Math.round(gap)} ms`)
   })

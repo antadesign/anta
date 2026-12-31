@@ -1448,12 +1448,17 @@ test('search blocks step through every match in order, wrapping at both ends', (
     const { value } = make(tc.draw(recipes(), 'recipe'))
     const opts = { symbol_keys: true, map_entry_rows: true }
     const matcher = tc.draw(gs.sampledFrom([/a/, /^\d+$/, () => true]), 'matcher')
-    const all = core.searchNodes(core.describe(value, opts), matcher, 1e6).matches.map(key)
+    const full = core.searchNodes(core.describe(value, opts), matcher, 1e6)
+    const all = full.matches.map(key)
     const size = tc.draw(gs.integers({ minValue: 1, maxValue: 5 }), 'size')
-    const blocks = new core.SearchBlocks(core.describe(value, opts), matcher, { size, repeatLimit: 1e6 })
+    // A stub clock lets a background count stop after any row.
+    let tick = 0
+    const view = { clockEvery: 1, now: () => tick++ }
+    const blocks = new core.SearchBlocks(core.describe(value, opts), matcher, { size, repeatLimit: 1e6, view })
     blocks.run()
     let at = null
     for (const direction of tc.draw(gs.arrays(gs.sampledFrom([1, -1]), { maxSize: 12 }), 'steps')) {
+      if (tc.draw(gs.sampledFrom([true, false]), 'count')) blocks.runCount({ deadline: tick + tc.draw(gs.integers({ minValue: 0, maxValue: 5 }), 'rows') })
       blocks.step(direction)
       blocks.run()
       assert.equal(blocks.busy, false)
@@ -1475,6 +1480,8 @@ test('search blocks step through every match in order, wrapping at both ends', (
       if (!blocks.partial) assert.equal(blocks.count, all.length)
     }
     if (all.length < size) assert.equal(blocks.partial, false, 'a block that holds every match is exact')
+    while (blocks.counting) blocks.runCount({ deadline: tick + 3 })
+    if (full.complete) assert.deepEqual([blocks.partial, blocks.count], [false, all.length], 'the count ends exact')
   }, settings)
 })
 
@@ -1507,6 +1514,48 @@ test('search blocks count positions from the start, and the matches reached from
   for (let i = 0; i < 15; i++) { blocks.step(-1); blocks.run() }
   assert.equal(core.inspectorPathKey(blocks.current.path), 'r/20')
   assert.equal(blocks.position, 20)
+})
+
+test('search blocks count every match in the background, a slice at a time', () => {
+  // 25 matches, at the even indices.
+  const value = Array.from({ length: 50 }, (_, i) => i % 2 ? i : 'x')
+  let tick = 0
+  const view = { clockEvery: 1, now: () => tick++ }
+  const blocks = new core.SearchBlocks(core.describe(value), /x/, { size: 10, view })
+  blocks.run()
+  assert.deepEqual([blocks.count, blocks.partial, blocks.counting], [10, true, true])
+  let last = blocks.count
+  while (blocks.counting) {
+    blocks.runCount({ deadline: tick + 3 })
+    assert.ok(blocks.count >= last && blocks.count <= 25, `count ${blocks.count} after ${last}`)
+    last = blocks.count
+  }
+  assert.deepEqual([blocks.count, blocks.partial], [25, false])
+  // Back from the first match, the last match's position is exact.
+  blocks.step(-1)
+  blocks.run()
+  assert.equal(core.inspectorPathKey(blocks.current.path), 'r/48')
+  assert.equal(blocks.position, 24)
+})
+
+test('the background count stops once it reaches the matches read from the end', () => {
+  const value = Array.from({ length: 50 }, (_, i) => i % 2 ? i : 'x')
+  let tests = 0
+  const matcher = text => { tests++; return text === 'x' }
+  let tick = 0
+  const view = { clockEvery: 1, now: () => tick++ }
+  const blocks = new core.SearchBlocks(core.describe(value), matcher, { size: 10, view })
+  blocks.run()
+  // Back from the first match reads the last 10, from r/30 to r/48.
+  blocks.step(-1)
+  blocks.run()
+  tests = 0
+  // A slice of a few rows at a time; the meeting is checked after each slice.
+  while (blocks.counting) blocks.runCount({ deadline: tick + 3 })
+  assert.deepEqual([blocks.count, blocks.partial], [25, false])
+  // The count walk stopped near r/30, without testing the rows well past it.
+  assert.ok(tests <= 36, `the count tested ${tests} rows`)
+  assert.equal(blocks.position, 24)
 })
 
 test('search blocks pass over a match with no row, and go on from an earlier position', () => {

@@ -343,18 +343,21 @@ export const Inspector = ({
     sync(blocks)
   }
   // The background search. Each slice gives the thread back first, so input
-  // and paint come between slices, and renders only when there's news.
+  // and paint come between slices, and renders only when there's news. Once
+  // the matches wanted are found, it counts the rest, so the count is exact.
   const live = useRef<SearchBlocks | null>(null)
   useOptionalLayoutEffect(() => {
     if (!blocks) return
     live.current = blocks
     let cancelled = false
-    if (blocks.busy) {
+    if (blocks.busy || blocks.counting) {
       void (async () => {
-        while (!cancelled && blocks.busy) {
+        while (!cancelled && (blocks.busy || blocks.counting)) {
           await yieldToBrowser()
           if (cancelled) return
-          blocks.run({ deadline: performance.now() + 8 })
+          const deadline = performance.now() + 8
+          if (blocks.busy) blocks.run({ deadline })
+          else blocks.runCount({ deadline })
           latest.current.sync(blocks)
         }
       })()
