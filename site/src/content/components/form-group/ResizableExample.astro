@@ -4,7 +4,8 @@ import corner from '../../../components/CornerGrip.module.css'
 <div class="example">
   <slot />
   <span class={corner.grip} data-example-resize role="separator" tabindex="0"
-    aria-label="Resize example" title="Drag or use arrow keys to resize"></span>
+    aria-orientation="vertical" aria-label="Resize example width"
+    title="Drag horizontally or use the left and right arrow keys"></span>
 </div>
 
 <style>
@@ -19,8 +20,8 @@ import corner from '../../../components/CornerGrip.module.css'
   }
   .example > :global(.preview) {
     display: block;
-    flex: 1 0 auto;
   }
+  [data-example-resize] { cursor: ew-resize; }
   .example > :global(.expressive-code) { margin: 0; }
 </style>
 
@@ -29,15 +30,13 @@ import corner from '../../../components/CornerGrip.module.css'
     const grip = event.target
     if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize') || event.button !== 0) return
     const frame = grip.parentElement!
-    const start = frame.getBoundingClientRect()
-    const { clientX, clientY, pointerId } = event
+    const startWidth = frame.getBoundingClientRect().width
+    const { clientX, pointerId } = event
     grip.setPointerCapture(pointerId)
     function move(event: PointerEvent) {
       if (event.pointerId !== pointerId) return
       const dx = event.clientX - clientX
-      const dy = event.clientY - clientY
-      frame.style.inlineSize = Math.max(0, start.width + dx) + 'px'
-      if (dy) frame.style.minBlockSize = Math.max(0, start.height + dy) + 'px'
+      frame.style.inlineSize = Math.max(0, startWidth + dx) + 'px'
     }
     grip.addEventListener('pointermove', move)
     grip.addEventListener('lostpointercapture', () => {
@@ -48,15 +47,10 @@ import corner from '../../../components/CornerGrip.module.css'
   document.addEventListener('keydown', event => {
     const grip = event.target
     if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize')) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     const frame = grip.parentElement!
-    const { width, height } = frame.getBoundingClientRect()
-    switch (event.key) {
-      case 'ArrowLeft': frame.style.inlineSize = Math.max(0, width - 16) + 'px'; break
-      case 'ArrowRight': frame.style.inlineSize = width + 16 + 'px'; break
-      case 'ArrowUp': frame.style.minBlockSize = Math.max(0, height - 16) + 'px'; break
-      case 'ArrowDown': frame.style.minBlockSize = height + 16 + 'px'; break
-      default: return
-    }
+    const step = event.key === 'ArrowLeft' ? -16 : 16
+    frame.style.inlineSize = Math.max(0, frame.getBoundingClientRect().width + step) + 'px'
     event.preventDefault()
   })
 </script>
