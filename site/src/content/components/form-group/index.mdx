@@ -129,13 +129,13 @@ Use `wrap="never"` to keep the three fields on one row as the group narrows. Her
   <Input label="Middle name" name="middle" autoComplete="additional-name" />
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
-<style is:inline>
+<style is:inline>{`
 .name-row::part(grid) {
   grid-template-columns: repeat(3, minmax(9rem, 1fr));
   min-inline-size: 0;
   overflow-x: auto;
 }
-</style>
+`}</style>
 </Preview>
 
 ```tsx folded
