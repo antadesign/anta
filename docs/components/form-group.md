@@ -16,9 +16,9 @@ By default, each field gets its own row with its label above the control.
 
 ## Labels beside the controls
 
-Use `labelPosition="start"` to align the labels in one column. By default, the column fits the longest label up to `16ch`. The group moves labels on top when it has less room than the label allowance, the 12px gap, and `20ch` for the control. A `ch` is the width of the zero digit in the current font.
+Use `labelPosition="start"` to align the labels in one column. By default, the column fits the longest label up to `16ch`. The group moves labels on top when it has less room than the label allowance, the label-to-field gap (default `12px`), and `20ch` for the control. A `ch` is the width of the zero digit in the current font.
 
-This example gives the labels a shared width of `12ch` and stacks them below `34ch`. Drag the corner to see the change.
+This example gives the labels a shared width of `12ch`, sets their gap to `8px`, and stacks them below `34ch`. Drag the corner to see the change.
 
 ```tsx
 <FormGroup className="name-settings" labelPosition="start">
@@ -31,6 +31,7 @@ This example gives the labels a shared width of `12ch` and stacks them below `34
 ```css
 .name-settings {
   --form-group-label-width: 12ch;
+  --form-group-label-gap: 8px;
   --form-group-label-breakpoint: 34ch;
 }
 ```

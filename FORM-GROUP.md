@@ -25,4 +25,4 @@ The [FormGroup examples](site/src/content/components/form-group/index.mdx) use t
 
 - `cols="3"` requests three equal tracks. In `cols="2 1 1"`, each number is a field’s track span.
 - `wrap="auto"` fits tracks to the group’s width and places fields in source order. `wrap="never"` keeps the requested track count as the group narrows.
-- `labelPosition="start"` sizes the label column to its content up to `16ch`. The stacking threshold reserves that label allowance, a 12px gap, and `20ch` for the control. Set `--form-group-label-width` for a fixed label column and `--form-group-label-breakpoint` for an explicit stacking threshold. The label occupies the inline-start side in either text direction.
+- `labelPosition="start"` sizes the label column to its content up to `16ch`. The stacking threshold reserves that label allowance, the label-to-field gap (default `12px`), and `20ch` for the control. Set `--form-group-label-width` for a fixed label column, `--form-group-label-gap` for its spacing, and `--form-group-label-breakpoint` for an explicit stacking threshold. The label occupies the inline-start side in either text direction.
