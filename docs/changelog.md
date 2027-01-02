@@ -21,6 +21,11 @@ Field and selection wrappers accept `value` for a controlled value and
 | Checkbox, Switch, RadioGroup, Calendar, Tabs, Steps (JSX) | Read the applied value from the second argument of `onValueChange`, or accept a controlled request in `onStateChange` | Use `onValueChange={setValue}` to accept a user request. Keep `onStateChange` for cancellation and `onChange` to observe an applied value. |
 | InputDate, Select (JSX) | Read `attrs.value` in `onValueChange` | Read the ISO string or full selection from the first argument. For one toggled Select option, read `attrs.option.value` after narrowing out bulk changes. |
 
+Steps uses `value` and `defaultValue` to select a step. In raw HTML, rename
+`state` and `default-state` on the `<a-tabs>` inside `<a-steps>`. Keep
+`options[].state` for each step’s progress, such as `loading` or `completed`.
+See the [migration notes in PR #319](https://github.com/antadesign/anta/pull/319#migration).
+
 For example, `<Checkbox name="topics" value="news" defaultChecked />` becomes
 `<Checkbox name="topics" formValue="news" defaultValue />`. A named, checked
 Checkbox or Switch still submits its payload or `"on"` by default. Unchecked
@@ -30,7 +35,9 @@ state APIs. The former callback snapshot types `CheckboxChangeAttrs`,
 `SwitchChangeAttrs`, `RadioChangeAttrs`, `CalendarChangeAttrs`, and
 `TabsChangeAttrs` are removed from their component modules.
 
-InputDate reports each newly parsed ISO value while typing. Invalid text keeps
+InputDate reports a complete numeric date while typing. For example, typing
+`1/2/2026` in `en-US` reports only `2026-01-02`. Short dates such as
+`1/2/26` resolve on blur or Enter. Incomplete or invalid text keeps
 the field invalid and omits its entry from native form data immediately. Blur
 or an attempted native submission reveals the error. Forms using `noValidate`
 can check `form.reportValidity()` before sending library-held values.

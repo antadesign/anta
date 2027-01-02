@@ -225,8 +225,8 @@ export function buildMonth(opts: BuildMonthOptions): CalendarMonth {
 }
 
 /* --- Free-text date input: pattern, display, and lenient parse ---
-   These back `<InputDate>`, whose field accepts arbitrary text and only
-   resolves it on blur. All three read the locale's numeric date format via
+   These back `<InputDate>`, whose field accepts complete numeric dates while typing and
+   resolves shorthand on blur or Enter. All three read the locale's numeric date format via
    `Intl`, forced to latin digits so the round-trip (parse → format) stays
    deterministic across numbering systems. */
 
@@ -252,6 +252,34 @@ function fieldOrder(locale: string): ('year' | 'month' | 'day')[] {
   } catch {
     return ['year', 'month', 'day']
   }
+}
+
+/** @internal Read a complete numeric date without inferring missing digits or a year. */
+export function parseCompleteDateInput(text: string, locale: string, opts: ParseDateOptions): Temporal.PlainDate | null {
+  const numeric = text.replace(/[\u200e\u200f\u061c]/g, '').trim()
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(numeric)
+  let date: Temporal.PlainDate | null
+  if (iso) {
+    date = parseISODate(numeric)
+  } else {
+    const order = fieldOrder(locale)
+    const compact = /^\d{8}$/.test(numeric)
+    const groups = numeric.match(/^(\d{1,4})[.\/\s-]+(\d{1,4})[.\/\s-]+(\d{1,4})\.?$/)
+    if ((!compact && !groups) || order.length !== 3) return null
+    const parts = { year: '', month: '', day: '' }
+    let offset = 0
+    for (const [index, field] of order.entries()) {
+      const width = field === 'year' ? 4 : 2
+      const token = compact ? numeric.slice(offset, offset + width) : groups![index + 1]
+      // A following separator ends a one-digit month or day. At the end of
+      // the draft, wait for the full width so "2026/01/1" cannot publish Jan 1.
+      if (token.length > width || ((field === 'year' || index === 2) && token.length !== width)) return null
+      parts[field] = token.padStart(width, '0')
+      offset += width
+    }
+    date = parseISODate(`${parts.year}-${parts.month}-${parts.day}`)
+  }
+  return date && !isOutOfRange(date, opts.min ?? null, opts.max ?? null) ? date : null
 }
 
 /** The placeholder mask for a locale: `MM/DD/YYYY` (en-US), `DD.MM.YYYY` (de-DE),

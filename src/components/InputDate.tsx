@@ -13,6 +13,8 @@ import type { IconShape } from '../elements/a-icon.shapes'
 import {
   parseISODate,
   parseDateInput,
+  parseCompleteDateInput,
+  parseTimeInput,
   formatDateInput,
   dateFormatPattern,
   parseDateTimeInput,
@@ -32,7 +34,7 @@ export interface InputDateChangeAttrs {
   name?: string
 }
 
-type ParseDraft = (text: string) => string | null
+type ParseDraft = (text: string, finished: boolean) => string | null
 
 interface DateDraft {
   text: string
@@ -115,8 +117,8 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
  * `<InputDate>` — a date (or date-time) field that replaces the native
  * `type="date"` / `type="datetime-local"` input, **composed** from `Input` +
  * `Menu` + `Calendar` (no `a-inputdate` element; the wrapper is the coordinator).
- * A locale-aware parser resolves typed dates as you edit and formats them
- * on blur or Enter. An unreadable draft makes the field invalid and stays
+ * A complete numeric date resolves as you type. Blur or Enter resolves
+ * shorthand and formats the value. An unreadable draft makes the field invalid and stays
  * visible for correction. The error appears on blur, Enter, or validation.
  * Clicking the field or pressing ArrowDown opens a `Calendar` in a menu.
  * Clicking keeps focus in the field so you can keep
@@ -199,15 +201,25 @@ export const InputDate = ({
 
   const parseDraft = useMemo<ParseDraft>(() => {
     const options = { min: parseISODate(min), max: parseISODate(max) }
-    return raw => {
+    return (raw, finished) => {
       const text = raw.trim()
       if (!text) return ''
-      if (time) {
-        return parseDateTimeInput(text, resolvedLocale, options)?.toString({ smallestUnit: 'minute' }) ?? null
+      if (!time) {
+        const complete = parseCompleteDateInput(text, resolvedLocale, options)
+        return (complete ?? (finished ? parseDateInput(text, resolvedLocale, options) : null))?.toString() ?? null
       }
-      return parseDateInput(text, resolvedLocale, options)?.toString() ?? null
+      // A date without its time, or an unfinished minute or meridiem, is still a draft.
+      const clock = text.match(/^(.*?)\s+(\d{1,2})[:.](\d{2})(?:\s*([ap]m))?$/i)
+      if (clock && (!twelveHour || clock[4] || Number(clock[2]) > 12 || Number(clock[2]) === 0)) {
+        const date = parseCompleteDateInput(clock[1], resolvedLocale, options)
+        const timeValue = parseTimeInput(`${clock[2]}:${clock[3]}${clock[4] ?? ''}`)
+        if (date && timeValue) return date.toPlainDateTime(timeValue).toString({ smallestUnit: 'minute' })
+      }
+      return finished
+        ? parseDateTimeInput(text, resolvedLocale, options)?.toString({ smallestUnit: 'minute' }) ?? null
+        : null
     }
-  }, [min, max, resolvedLocale, time])
+  }, [min, max, resolvedLocale, time, twelveHour])
   const [draft, setDraft] = useState<DateDraft | undefined>(undefined)
   const draftValue = draft?.value
   const [open, setOpen] = useState(false)
@@ -256,7 +268,9 @@ export const InputDate = ({
   const updateDraft = (text: string, finished: boolean): boolean => {
     const previous = edit.latest ?? draft
     const sameParser = previous?.parse === parseDraft
-    const value = sameParser && previous.text === text ? previous.value : parseDraft(text)
+    const value = sameParser && previous.text === text && previous.finished === finished
+      ? previous.value
+      : parseDraft(text, finished)
     const next = { text, value, finished, parse: parseDraft }
     const accepted = value === (current ?? '')
     edit.latest = finished && accepted ? undefined : next

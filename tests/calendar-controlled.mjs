@@ -302,6 +302,50 @@ for (const engine of engines) {
       assert.deepEqual(await requests(), ['2026-08-19', '', '2026-08-20', ''], 'the clear action reports once')
     })
 
+    test.fast(`${engine.name()}: ${framework} InputDate commits complete typed dates without guessing prefixes`, async t => {
+      const page = await pageFor(t, engine, framework, { inputDate: true, value: '2026-07-04' })
+      const input = page.locator('a-input input')
+      const requests = () => page.evaluate(() => window.log.requests)
+      const preview = () => page.locator('a-calendar').evaluate(calendar => calendar.value)
+      await input.selectText()
+      await input.pressSequentially('1/2/202')
+      assert.deepEqual(await requests(), [])
+      assert.equal(await preview(), '2026-07-04')
+      assert.equal((await snapshot(page)).form, null)
+      await input.pressSequentially('6')
+      await page.waitForFunction(() => window.ownerValue === '2026-01-02')
+      assert.deepEqual(await requests(), ['2026-01-02'])
+      assert.equal(await preview(), '2026-01-02')
+      assert.equal((await snapshot(page)).form, '2026-01-02')
+
+      await input.selectText()
+      await input.pressSequentially('01/32/2026')
+      await input.press('Enter')
+      assert.equal((await snapshot(page)).form, null)
+      assert.equal(await preview(), '2026-01-02')
+      assert.deepEqual(await requests(), ['2026-01-02'])
+
+      await input.fill('1/2/25')
+      assert.deepEqual(await requests(), ['2026-01-02'])
+      await input.press('Tab')
+      await page.waitForFunction(() => window.ownerValue === '2025-01-02')
+      assert.deepEqual(await requests(), ['2026-01-02', '2025-01-02'])
+    })
+
+    test.fast(`${engine.name()}: ${framework} InputDate waits for the final day and time segments`, async t => {
+      const page = await pageFor(t, engine, framework, {
+        inputDate: true, value: '2026-07-04T12:00', locale: 'ja-JP', time: true, hour12: true,
+      })
+      const input = page.locator('a-input input')
+      await input.selectText()
+      await input.pressSequentially('2026/01/12 2:30 p')
+      assert.deepEqual(await page.evaluate(() => window.log.requests), [])
+      assert.equal((await snapshot(page)).form, null)
+      await input.pressSequentially('m')
+      await page.waitForFunction(() => window.ownerValue === '2026-01-12T14:30')
+      assert.deepEqual(await page.evaluate(() => window.log.requests), ['2026-01-12T14:30'])
+    })
+
     test.fast(`${engine.name()}: ${framework} InputDate reformats committed time without changing its value`, async t => {
       const page = await pageFor(t, engine, framework, { inputDate: true, time: true, value: '2026-07-04T14:30' })
       const input = page.locator('a-input input')
