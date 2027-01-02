@@ -46,13 +46,13 @@ interface DateDraft {
 
 /** `<InputDate>` props — `Calendar`'s date surface plus `Input`'s field surface. */
 export interface InputDateProps extends Omit<BaseProps, 'children'> {
-  /** Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`), `''`
-   *  for empty. Pair with `onValueChange`; the field and calendar follow it and a
+  /** Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`).
+   *  Pass `null` for controlled and empty. Omit `value` or pass `undefined` for uncontrolled. Pair with `onValueChange`; the field and calendar follow it and a
    *  pick only *requests* a change. Releasing control retains the latest date.
    *  Form reset and restoration preserve a controlled value. */
-  value?: string
+  value?: string | null
   /** Initial uncontrolled value and form-reset baseline, including time. */
-  defaultValue?: string
+  defaultValue?: string | null
   /** Earliest selectable date (ISO). Earlier days are disabled, and typing an
    *  earlier date makes the field invalid. */
   min?: string
@@ -111,10 +111,10 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
   /** Fires when the text field commits an edit. */
   onChange?: (event: Event & { currentTarget: AInputElement }) => void
   /** Reports the next ISO value and field name when a typed date resolves,
-   *  a calendar or time selection changes, or the field is cleared (`''`).
-   *  An incomplete or invalid edit reports `''` when it replaces a date.
+   *  a calendar or time selection changes, or the field is cleared (`null`).
+   *  An incomplete or invalid edit reports `null` when it replaces a date.
    *  Read the typed text in `onInput`. */
-  onValueChange?: (value: string, attrs: InputDateChangeAttrs) => void
+  onValueChange?: (value: string | null, attrs: InputDateChangeAttrs) => void
   /** Fires when the text field loses focus. */
   onBlur?: (event: FocusEvent) => void
 }
@@ -186,7 +186,7 @@ export const InputDate = ({
   )
 
   // Format an ISO value to the field's display string ('' when empty/invalid).
-  const fmt = (iso: string | undefined): string => {
+  const fmt = (iso: string | null | undefined): string => {
     if (!iso) return ''
     const d = parseISODate(iso.slice(0, 10))
     if (!d) return ''
@@ -197,11 +197,11 @@ export const InputDate = ({
   }
   // Normalize an initial ISO for `time` mode (a bare date gains midnight, seconds
   // are dropped) so the stored value is always minute-precise date-time.
-  const normalize = (iso: string | undefined): string | undefined =>
-    !iso || !time ? iso : iso.length <= 10 ? `${iso}T00:00` : iso.slice(0, 16)
+  const normalize = (iso: string | null | undefined): string | null =>
+    !iso ? null : !time ? iso : iso.length <= 10 ? `${iso}T00:00` : iso.slice(0, 16)
 
   const controlled = value !== undefined
-  const [current, setInternal] = useValueMirror<string | undefined>(value, normalize(defaultValue))
+  const [current, setInternal] = useValueMirror(value, normalize(defaultValue))
   const dateISO = current ? current.slice(0, 10) : ''
   const hasTime = !!current && current.length >= 16 && current[10] === 'T'
   const h24 = hasTime ? parseInt(current!.slice(11, 13), 10) || 0 : 0
@@ -256,8 +256,9 @@ export const InputDate = ({
   // across both events even if the owner has not rendered the new value yet.
   const edit = useMemo(() => ({ latest: undefined as DateDraft | undefined }), [current, parseDraft])
   const commit = (iso: string) => {
-    if (!controlled) setInternal(iso || undefined)
-    onValueChange?.(iso, { name })
+    const next = iso || null
+    if (!controlled) setInternal(next)
+    onValueChange?.(next, { name })
   }
 
   const withTime = (d: string) => `${d}T${String(h24).padStart(2, '0')}:${curM}`

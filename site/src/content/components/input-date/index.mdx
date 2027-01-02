@@ -47,7 +47,9 @@ separators. While you type, a complete numeric date updates the calendar and
 calls `onValueChange`. For example, typing `1/2/2026` in `en-US` reports
 `2026-01-02` on the last digit. Press <kbd>Enter</kbd> or leave the field to
 resolve shorthand such as `1/2/26` or `Jan 2` and apply the display format.
-When a partial or invalid draft replaces a date, `onValueChange` reports `''`
+An ISO string or `null` keeps the field controlled. Use `null` for an empty
+controlled field. Omit `value` or pass `undefined` for an uncontrolled field.
+When a partial or invalid draft replaces a date, `onValueChange` reports `null`
 once. Bind it to the form library’s setter to clear the stored date. To read
 the text exactly as typed, use `event.currentTarget.value` in `onInput`.
 An unrecognized entry stays visible and blocks native form submission. The
@@ -107,8 +109,8 @@ You can also type a date and time together, such as `06/15/2026 2:30pm` or
 
 Use `defaultValue` for an initial date, or pair `value` with `onValueChange`
 to control it. InputDate reports an ISO string: `YYYY-MM-DD`, or
-`YYYY-MM-DDTHH:mm` with `time`. An empty field reports `''`. Add `name` to
-submit that value with a form. The visible Input submits the ISO value while
+`YYYY-MM-DDTHH:mm` with `time`. Clearing the date reports `null`. In native form data, a
+named empty field submits an empty string and an invalid draft contributes no entry. The visible Input submits the ISO value while
 showing the localized text; no hidden field is needed. Disabled fields are
 omitted. Use `form` to associate the field with a form elsewhere on the page.
 
@@ -117,7 +119,7 @@ Form reset and browser restoration preserve a controlled value. An uncontrolled
 reset restores `defaultValue`, including its time when `time` is enabled.
 
 ```tsx folded
-const [date, setDate] = useState('2026-06-15')
+const [date, setDate] = useState<string | null>(null)
 
 <InputDate label="Due date" name="due-date" value={date} onValueChange={setDate} />
 ```
