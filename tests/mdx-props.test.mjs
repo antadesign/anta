@@ -59,6 +59,7 @@ test('payload geometry stays visible while DOM-forwarding props stay inherited',
   assert.equal(isBaseProp({ inheritedFrom: { name: 'CaptureInputGeometry.localX' } }), false)
   assert.equal(isBaseProp({ inheritedFrom: { name: 'Omit.className', qualifiedName: 'BaseProps.className' } }), true)
   assert.equal(isBaseProp({ inheritedFrom: { name: 'DOMEventHandlers.onClick' } }), true)
+  assert.equal(isBaseProp({ inheritedFrom: { name: 'ComponentPropsWithRef.action' } }), true)
   assert.equal(isBaseProp({}, true), true)
 })
 

@@ -161,6 +161,7 @@ export namespace JSX {
 }
 
 export interface AntaIntrinsicElements {
+  'a-form-shortcut': BaseAttributes & { hidden: boolean; for: string }
   'a-avatar': AAvatarAttributes
   'a-progress': AProgressAttributes
   'a-loader': ALoaderAttributes

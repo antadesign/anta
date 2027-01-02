@@ -46,6 +46,10 @@ stays invalid and omits its entry from native form data until the draft resolves
 or an attempted native submission reveals the error. Forms using `noValidate`
 can check `form.reportValidity()` before sending library-held values.
 
+### Added
+
+- [Form](/form/) renders a native HTML form and can activate a designated submit button on Command+Enter or Ctrl+Enter.
+
 ### Fixed
 
 - [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.

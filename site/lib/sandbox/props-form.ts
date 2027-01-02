@@ -11,6 +11,7 @@
  * `Control` descriptor.
  */
 import api from '../../src/api.json'
+import { isBaseProp } from '../api-props.mjs'
 import type { PropDescriptor } from './prop-patch.ts'
 import { findAttribute, listAttributes, locateOpeningTag } from './locate-tag.ts'
 import { listObjectFields, type ObjectRange } from './object-config.ts'
@@ -152,6 +153,7 @@ export function controlsFor(componentName: string): PropEntry[] {
   for (const p of props) {
     if (EXCLUDED_PROP_NAMES.has(p.name)) continue
     if (perComponent?.has(p.name)) continue
+    if (componentName === 'Form' && isBaseProp(p)) continue
     const ctl = controlFor(p, root)
     if (!ctl) continue
     entries.push(ctl)

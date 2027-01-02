@@ -1,0 +1,16 @@
+---
+import Preview from '../../../components/Preview.astro'
+import { FormikExample, HookFormExample, TanStackExample } from './LibraryExamples'
+
+interface Props {
+  library: 'hook-form' | 'formik' | 'tanstack'
+}
+
+const { library } = Astro.props
+---
+
+<Preview>
+  {library === 'hook-form' && <HookFormExample client:only="preact" />}
+  {library === 'formik' && <FormikExample client:only="preact" />}
+  {library === 'tanstack' && <TanStackExample client:only="preact" />}
+</Preview>

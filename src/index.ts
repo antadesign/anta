@@ -16,6 +16,8 @@
  *
  * @packageDocumentation
  */
+export { Form } from './components/Form'
+export type { FormProps } from './components/Form'
 export { Avatar } from './components/Avatar'
 export type { AvatarProps } from './components/Avatar'
 export {
