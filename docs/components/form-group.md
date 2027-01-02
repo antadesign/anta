@@ -55,16 +55,14 @@ Nest a group where the row changes. The street address fills its row. In the nex
 
 ## Keep a row together
 
-Use `wrap="never"` to keep the three fields on one row as the group narrows. Give each Input a minimum width with a class. The parent scrolls horizontally when the fields need more room.
+Use `wrap="never"` to keep the three fields on one row as the group narrows. Give each Input a minimum width with a class. Narrow the preview to scroll the row horizontally.
 
 ```tsx
-<div style={{ overflowX: 'auto' }}>
-  <FormGroup cols="3" wrap="never">
-    <Input className="name-field" label="First name" name="first" autoComplete="given-name" />
-    <Input className="name-field" label="Middle name" name="middle" autoComplete="additional-name" />
-    <Input className="name-field" label="Last name" name="last" autoComplete="family-name" />
-  </FormGroup>
-</div>
+<FormGroup cols="3" wrap="never">
+  <Input className="name-field" label="First name" name="first" autoComplete="given-name" />
+  <Input className="name-field" label="Middle name" name="middle" autoComplete="additional-name" />
+  <Input className="name-field" label="Last name" name="last" autoComplete="family-name" />
+</FormGroup>
 ```
 
 ```css
