@@ -361,7 +361,7 @@ export const MenuItem = ({
       ) : selectionIndicator === 'checkbox' ? (
         <a-checkbox
           aria-hidden="true"
-          state={indeterminate ? 'indeterminate' : selected ? 'checked' : 'unchecked'}
+          value={indeterminate ? 'indeterminate' : selected ? 'true' : 'false'}
           tone={toneAttr}
           style={toneStyle(effectiveTone, '--checkbox-tone-source')}
         />
@@ -369,8 +369,7 @@ export const MenuItem = ({
         // Real boolean, not the ''/undefined presence form: `a-radio` has a
         // `selected` *property* setter (`applyState(!!on)`), so Preact routes the
         // prop through it — `''` would read as false and never select. A boolean
-        // drives the property correctly and clears stale state on deselect. (The
-        // checkbox above is safe: its `state` is attribute-only, no property.)
+        // drives the property correctly and clears stale state on deselect.
         <a-radio
           aria-hidden="true"
           selected={!!selected}
@@ -393,7 +392,7 @@ export const MenuItem = ({
           data-menu-item-switch=""
           aria-hidden="true"
           tabIndex={-1}
-          state={selected ? 'checked' : 'unchecked'}
+          value={selected ? 'true' : 'false'}
           disabled={disabled ? '' : undefined}
           size="small"
           tone={toneAttr}

@@ -632,7 +632,7 @@ export interface ATooltipAttributes extends BaseAttributes {
  * Attributes for the `<a-checkbox>` custom element. `<a-checkbox>` is a light-DOM
  * interactive element: its visual state lives on `ElementInternals` (styled via
  * the `:state(checked)` / `:state(indeterminate)` pseudo-class, not host
- * attributes), driven by the `state` attribute (controlled) or `default-state`
+ * attributes), driven by the `value` attribute (controlled) or `default-value`
  * (uncontrolled seed). It sets no ARIA itself — `role` / `aria-*` are the
  * consumer's job (the wrapper supplies them). The label is its children.
  * Low-level attributes — for the typed JSX wrapper use `Checkbox` from
@@ -649,12 +649,12 @@ export interface ACheckboxAttributes extends BaseAttributes {
   /** Size variant. `small` = 14px, `medium` (default) = 16px, `large` = 18px box. */
   size?: 'small' | 'medium' | 'large'
   /** Controlled state — the element reflects changes to this attribute. Use this
-   *  (driven from your store) for a controlled checkbox; use `default-state` for
+   *  (driven from your store) for a controlled checkbox; use `default-value` for
    *  an uncontrolled one. */
-  state?: 'checked' | 'unchecked' | 'indeterminate'
+  value?: 'true' | 'false' | 'indeterminate'
   /** Uncontrolled initial state — read once at connect / form-reset, then the
    *  element self-manages. */
-  'default-state'?: 'checked' | 'unchecked' | 'indeterminate'
+  'default-value'?: 'true' | 'false' | 'indeterminate'
   /** Disabled state. Presence-based (`''` on, omit off). */
   disabled?: boolean | ''
   /** Round the mark to a circle (`::before` `border-radius: 999px`), or a rounded
@@ -665,10 +665,10 @@ export interface ACheckboxAttributes extends BaseAttributes {
   /** ID of the associated HTML form. */
   form?: string
   /** Value submitted when checked. Defaults to `"on"`. */
-  value?: string
+  'form-value'?: string
   /** Fires before the element applies any change. The element dispatches a
    *  cancelable `statechange` `CustomEvent` whose `detail` carries
-   *  `{ next, prev }` (the same string enum as `state`); a synchronous
+   *  `{ next, prev }`; a synchronous
    *  `preventDefault()` vetoes the transition. The all-lowercase spelling is
    *  deliberate — it's the one form both renderers bind to a custom event
    *  (React 19 keeps the case of whatever follows `on`; Preact lowercases). */
@@ -705,10 +705,10 @@ export interface ASwitchAttributes extends BaseAttributes {
   round?: boolean | number | string
   /** Visual placement of the label. The source / accessibility order stays stable. */
   'label-position'?: 'start' | 'end'
-  /** Controlled checked state. Use `default-state` for an uncontrolled switch. */
-  state?: 'checked' | 'unchecked'
+  /** Controlled checked state. Use `default-value` for an uncontrolled switch. */
+  value?: 'true' | 'false'
   /** Uncontrolled initial checked state, read once at connect / form reset. */
-  'default-state'?: 'checked' | 'unchecked'
+  'default-value'?: 'true' | 'false'
   /** Disables interaction. Presence-based (`''` on, omit off). */
   disabled?: boolean | ''
   /** Form field name. */
@@ -716,7 +716,7 @@ export interface ASwitchAttributes extends BaseAttributes {
   /** ID of the associated HTML form. */
   form?: string
   /** Value submitted when the switch is checked. Defaults to `"on"`. */
-  value?: string
+  'form-value'?: string
   /** Cancelable pre-change request. `detail` contains `{ next, prev }`. */
   onstatechange?: (
     e: CustomEvent<{ next: 'checked' | 'unchecked'; prev: 'checked' | 'unchecked' }>,
@@ -757,7 +757,7 @@ export interface AInputAttributes extends BaseAttributes {
    * element's `formValue` property accepts the decoded value. */
   'form-value'?: string
   /** Initial value for the uncontrolled case; read once on connect. */
-  defaultvalue?: string
+  'default-value'?: string
   /** Render a `<textarea>` rather than `<input>`. Presence-based. */
   multiline?: boolean | ''
   /** Fixed visible row count for a `<textarea>` (implies multiline). */
@@ -897,7 +897,7 @@ export interface AInputTimeAttributes extends BaseAttributes {
   /** Focus this field when its containing `a-dialog` opens. Presence-based. */
   autofocus?: boolean | ''
   /** Initial value for the uncontrolled case (24-hour `"HH:mm"`). */
-  defaultvalue?: string
+  'default-value'?: string
   /** BCP-47 locale driving the clock (12h vs 24h), segment order, separator, and
    *  the AM/PM text. Defaults to `navigator.language`. */
   locale?: string
@@ -954,8 +954,8 @@ export interface AInputTimeAttributes extends BaseAttributes {
  * wrapper. It does **not** build or mutate its own contents: whoever renders into
  * it (the `Calendar` JSX wrapper, or a vanilla consumer using the exported
  * `buildMonth` engine) fills it with day cells and *re-renders on its events* —
- * the `<a-radio-group>` model. Controlled by the presence of `state` (a pick only
- * requests a change); uncontrolled with `default-state` (a pick self-applies).
+ * the `<a-radio-group>` model. Controlled by the presence of `value` (a pick only
+ * requests a change); uncontrolled with `default-value` (a pick self-applies).
  * For the typed, batteries-included wrapper use `Calendar` from `@antadesign/anta`.
  *
  * `:state(filled)` is the styling hook for "has a selection".
@@ -963,9 +963,9 @@ export interface AInputTimeAttributes extends BaseAttributes {
 export interface ACalendarAttributes extends BaseAttributes {
   /** Controlled selected date — ISO `YYYY-MM-DD`. Present → controlled (a pick
    *  only requests a change). Mirrored to the owning form via `ElementInternals`. */
-  state?: string
+  value?: string
   /** Uncontrolled initial date / reset baseline — ISO `YYYY-MM-DD`. */
-  'default-state'?: string
+  'default-value'?: string
   /** Form field name — the selected ISO date submits under this key. */
   name?: string
   /** ID of the associated HTML form. */
@@ -1251,10 +1251,10 @@ export interface ARadioAttributes extends BaseAttributes {
 export interface ARadioGroupAttributes extends BaseAttributes {
   /** Controlled selected value (the chosen radio's `value`). Present → controlled:
    *  a pick only requests a change through `statechange`. Absent → uncontrolled
-   *  (seed with `default-state`). */
-  state?: string
+   *  (seed with `default-value`). */
+  value?: string
   /** Uncontrolled initial selected value — read once on connect / form-reset. */
-  'default-state'?: string
+  'default-value'?: string
   /** Form field name — the group submits `name=value`. */
   name?: string
   /** ID of the associated HTML form. */
@@ -1357,10 +1357,10 @@ export interface ATabAttributes extends BaseAttributes {
 export interface ATabsAttributes extends BaseAttributes {
   /** Controlled selected value (the active tab's `value`). Present → controlled: the
    *  element reflects changes to this attribute and a pick only dispatches
-   *  `statechange`. Absent → uncontrolled (seed with `default-state`). */
-  state?: string
+   *  `statechange`. Absent → uncontrolled (seed with `default-value`). */
+  value?: string
   /** Uncontrolled initial selected value — read once on connect. */
-  'default-state'?: string
+  'default-value'?: string
   /** Visual priority. `primary` (default) is the raised pill on a recessed track; `secondary`
    *  keeps that sizing but drops the track (selected = subtle active background fill, no
    *  border); `tertiary` is a bottom-underline under the selected tab only (no track, no rest

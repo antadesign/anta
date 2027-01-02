@@ -179,7 +179,7 @@ accessible labels.
 The resulting structure is:
 
 ```html
-<a-tabs role="tablist" aria-label="Settings" default-state="account">
+<a-tabs role="tablist" aria-label="Settings" default-value="account">
   <a-tab role="tab" value="account" tabindex="0"><a-tab-label>Account</a-tab-label></a-tab>
   <a-tab role="tab" value="security" tabindex="-1"><a-tab-label>Security</a-tab-label></a-tab>
 </a-tabs>
@@ -213,7 +213,7 @@ const [tab, setTab] = useState('summary')
 <Tabs
   label="Report"
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'summary', label: 'Summary' },
     { value: 'activity', label: 'Activity' },
@@ -249,16 +249,15 @@ the active tab after interaction:
 />
 ```
 
-**Controlled.** Pass `value` (an option's `value`) and `onStateChange`.
-`onStateChange` fires before the change applies. Set `value` to the new tab to
-accept it, or leave it unchanged to reject it.
+**Controlled.** Pass the selected option’s `value` and update it in
+`onValueChange` when you accept a pick.
 
 ```tsx
 const [tab, setTab] = useState('overview')
 
 <Tabs
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'overview', label: 'Overview' },
     { value: 'activity', label: 'Activity' },
@@ -284,13 +283,13 @@ control, Tab reaches that control directly.
 ## Routing
 
 To use Tabs for routes, control `value` from the current path and navigate in
-`onStateChange`. It reports the requested destination before the route changes.
+`onValueChange`. It reports the requested destination before the route changes.
 The router renders the content, so omit `TabPanel` children.
 
 ```tsx
 <Tabs
   value={pathname}
-  onStateChange={(_e, { next }) => next && navigation.navigate(next)}
+  onValueChange={next => navigation.navigate(next)}
   options={[
     { value: '/settings/profile', label: 'Profile' },
     { value: '/settings/billing', label: 'Billing' },
@@ -305,23 +304,22 @@ veto it in `onStateChange` with `event.preventDefault()`.
 
 ## Events
 
-Three callbacks, in firing order:
+A pick can trigger three callbacks.
 
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** a pick applies | ✅ | next / prev value |
-| `onChange(e)` | **after** selection applies | — | native `change` event |
-| `onValueChange(e, { value })` | **after** selection applies | — | `{ value }` |
+| `onValueChange(value)` | After an uncanceled pick request | — | Requested tab value |
+| `onChange(e)` | After selection applies | — | Native `change` event |
 
-Use `onStateChange` to accept or cancel a requested selection. Use `onChange` or
-`onValueChange` to respond after selection changes. `onFocus` and `onBlur`
+Pass a setter to `onValueChange` to control selection. Use `onStateChange` to cancel a pick. `onFocus` and `onBlur`
 report focus entering and leaving the strip.
 
 ```tsx
 <Tabs
   label="Report"
   defaultValue="summary"
-  onValueChange={(_event, { value }) => saveLastView(value)}
+  onValueChange={saveLastView}
   options={[
     { value: 'summary', label: 'Summary' },
     { value: 'activity', label: 'Activity' },
@@ -343,14 +341,14 @@ report focus entering and leaving the strip.
 | `onChange?` | (event) => void | — | Fired *after* the active tab changes — a native `change` event. |
 | `onFocus?` | (event) => void | — | Focus entered the strip (any tab) — wired to `focusin` (focus lands on a tab, not the tablist). |
 | `onStateChange?` | (event, detail) => void | — | Fired whenever the active tab changes — event-first. `detail` is `{ next, prev }` (values; `null` = none). Cancelable: `event.preventDefault()` vetoes it (uncontrolled), or in controlled mode answer by updating `value`. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ value }` snapshot as the 2nd argument. |
+| `onValueChange?` | (value) => void | — | Called with the requested tab value when the user selects a tab. |
 | `options?` | TabOption[] | — | The tabs, as a data array (the strip's single source). Each entry is a `TabOption` (`value`, `label` or `children`, `icon`, `iconTrailing`, `tone`, `disabled`, `round`, `className`, `style`). `className` and `style` land on that option's individual `<a-tab>`, not on the strip. |
 | `orientation?` | 'horizontal' \| 'vertical' | 'horizontal' | Layout + arrow-key axis. Horizontal ellipsizes labels when tabs overflow (scroll is opt-in via CSS); vertical stacks them. |
 | `priority?` | 'primary' \| 'secondary' \| 'tertiary' | 'primary' | Visual priority. `primary` is the raised pill on a recessed track (the segmented-control look); `secondary` keeps that sizing but drops the track, marking the selected tab with a subtle active background fill; `tertiary` is a bottom-underline indicator under the selected tab (no track, no rest line). `tone` colors `secondary` + `tertiary`; `primary` stays neutral. |
 | `round?` | boolean \| number \| string | — | Fully-round the tabs, the sliding indicator, and the primary track. Applies strip-wide; a single tab's `round` rounds just that tab. A `number` (px) or CSS length string sets that radius on all three. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size — small 24px · medium 28px · large 32px tall, matching Button's control heights and label line heights. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Tone applied to the selected indicator/label, or any literal CSS color for a one-off custom tone (derived in oklch). Named tones track light/dark. |
-| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onStateChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
+| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onValueChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
 
 ## Tab option props
 
@@ -379,11 +377,11 @@ report focus entering and leaving the strip.
 
 Use the web component directly when you are not using React or Preact and a native control does not fit.
 
-Use `state` for controlled selection or `default-state` for the initial
-uncontrolled selection. The read-only `.value` property returns the applied
-selection. Remove `state` to release control and retain that selection.
+Use `value` for controlled selection or `default-value` for the initial
+uncontrolled selection. The `.value` property returns the applied
+selection. Remove `value` to release control and retain that selection.
 User picks update internal state without rewriting authored attributes.
-Accept a controlled pick through `statechange` by setting `state` to
+Accept a controlled pick through `statechange` by setting `value` to
 `event.detail.next`. An empty string is a valid option value.
 
 Keep the tab strip and panels as siblings under one parent. Panels read the active
@@ -397,7 +395,7 @@ Add `fill` to make horizontal tabs share the available width equally.
 
 ```html
 <div>
-  <a-tabs role="tablist" default-state="account" fill>
+  <a-tabs role="tablist" default-value="account" fill>
     <a-tab role="tab" value="account" tabindex="0"><a-tab-label>Account</a-tab-label></a-tab>
     <a-tab role="tab" value="security" tabindex="-1"><a-tab-label>Security</a-tab-label></a-tab>
   </a-tabs>

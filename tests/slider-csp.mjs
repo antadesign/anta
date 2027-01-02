@@ -61,7 +61,7 @@ before(async () => {
       let root,props={},version=1;window.accept=false;window.cancelKey=false;window.cancelPointer=false;window.cancelMove=false;window.reports=[];window.recoverableErrors=[];
       const handlers=()=>{const v=version;return {
         onInput:e=>reports.push({kind:'input',version:v}),onChange:e=>reports.push({kind:'change',version:v}),
-        onValueChange:(e,attrs)=>{reports.push({kind:'value',...attrs});if(accept&&props.value!==undefined)updateSlider({value:attrs.value})},
+        onValueChange:(value,attrs)=>{reports.push({kind:'value',value,...attrs});if(accept&&props.value!==undefined)updateSlider({value})},
         onValueCommit:(e,attrs)=>reports.push({kind:'commit',...attrs}),
         onKeyDown:e=>{if(cancelKey)e.preventDefault()},onPointerDown:e=>{if(cancelPointer)e.preventDefault()},onPointerMove:e=>{if(cancelMove)e.preventDefault()},
       }};

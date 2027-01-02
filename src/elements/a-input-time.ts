@@ -33,7 +33,7 @@ const WRITE_DELEGATED_ARIA = Symbol('writeDelegatedAria')
  *
  * ## Value
  * A 24-hour `"HH:mm"` string (form-submitted via `ElementInternals`), `''` when
- * incomplete. Controlled via the `value` attribute, uncontrolled via `defaultvalue`.
+ * incomplete. Controlled via the `value` attribute, uncontrolled via `default-value`.
  *
  * ## Declarative-DOM safety
  * Other than consuming standard ARIA so the host does not become a duplicate
@@ -110,7 +110,7 @@ const INPUT_TIME_TEMPLATE = typeof document === 'undefined' ? undefined : (() =>
 export class AInputTimeElement extends HTMLElementBase {
   static formAssociated = true
   static observedAttributes = [
-    'value', 'defaultvalue', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required',
+    'value', 'default-value', 'locale', 'hour12', 'status', 'disabled', 'readonly', 'min', 'max', 'required',
     ...INPUT_TIME_ARIA,
   ]
 
@@ -208,9 +208,9 @@ export class AInputTimeElement extends HTMLElementBase {
       this.#seed(v)
     } else if (!this.#ready && !this.#seeded) {
       // No value came in via the property setter (which sets `#seeded`), so take
-      // the controlled `value` or the uncontrolled `defaultvalue` attribute.
+      // the controlled `value` or the uncontrolled `default-value` attribute.
       // Guarded so a property-set value isn't clobbered by an empty attribute.
-      this.#seed(this.getAttribute('value') ?? this.getAttribute('defaultvalue') ?? '')
+      this.#seed(this.getAttribute('value') ?? this.getAttribute('default-value') ?? '')
     }
     if (this.#ready) {
       this.#applyGroupLabel()
@@ -246,7 +246,7 @@ export class AInputTimeElement extends HTMLElementBase {
     // Route through the setter so form value / filled / validity stay in sync
     // (the setter touches only shadow + ElementInternals, never the host).
     if (name === 'value') { if (value !== null) this.value = value; return }
-    if (name === 'defaultvalue') return
+    if (name === 'default-value') return
     if (name === 'locale' || name === 'hour12') { this.#buildSegments(); return }
     if (name === 'status') { this.#syncStatus(); this.#updateValidity(); return }
     if (name === 'disabled' || name === 'readonly') { this.#syncDisabled(); this.#syncFocus(); return }
@@ -892,7 +892,7 @@ export class AInputTimeElement extends HTMLElementBase {
 
   formResetCallback() {
     if (inputValueIsControlled(this)) return
-    this.#applyValue(this.getAttribute('defaultvalue') ?? '')
+    this.#applyValue(this.getAttribute('default-value') ?? '')
     this.#commitEdit()
     this.#dispatch('change')
   }

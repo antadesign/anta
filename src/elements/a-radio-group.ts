@@ -1,3 +1,4 @@
+import { reflectSelectionInput, upgradeValueProperties } from './value-input'
 import { HTMLElementBase, isModifiedNavigationKey } from "../anta_helpers";
 import { ARadioElement } from "./a-radio";
 import "./a-radio-group.css";
@@ -34,14 +35,14 @@ import "./a-radio-group.css";
 // the DOM (it renders `tabindex`/`role` declaratively); the element is not.
 //
 // State follows the shared contract (STATEFUL-COMPONENTS.md): controlled when the
-// `state` attribute is present (the wrapper always drives it this way), otherwise
-// uncontrolled via an in-memory value seeded from `default-state` (the raw path).
+// `value` attribute is present (the wrapper always drives it this way), otherwise
+// uncontrolled via an in-memory value seeded from `default-value` (the raw path).
 // A pick dispatches a cancelable `statechange` BEFORE applying; controlled callers
-// re-assert `state`, uncontrolled callers can veto with `preventDefault()`.
+// re-assert `value`, uncontrolled callers can veto with `preventDefault()`.
 // ─────────────────────────────────────────────────────────────────────────────
 export class ARadioGroupElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "disabled"];
+  static observedAttributes = ["value", "disabled"];
 
   private internals?: ElementInternals;
   private uncontrolledValue: string | null = null;
@@ -55,23 +56,36 @@ export class ARadioGroupElement extends HTMLElementBase {
   // upgrades the parent first, and an eager sync() clobbers the children.
   private childrenReady = false;
 
-  /** Applied option value, or `null` when empty. Read-only; supply selection through `state`. */
+  /** Applied option value, or `null` when empty. Assign to control the selection. */
   get value(): string | null {
     return this.#currentValue;
+  }
+
+  set value(value: string | null | undefined) {
+    reflectSelectionInput(this, 'value', value)
+  }
+
+  get defaultValue(): string | null {
+    return this.getAttribute('default-value')
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    reflectSelectionInput(this, 'default-value', value)
   }
 
   constructor() {
     super();
     this.internals = this.attachInternals?.();
+    upgradeValueProperties(this);
   }
 
   connectedCallback() {
     // Seed the uncontrolled value only on the FIRST connect (see a-checkbox): a
     // user's selection must survive DOM moves / re-parents rather than snapping
-    // back to `default-state`. `formResetCallback` re-seeds on purpose. The
+    // back to `default-value`. `formResetCallback` re-seeds on purpose. The
     // listeners use stable arrow-fn refs, so re-adding on reconnect is a no-op.
     if (!this.seeded) {
-      this.uncontrolledValue = this.getAttribute("state") ?? this.getAttribute("default-state");
+      this.uncontrolledValue = this.getAttribute("value") ?? this.getAttribute("default-value");
       this.seeded = true;
     }
     this.addEventListener("click", this.onClick);
@@ -112,9 +126,9 @@ export class ARadioGroupElement extends HTMLElementBase {
   attributeChangedCallback(name: string, oldValue: string | null, newValue: string | null) {
     const previous = oldValue ?? this.uncontrolledValue;
     // Retain the latest applied selection when the consumer releases control.
-    if (name === "state") this.uncontrolledValue = newValue ?? oldValue;
+    if (name === "value") this.uncontrolledValue = newValue ?? oldValue;
     this.sync();
-    if (name === "state" && this.alive && this.#currentValue !== previous) this.emitChange();
+    if (name === "value" && this.alive && this.#currentValue !== previous) this.emitChange();
   }
 
   formDisabledCallback(disabled: boolean) {
@@ -124,10 +138,10 @@ export class ARadioGroupElement extends HTMLElementBase {
   }
 
   formResetCallback() {
-    // Rewind to `default-state`. Uncontrolled self-applies via sync() below; the
+    // Rewind to `default-value`. Uncontrolled self-applies via sync() below; the
     // `reason: "reset"` statechange lets a controller (the RadioGroup wrapper's
     // mirror, or the app) follow without mistaking it for a user pick.
-    const next = this.getAttribute("default-state");
+    const next = this.getAttribute("default-value");
     this.emitStateChange(next, this.#currentValue, "reset", false);
     this.uncontrolledValue = next;
     this.sync();
@@ -142,10 +156,10 @@ export class ARadioGroupElement extends HTMLElementBase {
     this.sync();
   }
 
-  // Controlled when `state` is present; otherwise the in-memory uncontrolled value.
+  // Controlled when `value` is present; otherwise the in-memory uncontrolled value.
   get #currentValue() {
-    return this.hasAttribute("state")
-      ? this.getAttribute("state")
+    return this.hasAttribute("value")
+      ? this.getAttribute("value")
       : this.uncontrolledValue;
   }
 
@@ -169,7 +183,7 @@ export class ARadioGroupElement extends HTMLElementBase {
     const selectedEl = radios.find((r) => r.value === value && value != null) ?? null;
 
     // Submit (and seed bfcache with) the *resolved* radio's value, not the raw
-    // `state` — so a value with no matching option (e.g. the selected option was
+    // `value` — so a value with no matching option (e.g. the selected option was
     // removed) submits nothing rather than a phantom string.
     const submitted = selectedEl ? selectedEl.value : null;
     this.internals?.setFormValue(submitted, submitted);
@@ -193,7 +207,7 @@ export class ARadioGroupElement extends HTMLElementBase {
     const prev = this.#currentValue;
     if (next === prev) return;
     const ok = this.emitStateChange(next, prev, "user", true);
-    if (this.hasAttribute("state")) return;
+    if (this.hasAttribute("value")) return;
     if (ok) {
       this.uncontrolledValue = next;
       this.sync();

@@ -5,6 +5,47 @@ changes are not listed.
 
 ## Unreleased
 
+### Breaking
+
+Field and selection wrappers accept `value` for a controlled value and
+`defaultValue` for an initial value. Raw elements spell these attributes
+`value` and `default-value`. Migrate existing usage by component:
+
+| Component | Before | After |
+| --- | --- | --- |
+| Checkbox, Switch (JSX) | `checked`, `defaultChecked`, string `value` | Move the submission string to `formValue` first. Rename `checked` to `value` and `defaultChecked` to `defaultValue`. |
+| `a-checkbox`, `a-switch` (HTML) | `state="checked"` or `default-state="unchecked"` and an optional `value` payload | Move **every existing** `value` payload to `form-value`, even `value="true"`. Rename the state attributes to `value` or `default-value` and translate `checked` to `true`, `unchecked` to `false`. Checkbox also accepts `indeterminate`. |
+| `a-radio-group`, `a-calendar`, `a-tabs` (HTML) | `state`, `default-state` | Rename to `value`, `default-value`. Keep the selected option, ISO date, or tab identifier. |
+| `a-input`, `a-input-time` (HTML) | `defaultvalue` | Rename to `default-value`. |
+| Input, InputTime, Slider (JSX) | `onValueChange={(event, attrs) => save(attrs.value)}` | Use `onValueChange={save}` to receive the live value once per edit. Use `onInput` or `onChange` to receive the event. |
+| Checkbox, Switch, RadioGroup, Calendar, Tabs, Steps (JSX) | Read the applied value from the second argument of `onValueChange`, or accept a controlled request in `onStateChange` | Use `onValueChange={setValue}` to accept a user request. Keep `onStateChange` for cancellation and `onChange` to observe an applied value. |
+| InputDate, Select (JSX) | Read `attrs.value` in `onValueChange` | Read the ISO string or full selection from the first argument. For one toggled Select option, read `attrs.option.value` after narrowing out bulk changes. |
+
+Steps uses `value` and `defaultValue` to select a step. In raw HTML, rename
+`state` and `default-state` on the `<a-tabs>` inside `<a-steps>`. Keep
+`options[].state` for each step’s progress, such as `loading` or `completed`.
+See the [migration notes in PR #319](https://github.com/antadesign/anta/pull/319#migration).
+
+For example, `<Checkbox name="topics" value="news" defaultChecked />` becomes
+`<Checkbox name="topics" formValue="news" defaultValue />`. A named, checked
+Checkbox or Switch still submits its payload or `"on"` by default. Unchecked
+and indeterminate controls contribute no entry. Limit these renames to the
+components above. Menus, dialogs, panels, and other UI modes keep their own
+state APIs. The former callback snapshot types `CheckboxChangeAttrs`,
+`SwitchChangeAttrs`, `RadioChangeAttrs`, `CalendarChangeAttrs`, and
+`TabsChangeAttrs` are removed from their component modules.
+
+For a controlled empty InputDate, migrate `value={''}` to `value={null}` and
+type the owner’s value as `string | null`. Omitting `value` or passing
+`undefined` gives the field ownership. InputDate reports a complete numeric date while typing. Starting from empty, typing
+`1/2/2026` in `en-US` reports only `2026-01-02`. Short dates such as
+`1/2/26` resolve on blur or Enter. When an incomplete or invalid edit replaces a date,
+`onValueChange` reports `null` once so a form library can clear the previous date.
+Read the literal draft from `event.currentTarget.value` in `onInput`. The field
+stays invalid and omits its entry from native form data until the draft resolves. Blur
+or an attempted native submission reveals the error. Forms using `noValidate`
+can check `form.reportValidity()` before sending library-held values.
+
 ### Fixed
 
 - [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.

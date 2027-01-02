@@ -19,8 +19,8 @@ import { Checkbox } from '@antadesign/anta'
 
 Checkboxes let users select one or more items from a set, or toggle an option on or off. Use them for multiple independent choices; for a single immediate setting, use a switch instead.
 
-Use `defaultChecked` for an initial choice, or pair `checked` with
-`onStateChange` to control it. Pass `'indeterminate'` for a mixed selection,
+Use `defaultValue` for an initial choice, or pair `value` with
+`onValueChange` to control it. Pass `'indeterminate'` for a mixed selection,
 such as a parent checkbox whose children have different states.
 
 <Disclosure title="Playground" anchor={false} brand>
@@ -44,20 +44,20 @@ like the neutral border; `neutral` keeps a grey border). The label and hint stay
 neutral. Six named tones (`neutral` default), or pass any CSS color for a custom tone.
 
 <Preview gap="16px">
-  <Checkbox defaultChecked tone="neutral">Neutral</Checkbox>
-  <Checkbox defaultChecked tone="brand">Brand</Checkbox>
-  <Checkbox defaultChecked tone="info">Info</Checkbox>
-  <Checkbox defaultChecked tone="success">Success</Checkbox>
-  <Checkbox defaultChecked tone="warning">Warning</Checkbox>
-  <Checkbox defaultChecked tone="critical">Critical</Checkbox>
-  <Checkbox defaultChecked tone="mediumaquamarine">Custom</Checkbox>
+  <Checkbox defaultValue tone="neutral">Neutral</Checkbox>
+  <Checkbox defaultValue tone="brand">Brand</Checkbox>
+  <Checkbox defaultValue tone="info">Info</Checkbox>
+  <Checkbox defaultValue tone="success">Success</Checkbox>
+  <Checkbox defaultValue tone="warning">Warning</Checkbox>
+  <Checkbox defaultValue tone="critical">Critical</Checkbox>
+  <Checkbox defaultValue tone="mediumaquamarine">Custom</Checkbox>
 </Preview>
 
 ```tsx folded
-<Checkbox defaultChecked tone="neutral">Neutral</Checkbox>
-<Checkbox defaultChecked tone="brand">Brand</Checkbox>
-<Checkbox defaultChecked tone="critical">Critical</Checkbox>
-<Checkbox defaultChecked tone="mediumaquamarine">Custom color</Checkbox>
+<Checkbox defaultValue tone="neutral">Neutral</Checkbox>
+<Checkbox defaultValue tone="brand">Brand</Checkbox>
+<Checkbox defaultValue tone="critical">Critical</Checkbox>
+<Checkbox defaultValue tone="mediumaquamarine">Custom color</Checkbox>
 ```
 
 ## Selected-only tone
@@ -68,13 +68,13 @@ border would read as a validation error.
 
 <Preview gap="16px">
   <Checkbox tone="brand" toneScope="selected">Off — neutral</Checkbox>
-  <Checkbox defaultChecked tone="brand" toneScope="selected">On — brand</Checkbox>
-  <Checkbox defaultChecked tone="critical" toneScope="selected">On — critical</Checkbox>
+  <Checkbox defaultValue tone="brand" toneScope="selected">On — brand</Checkbox>
+  <Checkbox defaultValue tone="critical" toneScope="selected">On — critical</Checkbox>
 </Preview>
 
 ```tsx folded
 <Checkbox tone="brand" toneScope="selected">Off stays neutral</Checkbox>
-<Checkbox defaultChecked tone="critical" toneScope="selected">Checked mark tinted</Checkbox>
+<Checkbox defaultValue tone="critical" toneScope="selected">Checked mark tinted</Checkbox>
 ```
 
 ## Coloring the text
@@ -85,7 +85,7 @@ theme-aware `--text-N-{tone}` token (the label inherits it); for the **hint**, a
 to tint the whole control.
 
 <Preview gap="16px">
-  <Checkbox className="toned-text" defaultChecked tone="critical" hint="Deletes everything">Critical</Checkbox>
+  <Checkbox className="toned-text" defaultValue tone="critical" hint="Deletes everything">Critical</Checkbox>
   <style is:inline>{`
     a-checkbox.toned-text { color: var(--text-1-critical); }
     a-checkbox.toned-text a-checkbox-hint { color: var(--text-3-critical); }
@@ -107,15 +107,15 @@ Three sizes scale the box **and** the label + hint type together: `small`
 (18px / 17px).
 
 <Preview gap="16px">
-  <Checkbox defaultChecked size="small">Small</Checkbox>
-  <Checkbox defaultChecked>Medium</Checkbox>
-  <Checkbox defaultChecked size="large">Large</Checkbox>
+  <Checkbox defaultValue size="small">Small</Checkbox>
+  <Checkbox defaultValue>Medium</Checkbox>
+  <Checkbox defaultValue size="large">Large</Checkbox>
 </Preview>
 
 ```tsx folded
-<Checkbox defaultChecked size="small">Small</Checkbox>
-<Checkbox defaultChecked>Medium</Checkbox>
-<Checkbox defaultChecked size="large">Large</Checkbox>
+<Checkbox defaultValue size="small">Small</Checkbox>
+<Checkbox defaultValue>Medium</Checkbox>
+<Checkbox defaultValue size="large">Large</Checkbox>
 ```
 
 ## Label and hint
@@ -136,15 +136,15 @@ Pass the label as `children` or the `label` prop. Add a `hint` for a secondary l
 Checkboxes are unchecked, checked, or indeterminate (for partial selection in groups).
 
 <Preview gap="16px">
-  <Checkbox defaultChecked label="Checked" />
+  <Checkbox defaultValue label="Checked" />
   <Checkbox label="Unchecked" />
-  <Checkbox defaultChecked="indeterminate" label="Indeterminate" />
+  <Checkbox defaultValue="indeterminate" label="Indeterminate" />
 </Preview>
 
 ```tsx folded
-<Checkbox defaultChecked label="Checked" />
+<Checkbox defaultValue label="Checked" />
 <Checkbox label="Unchecked" />
-<Checkbox defaultChecked="indeterminate" label="Indeterminate" />
+<Checkbox defaultValue="indeterminate" label="Indeterminate" />
 ```
 
 ## Disabled
@@ -153,35 +153,35 @@ The `disabled` attribute dims the checkbox and removes it from the tab order.
 
 <Preview gap="16px">
   <Checkbox disabled label="Disabled" />
-  <Checkbox disabled defaultChecked label="Disabled checked" />
+  <Checkbox disabled defaultValue label="Disabled checked" />
 </Preview>
 
 ```tsx folded
 <Checkbox disabled label="Disabled" />
-<Checkbox disabled defaultChecked label="Disabled checked" />
+<Checkbox disabled defaultValue label="Disabled checked" />
 ```
 
 ## Controlled
 
-Uncontrolled by default: pass `defaultChecked` and read the value from `onStateChange` or at form-submit. Make it controlled with `checked` and `onStateChange` to drive it from your store.
+Uncontrolled by default: pass `defaultValue` and read the value from `onValueChange` or at form-submit. Make it controlled with `value` and `onValueChange` to drive it from your store.
 
-Omit `checked` or pass `undefined` to release control and retain the applied state.
+Omit `value` or pass `undefined` to release control and retain the applied state.
 Form reset and browser restoration preserve a controlled state. An uncontrolled
-reset restores `defaultChecked` and makes later default changes apply until the
+reset restores `defaultValue` and makes later default changes apply until the
 next interaction or restoration.
 
 ```tsx folded
 const [agreed, setAgreed] = useState(false)
 
 <Checkbox
-  checked={agreed}
-  onStateChange={(_e, { next }) => setAgreed(next as boolean)}
+  value={agreed}
+  onValueChange={setAgreed}
 >
   I agree
 </Checkbox>
 ```
 
-`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change. A controlled checkbox with no `onStateChange` is read-only.
+`onStateChange` fires before the element applies, with signature `(event, { next, prev })`. Call `event.preventDefault()` to veto the change.
 
 ## Events
 
@@ -190,28 +190,19 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** the toggle applies | ✅ `e.preventDefault()` vetoes | next / prev state |
+| `onValueChange(checked)` | When the user requests a change | — | Boolean checked state. Toggling an indeterminate checkbox requests `true`. |
 | `onChange(e)` | **after** it applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** it applies | — | `{ checked, indeterminate, name, value }` |
 
-Reach for **`onStateChange`** only to intercept or veto (or to drive a controlled
-checkbox). For the everyday "react to the new value", use **`onValueChange`** — it
-hands you the value without touching `event.target`. `onChange` is the plain
-native hook. (In controlled mode `onChange`/`onValueChange` fire once you've updated
-`checked`.) `onFocus` / `onBlur` work too — the host is the focusable element.
-
-Checkbox has `onStateChange` (and `Input` doesn't) because its state is
-**discrete** — `checked · unchecked · indeterminate` — so a transition can be
-vetoed *before* it applies. A text field's value is free-form, with no discrete
-state to model or veto, so `Input` (and the composed `Select`) expose only the
-`onValueChange` half. The `onValueChange` shape is identical across all of them.
+Update `value` in `onValueChange` for a controlled checkbox. Use `onStateChange`
+to veto a toggle and `onChange` to observe the applied state.
 
 ```tsx folded
-<Checkbox onValueChange={(_e, { checked }) => save(checked)}>Subscribe</Checkbox>
+<Checkbox onValueChange={save}>Subscribe</Checkbox>
 ```
 
 ## Indeterminate
 
-Set `checked="indeterminate"` to show the "mixed" state (minus glyph). Common for a parent checkbox whose state derives from its children: all on = checked, all off = unchecked, mixed = indeterminate.
+Set `value="indeterminate"` to show the "mixed" state (minus glyph). Common for a parent checkbox whose state derives from its children: all on = checked, all off = unchecked, mixed = indeterminate.
 
 <Preview>
   <SelectAllDemo client:visible />
@@ -223,21 +214,21 @@ function ParentChild() {
   return (
     <>
       <Checkbox
-        checked={on[0] && on[1] ? true : on[0] || on[1] ? 'indeterminate' : false}
-        onStateChange={(_e, { next }) => setOn([next === true, next === true])}
+        value={on[0] && on[1] ? true : on[0] || on[1] ? 'indeterminate' : false}
+        onValueChange={next => setOn([next, next])}
       >
         Parent
       </Checkbox>
       <div style={{ marginInlineStart: 24 }}>
         <Checkbox
-          checked={on[0]}
-          onStateChange={(_e, { next }) => setOn([next === true, on[1]])}
+          value={on[0]}
+          onValueChange={next => setOn([next, on[1]])}
         >
           Child 1
         </Checkbox>
         <Checkbox
-          checked={on[1]}
-          onStateChange={(_e, { next }) => setOn([on[0], next === true])}
+          value={on[1]}
+          onValueChange={next => setOn([on[0], next])}
         >
           Child 2
         </Checkbox>
@@ -267,15 +258,17 @@ Use `<a-checkbox>` directly outside JSX. Set `role="checkbox"` and `tabindex="0"
 for keyboard access. Its label and hint supply the accessible name and
 description.
 
+Use `value="true"` or `value="false"` to control the selection. Checkbox also accepts `value="indeterminate"`. Use `default-value` for an initial selection and `form-value` for the string submitted when checked. Read or assign the current selection with `element.value` and its reset value with `element.defaultValue`.
+
 <Preview>
-  <a-checkbox role="checkbox" tabindex="0" name="updates" default-state="checked">
+  <a-checkbox role="checkbox" tabindex="0" name="updates" default-value="true">
     <a-checkbox-label>Email updates</a-checkbox-label>
     <a-checkbox-hint>Product and security notices.</a-checkbox-hint>
   </a-checkbox>
 </Preview>
 
 ```html
-<a-checkbox role="checkbox" tabindex="0" name="updates" default-state="checked">
+<a-checkbox role="checkbox" tabindex="0" name="updates" default-value="true">
   <a-checkbox-label>Email updates</a-checkbox-label>
   <a-checkbox-hint>Product and security notices.</a-checkbox-hint>
 </a-checkbox>
@@ -283,9 +276,8 @@ description.
 
 ### Form association
 
-A checked Checkbox submits its `value` under its `name`. To associate a
-Checkbox outside the form, such as one in a Dialog footer, set `form` to the
-form’s ID. The same attribute works on `<a-checkbox>`.
+A checked Checkbox submits `"on"` under its `name`. Pass `formValue` to submit a different string.
+An unchecked or indeterminate Checkbox contributes no entry. Set `form` to the form’s ID when the control sits outside it.
 
 ### Native HTML checkbox
 
@@ -325,7 +317,7 @@ text-tone prop. The focus ring is the global
 [`--focus-ring`](/colors/#focus-ring).
 
 ```tsx folded
-<Checkbox tone="#e0457b" defaultChecked>Custom color</Checkbox>
+<Checkbox tone="#e0457b" defaultValue>Custom color</Checkbox>
 ```
 
 For anything else, `<a-checkbox>` is light-DOM — the **box is `::before`**, the
@@ -335,9 +327,9 @@ Target them with plain CSS, **per state** (an un-layered rule beats `@layer anta
 without `!important`). The classes below are just for the demos:
 
 <Preview gap="20px">
-  <Checkbox className="outlined" defaultChecked>Outlined</Checkbox>
-  <Checkbox className="customized" defaultChecked>Customized</Checkbox>
-  <Checkbox className="beautified" defaultChecked>Beautified</Checkbox>
+  <Checkbox className="outlined" defaultValue>Outlined</Checkbox>
+  <Checkbox className="customized" defaultValue>Customized</Checkbox>
+  <Checkbox className="beautified" defaultValue>Beautified</Checkbox>
   <style is:inline>{`
     a-checkbox.outlined:state(checked)::before { background: var(--checkbox-bg); border-color: light-dark(#5f4bc3, #7460d7); }
     a-checkbox.outlined:state(checked)::after { background-color: light-dark(#5f4bc3, #7460d7); }

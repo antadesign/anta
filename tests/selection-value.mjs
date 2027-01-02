@@ -37,7 +37,7 @@ const fixture = `
   const h=React.createElement;
   const app=(kind,props)=>{
     const common={id:'subject',name:'choice',...props};
-    if(kind==='Calendar'&&props.raw)return h('a-calendar',{id:'subject',name:'choice',state:props.value,'default-state':props.value===undefined?props.defaultValue:undefined},
+    if(kind==='Calendar'&&props.raw)return h('a-calendar',{id:'subject',name:'choice',...(props.value!==undefined?{VALUE:props.value}:{}),'default-value':props.value===undefined?props.defaultValue:undefined},
       ...['2026-10-08','2026-10-07'].map(date=>h('button',{type:'button','data-part':'day-cell','data-date':date},date)));
     if(kind==='Calendar')return h(Calendar,{locale:'en-US',...common});
     const options=[{value:'a',label:'A'},{value:'b',label:'B'},{value:'',label:'Empty'}];
@@ -58,7 +58,13 @@ before(async()=>{
     save(await compile({stdin:{contents:`${fixture}
       ${react?"import {hydrateRoot} from 'react-dom/client'":"import {render,hydrate} from 'preact'"};
       let root,kind,props;window.accept=false;window.reports=[];window.recoverableErrors=[];
-      const handlers=()=>({onStateChange:(e,d)=>{reports.push({type:'request',...d});if(accept&&props.value!==undefined)updateSelection({value:d.next??''})},onValueChange:(e,d)=>reports.push({type:'change',value:d.value})});
+      const handlers=()=>({
+        onStateChange:(e,d)=>{reports.push({type:'request',...d});},
+        onValueChange:value=>{
+          reports.push({type:'value',value});
+          if(accept&&props.value!==undefined)updateSelection({value});
+        },
+      });
       window.hydrateSelection=(k,p)=>{kind=k;props=p;configure(h,React.Fragment,React,{hydratingEvents:true});${react?"root=hydrateRoot(document.querySelector('#mount'),app(kind,{...handlers(),...props}),{onRecoverableError:e=>recoverableErrors.push(e.message)})":"hydrate(app(kind,{...handlers(),...props}),document.querySelector('#mount'))"}};
       window.updateSelection=updates=>{props={...props,...updates};const node=app(kind,{...handlers(),...props});${react?"root.render(node)":"render(node,document.querySelector('#mount'))"}};
     `,resolveDir},outfile:`${framework}.js`,format:'esm',alias,define:{'process.env.NODE_ENV':'"production"'}}),framework)
@@ -70,7 +76,7 @@ before(async()=>{
     res.setHeader('Content-Type',`${url.pathname.endsWith('.js')?'text/javascript':url.pathname.endsWith('.css')?'text/css':'text/html'}; charset=utf-8`)
     const [a]=valuesOf(kind),tag=tagOf(kind)
     const children=kind==='Calendar'?['2026-10-08','2026-10-07'].map(v=>`<button type="button" data-part="day-cell" data-date="${v}">${v}</button>`).join(''):['a','b',''].map(v=>`<${kind==='Tabs'?'a-tab':'a-radio'} value="${v}" tabindex="0">${v||'Empty'}</${kind==='Tabs'?'a-tab':'a-radio'}>`).join('')
-    const html=url.searchParams.has('raw')?`<${tag} id="subject" name="choice" default-state="${a}">${children}</${tag}>`:renderers.get(framework)(kind,{value:a,...(url.searchParams.has('raw-renderer')?{raw:true}:{})})
+    const html=url.searchParams.has('raw')?`<${tag} id="subject" name="choice" default-value="${a}">${children}</${tag}>`:renderers.get(framework)(kind,{value:a,...(url.searchParams.has('raw-renderer')?{raw:true}:{})})
     res.end(assets.get(url.pathname)??`<!doctype html><link rel="stylesheet" href="/${mode}.css"><script src="/boot.js"></script><form><main id="mount">${html}</main></form>`)
   })
   await new Promise(r=>server.listen(0,'127.0.0.1',r));origin=`http://127.0.0.1:${server.address().port}`
@@ -102,15 +108,15 @@ async function update(page,props){await page.evaluate(props=>updateSelection(pro
 async function inputs(page,updates){
   await page.locator('a-calendar,a-radio-group,a-tabs').evaluate((el,updates)=>{
     for(const [name,value] of Object.entries(updates)){
-      const attr=name==='value'?'state':'default-state';if(value==null)el.removeAttribute(attr);else el.setAttribute(attr,value)
+      const attr=name==='value'?'value':'default-value';if(value==null)el.removeAttribute(attr);else el.setAttribute(attr,value)
     }
   },updates)
 }
 async function noAliases(page){
-  for(const attr of ['value','defaultvalue','default-value'])assert.equal(await page.locator('a-calendar,a-radio-group,a-tabs').getAttribute(attr),null)
+  for(const attr of ['state','defaultvalue','default-state'])assert.equal(await page.locator('a-calendar,a-radio-group,a-tabs').getAttribute(attr),null)
 }
 for(const engine of engines)for(const mode of ['granular','bundle'])for(const kind of kinds) {
-  const name=`${engine.name()} ${mode} ${kind}`,[a,b]=valuesOf(kind),input='state',initial='default-state'
+  const name=`${engine.name()} ${mode} ${kind}`,[a,b]=valuesOf(kind),input='value',initial='default-value'
   test.fast(`${name}: authored inputs own control and uncontrolled picks keep authored attributes`,async t=>{
     const page=await pageFor(t,engine,mode,kind)
     const authored=await page.locator('a-calendar,a-radio-group,a-tabs').evaluate(el=>el.outerHTML)
@@ -119,7 +125,7 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
     await inputs(page,{value:a})
     assert.equal(await page.locator('a-calendar,a-radio-group,a-tabs').getAttribute(input),a)
     await pick(page,kind,b);assert.equal(await current(page),a)
-    await page.locator('a-calendar,a-radio-group,a-tabs').evaluate(el=>el.addEventListener('statechange',e=>{if(!e.detail.reason||e.detail.reason==='user'){if(e.detail.next==null)el.removeAttribute('state');else el.setAttribute('state',e.detail.next)}}))
+    await page.locator('a-calendar,a-radio-group,a-tabs').evaluate(el=>el.addEventListener('statechange',e=>{if(!e.detail.reason||e.detail.reason==='user'){if(e.detail.next==null)el.removeAttribute('value');else el.setAttribute('value',e.detail.next)}}))
     await pick(page,kind,b);assert.equal(await current(page),b)
     await pick(page,kind,a);assert.equal(await current(page),a)
     await inputs(page,{value:undefined,defaultValue:b})
@@ -151,21 +157,22 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
   })
   test(`${name}: accepts authored inputs before registration`,{tier:kind==='Calendar'&&mode==='granular'?'fast':'slow'},async t=>{
     const page=await pageFor(t,engine,mode,kind,undefined,false)
-    await inputs(page,{value:b,defaultValue:a})
-    if(kind==='Calendar')await page.locator('a-calendar').evaluate((el,{a,b})=>{
-      el.value=a;el.defaultValue=b
+    await inputs(page,{value:a,defaultValue:b})
+    await page.locator('a-calendar,a-radio-group,a-tabs').evaluate((el,{a,b,kind})=>{
+      el.value=b;el.defaultValue=a
+      if (kind !== 'Calendar') return
       window.detachedCalendar=el.cloneNode(true);detachedCalendar.removeAttribute('id')
-      detachedCalendar.setAttribute('state',b);detachedCalendar.setAttribute('default-state',a)
+      detachedCalendar.setAttribute('value',b);detachedCalendar.setAttribute('default-value',a)
       detachedCalendar.value=a;detachedCalendar.defaultValue=b
-    },{a,b})
+    },{a,b,kind})
     await page.evaluate(mode=>import(`/${mode}.js`),mode);await settled(page)
     if(kind==='Calendar'){
-      assert.deepEqual(await page.evaluate(()=>{customElements.upgrade(detachedCalendar);return {own:Object.hasOwn(detachedCalendar,'value')||Object.hasOwn(detachedCalendar,'defaultValue'),value:detachedCalendar.value,input:detachedCalendar.getAttribute('state'),initial:detachedCalendar.getAttribute('default-state')}}),{own:false,value:b,input:b,initial:a})
-      assert.equal(await page.evaluate(a=>{detachedCalendar.setAttribute('state',a);document.querySelector('form').append(detachedCalendar);const value=detachedCalendar.value;detachedCalendar.remove();return value},a),a)
+      assert.deepEqual(await page.evaluate(()=>{customElements.upgrade(detachedCalendar);return {own:Object.hasOwn(detachedCalendar,'value')||Object.hasOwn(detachedCalendar,'defaultValue'),value:detachedCalendar.value,input:detachedCalendar.getAttribute('value'),initial:detachedCalendar.getAttribute('default-value')}}),{own:false,value:a,input:a,initial:b})
+      assert.equal(await page.evaluate(a=>{detachedCalendar.setAttribute('value',a);document.querySelector('form').append(detachedCalendar);const value=detachedCalendar.value;detachedCalendar.remove();return value},a),a)
     }
     assert.equal(await current(page),b)
     assert.equal(await page.locator('a-calendar,a-radio-group,a-tabs').getAttribute(input),b)
-    assert.deepEqual(await page.locator('a-calendar,a-radio-group,a-tabs').evaluate(el=>({readOnly:Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set===undefined,defaultProperty:'defaultValue' in el})),{readOnly:true,defaultProperty:false})
+    assert.deepEqual(await page.locator('a-calendar,a-radio-group,a-tabs').evaluate(el=>({readOnly:Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),'value').set===undefined,defaultProperty:'defaultValue' in el})),{readOnly:false,defaultProperty:true})
     await noAliases(page)
     await inputs(page,{value:a})
     assert.equal(await current(page),a)
@@ -182,6 +189,7 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
     const page=await pageFor(t,engine,mode,kind,framework)
     await pick(page,kind,b);assert.equal(await current(page),a)
     assert.equal(await page.evaluate(()=>reports.filter(r=>r.type==='request').length),1)
+    assert.deepEqual(await page.evaluate(()=>reports.filter(r=>r.type==='value')),[{type:'value',value:b}])
     await page.evaluate(()=>{accept=true})
     await pick(page,kind,b);assert.equal(await current(page),b)
     await pick(page,kind,a);assert.equal(await current(page),a)
@@ -214,9 +222,9 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
     if(kind==='Tabs')assert.deepEqual(await page.locator('a-tabpanel:state(active)').allTextContents(),['Panel A'])
     await noAliases(page)
   })
-  if(kind==='Calendar')for(const framework of ['React','Preact'])test(`${name} ${framework}: raw state bindings acquire and release ownership without a value setter`,{tier:mode==='granular'?'fast':'slow'},async t=>{
+  if(kind==='Calendar')for(const framework of ['React','Preact'])test(`${name} ${framework}: raw selection bindings acquire and release ownership`,{tier:mode==='granular'?'fast':'slow'},async t=>{
     const page=await pageFor(t,engine,mode,kind,framework,true,true)
-    const attribute=()=>page.locator('a-calendar').getAttribute('state')
+    const attribute=()=>page.locator('a-calendar').getAttribute('value')
     assert.equal(await current(page),a)
     await update(page,{value:undefined});assert.equal(await attribute(),null)
     await update(page,{value:a});assert.equal(await attribute(),a)
@@ -225,7 +233,7 @@ for(const engine of engines)for(const mode of ['granular','bundle'])for(const ki
     assert.equal(await attribute(),'')
     await update(page,{value:undefined});assert.equal(await attribute(),null)
     await pick(page,kind,b);assert.equal(await current(page),b)
-    assert.deepEqual(await page.locator('a-calendar').evaluate(el=>({writable:Reflect.set(el,'value','2026-10-08'),value:el.value,hasDefaultValue:'defaultValue' in el})),{writable:false,value:b,hasDefaultValue:false})
+    assert.deepEqual(await page.locator('a-calendar').evaluate(el=>({writable:Reflect.set(el,'value','2026-10-08'),value:el.value,hasDefaultValue:'defaultValue' in el})),{writable:true,value:a,hasDefaultValue:true})
     await noAliases(page)
   })
 }

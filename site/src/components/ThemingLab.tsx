@@ -373,7 +373,7 @@ function preview(spec: ComponentSpec, mode: 'ref' | 'gen', tone: Tone, seed: str
     case 'checkbox':
       return (
         <div className={styles.col}>
-          <Checkbox defaultChecked tone={selVal} toneScope="selected" label="On · selected scope" />
+          <Checkbox defaultValue tone={selVal} toneScope="selected" label="On · selected scope" />
           <Checkbox tone={toneVal} label="Off · tone" />
         </div>
       )
@@ -454,9 +454,9 @@ function VarInput({ spec, d, v, onVar }: { spec: ComponentSpec; d: VarDef; v: Va
         size="small"
         label={d.label}
         value={draft}
-        onValueChange={(_e: any, a: any) => {
-          setDraft(a.value)
-          onVar(spec.id, d.key, a.value)
+        onValueChange={value => {
+          setDraft(value)
+          onVar(spec.id, d.key, value)
         }}
       />
       {d.tip ? <Tooltip>{d.tip}</Tooltip> : null}

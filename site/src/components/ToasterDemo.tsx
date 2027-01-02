@@ -21,7 +21,7 @@ export default function ToasterDemo() {
           trailing="ms"
           type="number"
           defaultValue="4000"
-          onValueChange={(_e, a) => setDuration(a.value)}
+          onValueChange={setDuration}
         />
       </div>
 

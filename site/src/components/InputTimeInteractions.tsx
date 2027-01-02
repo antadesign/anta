@@ -7,9 +7,9 @@ export default function InputTimeInteractions() {
   const [keep, setKeep] = useState(false)
   return <div className={styles.demo}>
     <InputTime label="Meeting" locale="en-US" value={value} clearable
-      onValueChange={(_, attrs) => setValue(attrs.value)}
+      onValueChange={setValue}
       onClearClick={event => { if (keep) event.preventDefault() }} />
-    <Checkbox checked={keep} onStateChange={(_, { next }) => setKeep(next === true)}>Keep the value when clearing</Checkbox>
+    <Checkbox value={keep} onValueChange={setKeep}>Keep the value when clearing</Checkbox>
     <Tag>{value || 'Incomplete time'}</Tag>
   </div>
 }

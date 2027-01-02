@@ -15,11 +15,6 @@ import { Tooltip } from "./Tooltip"
 type StateDetail = { next: string | null; prev: string | null }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed as the 2nd argument to `onValueChange`. */
-export interface TabsChangeAttrs {
-  value: string | null
-}
-
 /** One tab as a plain data object for the `options` array — the single source `Tabs`
  *  renders its strip from (like `RadioGroup`'s `options`). `Tabs` reads these fields to
  *  render the underlying `<a-tab>` (`tabindex`, `role`, and selection are all `Tabs`'
@@ -77,7 +72,7 @@ export interface TabsProps extends Omit<BaseProps, "onChange"> {
   /** Controlled active value — the tab `value` to mark selected (and, when a
    *  `<TabPanel value="…">` shares it, the panel to reveal). When set, you own
    *  selection: the strip renders exactly what this says, and a user pick only
-   *  *requests* a change via `onStateChange` — apply it by updating this prop.
+   *  *requests* a change via `onValueChange` — apply it by updating this prop.
    *  Leave undefined (and use `defaultValue`) for uncontrolled. */
   value?: string
   /** Initial active value for the uncontrolled case. After first render `Tabs`
@@ -89,8 +84,8 @@ export interface TabsProps extends Omit<BaseProps, "onChange"> {
   onStateChange?: (event: StateChangeEvent, detail: StateDetail) => void
   /** Fired *after* the active tab changes — a native `change` event. */
   onChange?: (event: Event) => void
-  /** Like `onChange`, but with a `{ value }` snapshot as the 2nd argument. */
-  onValueChange?: (event: Event, attrs: TabsChangeAttrs) => void
+  /** Called with the requested tab value when the user selects a tab. */
+  onValueChange?: (value: string) => void
   /** Focus entered the strip (any tab) — wired to `focusin` (focus lands on a tab,
    *  not the tablist). */
   onFocus?: (event: FocusEvent) => void
@@ -205,20 +200,13 @@ export const Tabs = ({
     const { event, detail } = nativeStateChange<StateDetail>(e)
     if (!detail) return
     onStateChange?.(event, detail)
-    if (controlled) return
     if (event.defaultPrevented) return
+    if (detail.next !== null) onValueChange?.(detail.next)
+    if (controlled) return
     setInternalValue(detail.next ?? undefined)
   }
 
-  const onchange =
-    onChange || onValueChange
-      ? (e: Event) => {
-          onChange?.(e)
-          onValueChange?.(e, { value: (e.currentTarget as any)?.value ?? null })
-        }
-      : undefined
-
-  const events = useNativeEventProps({ onstatechange, onchange, onfocusin: onFocus, onfocusout: onBlur })
+  const events = useNativeEventProps({ onstatechange, onchange: onChange, onfocusin: onFocus, onfocusout: onBlur })
 
   const vertical = orientation === "vertical"
   const focusValue =
@@ -232,13 +220,13 @@ export const Tabs = ({
       aria-label={label}
       aria-orientation={vertical ? "vertical" : undefined}
       aria-disabled={disabled ? "true" : undefined}
-      // Controlled → drive the element's `state`. Uncontrolled → seed `default-state`
+      // Controlled → drive the element's `value`. Uncontrolled → seed `default-value`
       // and let the ELEMENT own selection (off-DOM via each tab's `selected` property)
       // — so the strip works even unhydrated or hand-assembled. Either way the panels
       // read the value from here, and the wrapper's mirror (kept current via
       // `onstatechange`) feeds the roving `tabindex`.
-      state={controlled ? value : undefined}
-      default-state={!controlled ? defaultValue : undefined}
+      {...(controlled ? { VALUE: value } : {})}
+      default-value={!controlled ? defaultValue : undefined}
       priority={priority && priority !== "primary" ? priority : undefined}
       tone={neutralToneAttr(tone)}
       size={size && size !== "medium" ? size : undefined}

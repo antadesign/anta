@@ -308,7 +308,7 @@ export default function HomeButtonPlayground() {
               round
               tone="brand"
               toneScope="selected"
-              checked={trailing}
+              value={trailing}
               onStateChange={(_, { next }) => updatePreview({ trailing: next })}
             />
           </div>
@@ -332,7 +332,7 @@ export default function HomeButtonPlayground() {
 
         <div className={`${styles.cell} ${styles.labelCell}`}>
           <div className={styles.cellHeading}><span>Label</span></div>
-          <Input data-demo-label aria-label="Button label" size="small" value={label} onValueChange={(_, { value }) => updatePreview({ label: value })} />
+          <Input data-demo-label aria-label="Button label" size="small" value={label} onValueChange={value => updatePreview({ label: value })} />
         </div>
 
         <div className={styles.cell}>
@@ -358,7 +358,7 @@ export default function HomeButtonPlayground() {
             round
             tone="brand"
             toneScope="selected"
-            checked={loading}
+            value={loading}
             onStateChange={(_, { next }) => updatePreview({ loading: next })}
           />
           <Switch
@@ -369,7 +369,7 @@ export default function HomeButtonPlayground() {
             round
             tone="brand"
             toneScope="selected"
-            checked={disabled}
+            value={disabled}
             onStateChange={(_, { next }) => updatePreview({ disabled: next })}
           />
         </div>

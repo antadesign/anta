@@ -344,7 +344,7 @@ function Demo() {
 
   return (
     <div className={styles.demo}>
-      <Checkbox checked={contain} onStateChange={(_, { next }) => setContain(next === true)}>
+      <Checkbox value={contain} onValueChange={setContain}>
         Contain tooltip events
       </Checkbox>
       <div ref={parent} className={styles.parent} onClick={() => setClicks(count => count + 1)}>

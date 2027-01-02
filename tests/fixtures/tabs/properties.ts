@@ -9,7 +9,7 @@ const tabs = extract(state => {
   const strip = state.document.getElementById(record.id)! as HTMLElement & { value: string }
   return {
     ...record,
-    attributeValue: strip.getAttribute('state'),
+    attributeValue: strip.getAttribute('value'),
     elementValue: strip.value,
     renderedDisabled: strip.hasAttribute('disabled'),
     modalOpen: !!state.document.querySelector('a-dialog[state="open"]'),

@@ -12,18 +12,6 @@ type StateReason = "user" | "reset" | "restore"
 type StateDetail = { next: string | null; prev: string | null; reason: StateReason }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new value plus the
- *  field name, so you don't poke at `event.target`. Mirrors `Input`/`Checkbox`. */
-export interface RadioChangeAttrs {
-  value: string | null
-  name?: string
-}
-
-const radioAttrsOf = (el: any): RadioChangeAttrs => ({
-  value: el?.value ?? null,
-  name: el?.getAttribute?.("name") ?? undefined,
-})
-
 /** One option in a `<RadioGroup>`. The wrapper renders an `<a-radio>` per entry. */
 export interface RadioOption extends OptionPresentationProps {
   /** This option's identity and the value submitted when it's selected.
@@ -50,7 +38,7 @@ export interface RadioGroupProps extends Omit<BaseProps, "children" | "onChange"
    *  `selected` / roving `tabindex` / `role` declaratively. */
   options: RadioOption[]
   /** Controlled selected value. The group follows this prop and reports a
-   *  requested change through `onStateChange`. Leave it undefined for
+   *  requested change through `onValueChange`. Leave it undefined for
    *  uncontrolled use. */
   value?: string
   /** Initial selected value for uncontrolled use. */
@@ -67,9 +55,8 @@ export interface RadioGroupProps extends Omit<BaseProps, "children" | "onChange"
    *  counterpart to `onStateChange`). Not cancelable; for a controlled group it
    *  fires once you've updated `value`. */
   onChange?: (event: Event) => void
-  /** Like `onChange`, but with a `{ value, name }` snapshot as the second argument,
-   *  matching `Input`. */
-  onValueChange?: (event: Event, attrs: RadioChangeAttrs) => void
+  /** Reports the next selection requested by the user. */
+  onValueChange?: (value: string) => void
   /** Fired when focus enters the group (any option) — wired to `focusin`, since
    *  focus lands on an individual option, not the group element itself. */
   onFocus?: (event: FocusEvent) => void
@@ -125,7 +112,7 @@ export interface RadioGroupProps extends Omit<BaseProps, "children" | "onChange"
  * `tabindex` on re-render. (Hand-assembling raw `<a-radio-group>` / `<a-radio>`
  * also works — see the element docs — this wrapper is the ergonomic path.)
  *
- * Controlled (`value` + `onStateChange`) or uncontrolled (`defaultValue`); either
+ * Controlled (`value` + `onValueChange`) or uncontrolled (`defaultValue`); either
  * way the wrapper holds the value so it can compute the roving `tabindex`.
  *
  * Requires `@antadesign/anta/elements` (client-side only).
@@ -181,6 +168,7 @@ export const RadioGroup = ({
     const { event, detail } = nativeStateChange<StateDetail>(e)
     if (!detail) return
     onStateChange?.(event, detail)
+    if (detail.reason === "user" && !event.defaultPrevented && detail.next !== null) onValueChange?.(detail.next)
     if (controlled) return
     // Mirror every change (pick / reset / restore) so the roving tabindex follows
     // the element's selection. The only case we skip is a *vetoed* user pick;
@@ -190,16 +178,7 @@ export const RadioGroup = ({
     setInternalValue(detail.next ?? undefined)
   }
 
-  // Native `change` (post-apply). `onValueChange` adds the value snapshot.
-  const onchange =
-    onChange || onValueChange
-      ? (e: Event) => {
-          onChange?.(e)
-          onValueChange?.(e, radioAttrsOf(e.currentTarget))
-        }
-      : undefined
-
-  const events = useNativeEventProps({ onstatechange, onchange, onfocusin: onFocus, onfocusout: onBlur })
+  const events = useNativeEventProps({ onstatechange, onchange: onChange, onfocusin: onFocus, onfocusout: onBlur })
 
   return (
     <a-radio-group
@@ -208,13 +187,13 @@ export const RadioGroup = ({
       aria-labelledby={label ? labelId : undefined}
       aria-describedby={hint ? hintId : undefined}
       {...rest}
-      // Controlled → drive the element's `state`. Uncontrolled → seed `default-state`
+      // Controlled → drive the element's `value`. Uncontrolled → seed `default-value`
       // and let the ELEMENT own selection (it self-applies on pick, off-DOM via each
       // radio's `selected` property) — so a radio works even unhydrated (static docs
       // preview) or hand-assembled. Either way the wrapper's selection mirror (kept
       // current via `onstatechange`) is what feeds the roving `tabindex` below.
-      state={controlled ? value : undefined}
-      default-state={!controlled ? defaultValue : undefined}
+      {...(controlled ? { VALUE: value } : {})}
+      default-value={!controlled ? defaultValue : undefined}
       name={name}
       status={status && status !== "neutral" ? status : undefined}
       tone={neutralToneAttr(tone)}

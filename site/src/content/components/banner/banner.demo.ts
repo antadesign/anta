@@ -22,7 +22,7 @@ function Demo() {
 
   return (
     <div style={{ display: 'grid', gap: 12, width: '100%' }}>
-      <Checkbox checked={accept} onStateChange={(_, { next }) => setAccept(next === true)}>
+      <Checkbox value={accept} onValueChange={setAccept}>
         Accept dismissal requests
       </Checkbox>
       <Banner

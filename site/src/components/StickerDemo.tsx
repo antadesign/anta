@@ -78,7 +78,7 @@ export default function StickerDemo() {
         <Input
           type="search"
           value={query}
-          onValueChange={(_e, { value }) => setQuery(value)}
+          onValueChange={value => setQuery(value)}
           placeholder={`Search ${STICKERS.length} stickers…`}
           aria-label="Search stickers"
           style={{ width: '100%' }}

@@ -1,3 +1,4 @@
+import { reflectSelectionInput, upgradeValueProperties } from "./value-input";
 import { applyAccessibilityRelations, HTMLElementBase } from "../anta_helpers";
 import "./a-switch.css";
 
@@ -6,15 +7,18 @@ type SwitchState = "checked" | "unchecked";
 const parseState = (value: string | null): SwitchState =>
   value === "checked" ? "checked" : "unchecked";
 
+const parseValue = (value: string | null): SwitchState =>
+  value === "true" ? "checked" : "unchecked";
+
 /**
  * `<a-switch>` — a form-associated binary control for an immediate setting.
  * State is held in ElementInternals, so the checked visual is available to CSS
- * through `:state(checked)` without exposing a mutable host attribute. `state`
- * is the controlled value; `default-state` is the uncontrolled initial value.
+ * through `:state(checked)` without exposing a mutable host attribute. `value`
+ * is the controlled value; `default-value` is the uncontrolled initial value.
  */
 export class ASwitchElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["value", "default-value", "form-value"];
 
   private internals?: ElementInternals;
   private currentState: SwitchState = "unchecked";
@@ -23,9 +27,28 @@ export class ASwitchElement extends HTMLElementBase {
   private alive = false;
   private accessibilityObserver?: MutationObserver;
 
-  /** Current checked value. Write through the `state` attribute instead. */
+  /** Current checked value. Write through the `value` attribute instead. */
   get checked(): boolean {
     return this.currentState === "checked";
+  }
+
+  /** Applied selection. */
+  get value(): boolean {
+    return this.checked;
+  }
+
+  set value(value: boolean | "true" | "false" | null | undefined) {
+    reflectSelectionInput(this, "value", value == null ? null : String(value));
+  }
+
+  /** Selection restored by an uncontrolled form reset. */
+  get defaultValue(): boolean {
+    const value = this.getAttribute("default-value");
+    return value === "true";
+  }
+
+  set defaultValue(value: boolean | "true" | "false" | null | undefined) {
+    reflectSelectionInput(this, "default-value", value == null ? null : String(value));
   }
 
   constructor() {
@@ -38,6 +61,7 @@ export class ASwitchElement extends HTMLElementBase {
         this.click();
       }
     });
+    upgradeValueProperties(this);
   }
 
   connectedCallback() {
@@ -59,13 +83,13 @@ export class ASwitchElement extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string) {
-    if (name === "state") {
-      if (!this.hasAttribute("state")) {
+    if (name === "value") {
+      if (!this.hasAttribute("value")) {
         this.dirty = true;
         this.paint();
         return;
       }
-      const next = parseState(this.getAttribute("state"));
+      const next = parseValue(this.getAttribute("value"));
       const changed = next !== this.currentState;
       this.currentState = next;
       this.paint();
@@ -73,7 +97,7 @@ export class ASwitchElement extends HTMLElementBase {
       return;
     }
 
-    if (name === "default-state" && !this.#isControlled && !this.dirty) this.seed();
+    if (name === "default-value" && !this.#isControlled && !this.dirty) this.seed();
     this.paint();
   }
 
@@ -82,12 +106,12 @@ export class ASwitchElement extends HTMLElementBase {
   }
 
   get #isControlled() {
-    return this.hasAttribute("state");
+    return this.hasAttribute("value");
   }
 
   private seed() {
-    this.currentState = parseState(
-      this.getAttribute("state") ?? this.getAttribute("default-state"),
+    this.currentState = parseValue(
+      this.getAttribute("value") ?? this.getAttribute("default-value"),
     );
   }
 
@@ -124,7 +148,7 @@ export class ASwitchElement extends HTMLElementBase {
     if (this.currentState === "checked") internals?.states?.add("checked");
     internals.ariaChecked = this.currentState === "checked" ? "true" : "false";
     internals.setFormValue?.(
-      this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
+      this.currentState === "checked" ? (this.getAttribute("form-value") ?? "on") : null,
       this.currentState,
     );
   }

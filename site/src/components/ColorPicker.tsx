@@ -75,9 +75,9 @@ function Chan({ label, val, onVal, tip }: { label: string; val: string; onVal: (
         size="small"
         label={label}
         value={draft}
-        onValueChange={(_e: any, a: any) => {
-          setDraft(a.value)
-          onVal(a.value)
+        onValueChange={value => {
+          setDraft(value)
+          onVal(value)
         }}
       />
       {tip ? <Tooltip>{tip}</Tooltip> : null}
@@ -277,13 +277,10 @@ export default function ColorPicker({
                   label="Hex"
                   value={hexDraft}
                   placeholder="#rrggbb"
-                  onValueChange={(e: any, a: any) => {
-                    // Draft tracks every keystroke so the field shows what's typed,
-                    // but the color commits only on `change` (blur / Enter). Committing
-                    // on each keystroke let a valid intermediate (e.g. `#5f4`) round-trip
-                    // through `hex` and rewrite the field mid-edit.
-                    setHexDraft(a.value)
-                    if (e.type === 'change' && chroma.valid(a.value)) setOklch(safeOklch(chroma(a.value).oklch(), h))
+                  onValueChange={setHexDraft}
+                  onChange={event => {
+                    const value = event.currentTarget.value
+                    if (chroma.valid(value)) setOklch(safeOklch(chroma(value).oklch(), h))
                   }}
                 />
               </div>

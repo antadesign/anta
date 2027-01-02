@@ -510,7 +510,7 @@ for(const engine of engines) for(const mode of ['granular','bundle']) {
     await page.locator('head').evaluate(head=>{const link=document.createElement('link');link.rel='stylesheet';link.href='/truncation.css';head.append(link)})
     await page.waitForFunction(()=>[...document.styleSheets].some(sheet=>sheet.href?.endsWith('/truncation.css')))
     for(const part of ['a-tab-label','a-step-hint']) {
-      await mount(page,`<a-steps><a-tabs data-steps priority="secondary" default-state="draft"><a-tab id="anchor" value="draft"><a-step-marker>1</a-step-marker><a-step-desc><${part} class="single-line-target">Short text</${part}></a-step-desc><a-tooltip truncated-only delay="30">Full step text</a-tooltip></a-tab></a-tabs></a-steps>`)
+      await mount(page,`<a-steps><a-tabs data-steps priority="secondary" default-value="draft"><a-tab id="anchor" value="draft"><a-step-marker>1</a-step-marker><a-step-desc><${part} class="single-line-target">Short text</${part}></a-step-desc><a-tooltip truncated-only delay="30">Full step text</a-tooltip></a-tab></a-tabs></a-steps>`)
       const target=page.locator('.single-line-target')
       const overflow=await target.evaluate(n=>({x:n.scrollWidth-n.clientWidth,y:n.scrollHeight-n.clientHeight}))
       assert.ok(overflow.x<=1)

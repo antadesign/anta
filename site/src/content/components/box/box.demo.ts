@@ -18,7 +18,7 @@ function Demo() {
         min={120}
         max={420}
         valueSuffix="px"
-        onValueChange={(_, { value }) => setWidth(value)}
+        onValueChange={value => setWidth(value)}
       />
 
       <Box

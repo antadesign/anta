@@ -13,7 +13,7 @@ const calendar = extract(state => {
     ...record,
     focusedDate: grid.contains(state.document.activeElement)
       ? state.document.activeElement?.getAttribute('data-date') ?? null : null,
-    attributeValue: grid.getAttribute('state'),
+    attributeValue: grid.getAttribute('value'),
     elementValue: grid.value,
     renderedDisabled: grid.hasAttribute('disabled'),
     month: root.querySelector('[data-part="heading"]')!.textContent,
@@ -111,14 +111,14 @@ const inputDate = extract(state => {
   const control = host.shadowRoot!.querySelector('input')!
   const picker = host.nextElementSibling! as HTMLElement & { isOpen: boolean }
   const active = state.document.activeElement
-  const [year, month, day] = record.value.split('-')
+  const [year, month, day] = record.value?.split('-') ?? []
   return {
     ...record,
     renderedDisabled: host.hasAttribute('disabled'),
     nativeDisabled: control.disabled,
     text: control.value,
     open: picker.isOpen,
-    pickerValue: picker.querySelector('a-calendar')?.getAttribute('state') ?? null,
+    pickerValue: picker.querySelector('a-calendar')?.getAttribute('value') ?? null,
     modalOpen: !!state.document.querySelector('a-dialog[state="open"]'),
     fieldFocused: host.shadowRoot!.activeElement === control,
     focusedDate: picker.contains(active) ? active?.getAttribute('data-date') ?? null : null,

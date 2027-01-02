@@ -13,7 +13,7 @@ export interface SliderMarker {
 export type SliderRangeValue = [number, number]
 export type SliderValue = number | SliderRangeValue
 
-/** Snapshot passed to `onValueChange` and `onValueCommit`. */
+/** Snapshot in the DOM event detail and passed to `onValueCommit`. */
 export interface SliderChangeAttrs<T extends SliderValue = number> {
   value: T
   min: number
@@ -103,7 +103,7 @@ export interface SliderProps extends BaseProps, DOMEventHandlers {
    * constraints; the element's `value` remains the applied value. Controlled
    * sliders accept by updating `value` and reject by leaving it unchanged.
    * Events are notifications; `preventDefault()` does not veto a value request. */
-  onValueChange?: (event: any, attrs: SliderChangeAttrs<SliderValue>) => void
+  onValueChange?: (value: SliderValue, attrs: Omit<SliderChangeAttrs<SliderValue>, 'value'>) => void
   /** Reports the final requested value after a drag, cancellation, or capture loss,
    * and after each keyboard step. `onChange` runs first. A drag ending at its
    * starting value is silent. Controlled requests can commit without being accepted.
@@ -118,7 +118,7 @@ type TypedSliderProps<T extends SliderValue> = Omit<
 > & {
   value?: T
   defaultValue?: T
-  onValueChange?: (event: any, attrs: SliderChangeAttrs<T>) => void
+  onValueChange?: (value: T, attrs: Omit<SliderChangeAttrs<T>, 'value'>) => void
   onValueCommit?: (event: any, attrs: SliderChangeAttrs<T>) => void
 }
 
@@ -221,7 +221,10 @@ export const Slider = <T extends SliderValue = number>({
     ? (event: any) => {
         const attrs = attrsOf<T>(event)
         onInput?.(event)
-        if (attrs) onValueChange?.(event, attrs)
+        if (attrs) {
+          const { value, ...details } = attrs
+          onValueChange?.(value, details)
+        }
       }
     : undefined
   const handleChange = onChange || onValueCommit
