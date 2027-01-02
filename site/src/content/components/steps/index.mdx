@@ -104,7 +104,7 @@ position and show their number unless you provide a custom marker. In this examp
 Use `defaultValue` to choose the initial phase and let `Steps` manage selection.
 When neither `defaultValue` nor `value` is supplied, the first option is selected.
 
-Use `value` with `onStateChange` when the application needs to validate a phase,
+Use `value` with `onValueChange` when the application needs to validate a phase,
 update a route, or coordinate other content. Selection and process state remain
 separate. `Steps` does not complete work or enable future phases automatically.
 
@@ -134,7 +134,7 @@ function Demo() {
         value={value}
         label="Release progress"
         options={options}
-        onStateChange={(_event, { next }) => next && setValue(next)}
+        onValueChange={setValue}
       />
       <Button
         style={{ marginTop: '16px' }}
@@ -182,7 +182,7 @@ function Demo() {
         tone="brand"
         label="Deployment progress"
         options={options}
-        onStateChange={(_event, { next }) => next && setValue(next)}
+        onValueChange={setValue}
       />
       <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
         <Button

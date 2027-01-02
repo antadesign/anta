@@ -65,7 +65,7 @@ position and show their number unless you provide a custom marker. In this examp
 Use `defaultValue` to choose the initial phase and let `Steps` manage selection.
 When neither `defaultValue` nor `value` is supplied, the first option is selected.
 
-Use `value` with `onStateChange` when the application needs to validate a phase,
+Use `value` with `onValueChange` when the application needs to validate a phase,
 update a route, or coordinate other content. Selection and process state remain
 separate. `Steps` does not complete work or enable future phases automatically.
 
@@ -91,7 +91,7 @@ function Demo() {
         value={value}
         label="Release progress"
         options={options}
-        onStateChange={(_event, { next }) => next && setValue(next)}
+        onValueChange={setValue}
       />
       <Button
         style={{ marginTop: '16px' }}
@@ -135,7 +135,7 @@ function Demo() {
         tone="brand"
         label="Deployment progress"
         options={options}
-        onStateChange={(_event, { next }) => next && setValue(next)}
+        onValueChange={setValue}
       />
       <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
         <Button
@@ -463,7 +463,7 @@ with a border:
 | `renderMarker?` | (option, state) => ReactNode | — | Builds a custom marker from a step and its current state. A returned node replaces `marker` and the built-in state marker; return `undefined` to use those fallbacks, or `null` for an empty ring. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size — small 24px · medium 28px · large 32px tall, matching Button's control heights and label line heights. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| '' | 'neutral' | Tone applied to every step without its own `tone`. Error steps stay critical and disabled steps stay neutral. |
-| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onStateChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
+| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onValueChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
 
 ## Step option props
 

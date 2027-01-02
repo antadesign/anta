@@ -15,7 +15,6 @@ import { Tooltip } from "./Tooltip"
 type StateDetail = { next: string | null; prev: string | null }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-
 /** One tab as a plain data object for the `options` array — the single source `Tabs`
  *  renders its strip from (like `RadioGroup`'s `options`). `Tabs` reads these fields to
  *  render the underlying `<a-tab>` (`tabindex`, `role`, and selection are all `Tabs`'
@@ -73,7 +72,7 @@ export interface TabsProps extends Omit<BaseProps, "onChange"> {
   /** Controlled active value — the tab `value` to mark selected (and, when a
    *  `<TabPanel value="…">` shares it, the panel to reveal). When set, you own
    *  selection: the strip renders exactly what this says, and a user pick only
-   *  *requests* a change via `onStateChange` — apply it by updating this prop.
+   *  *requests* a change via `onValueChange` — apply it by updating this prop.
    *  Leave undefined (and use `defaultValue`) for uncontrolled. */
   value?: string
   /** Initial active value for the uncontrolled case. After first render `Tabs`

@@ -213,7 +213,7 @@ const [tab, setTab] = useState('summary')
 <Tabs
   label="Report"
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'summary', label: 'Summary' },
     { value: 'activity', label: 'Activity' },
@@ -249,16 +249,15 @@ the active tab after interaction:
 />
 ```
 
-**Controlled.** Pass `value` (an option's `value`) and `onStateChange`.
-`onStateChange` fires before the change applies. Set `value` to the new tab to
-accept it, or leave it unchanged to reject it.
+**Controlled.** Pass the selected option’s `value` and update it in
+`onValueChange` when you accept a pick.
 
 ```tsx
 const [tab, setTab] = useState('overview')
 
 <Tabs
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'overview', label: 'Overview' },
     { value: 'activity', label: 'Activity' },
@@ -284,13 +283,13 @@ control, Tab reaches that control directly.
 ## Routing
 
 To use Tabs for routes, control `value` from the current path and navigate in
-`onStateChange`. It reports the requested destination before the route changes.
+`onValueChange`. It reports the requested destination before the route changes.
 The router renders the content, so omit `TabPanel` children.
 
 ```tsx
 <Tabs
   value={pathname}
-  onStateChange={(_e, { next }) => next && navigation.navigate(next)}
+  onValueChange={next => navigation.navigate(next)}
   options={[
     { value: '/settings/profile', label: 'Profile' },
     { value: '/settings/billing', label: 'Billing' },
@@ -349,7 +348,7 @@ report focus entering and leaving the strip.
 | `round?` | boolean \| number \| string | — | Fully-round the tabs, the sliding indicator, and the primary track. Applies strip-wide; a single tab's `round` rounds just that tab. A `number` (px) or CSS length string sets that radius on all three. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size — small 24px · medium 28px · large 32px tall, matching Button's control heights and label line heights. |
 | `tone?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Tone applied to the selected indicator/label, or any literal CSS color for a one-off custom tone (derived in oklch). Named tones track light/dark. |
-| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onStateChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
+| `value?` | string | — | Controlled active value — the tab `value` to mark selected (and, when a `<TabPanel value="…">` shares it, the panel to reveal). When set, you own selection: the strip renders exactly what this says, and a user pick only *requests* a change via `onValueChange` — apply it by updating this prop. Leave undefined (and use `defaultValue`) for uncontrolled. |
 
 ## Tab option props
 

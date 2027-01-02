@@ -368,7 +368,7 @@ const [tab, setTab] = useState('summary')
 <Tabs
   label="Report"
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'summary', label: 'Summary' },
     { value: 'activity', label: 'Activity' },
@@ -412,16 +412,15 @@ the active tab after interaction:
 </Col>
 <Col>
 
-**Controlled.** Pass `value` (an option's `value`) and `onStateChange`.
-`onStateChange` fires before the change applies. Set `value` to the new tab to
-accept it, or leave it unchanged to reject it.
+**Controlled.** Pass the selected option’s `value` and update it in
+`onValueChange` when you accept a pick.
 
 ```tsx folded
 const [tab, setTab] = useState('overview')
 
 <Tabs
   value={tab}
-  onStateChange={(_event, { next }) => { if (next !== null) setTab(next) }}
+  onValueChange={setTab}
   options={[
     { value: 'overview', label: 'Overview' },
     { value: 'activity', label: 'Activity' },
@@ -450,13 +449,13 @@ control, Tab reaches that control directly.
 <Disclosure title="Routing">
 
 To use Tabs for routes, control `value` from the current path and navigate in
-`onStateChange`. It reports the requested destination before the route changes.
+`onValueChange`. It reports the requested destination before the route changes.
 The router renders the content, so omit `TabPanel` children.
 
 ```tsx folded
 <Tabs
   value={pathname}
-  onStateChange={(_e, { next }) => next && navigation.navigate(next)}
+  onValueChange={next => navigation.navigate(next)}
   options={[
     { value: '/settings/profile', label: 'Profile' },
     { value: '/settings/billing', label: 'Billing' },
