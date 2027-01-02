@@ -14,13 +14,18 @@
     /* atan2 gives a unitless ratio for the two lengths, including rem at the user's font size. */
     --_fit: round(down, tan(atan2(calc(100cqi + var(--_gap)), calc(9rem + var(--_gap)))), 1);
     --_tracks: clamp(1, var(--_fit), var(--_requested-tracks));
-    --_column: minmax(0, 1fr);
+    --_track-min: 0px;
+    --_column: minmax(var(--_track-min), 1fr);
     display: grid;
     grid-template-columns: repeat(var(--_tracks), var(--_column));
     gap: var(--_gap);
   }
 
-  a-form-group[wrap="never"]::part(grid) { --_tracks: var(--_requested-tracks); }
+  a-form-group[wrap="never"]::part(grid) {
+    --_tracks: var(--_requested-tracks);
+    /* Let authored field minimums contribute to the width of their tracks. */
+    --_track-min: min-content;
+  }
 
   a-form-group::part(cell) {
     --_span: min(var(--_field-span), var(--_tracks));
@@ -50,7 +55,7 @@
 
   @container anta-form-group (min-width: 24rem) {
     a-form-group[label-position="start"]::part(grid) {
-      --_column: fit-content(10rem) minmax(0, 1fr);
+      --_column: fit-content(10rem) minmax(var(--_track-min), 1fr);
     }
     a-form-group[label-position="start"]::part(cell) {
       grid-column: span calc(2 * var(--_span));

@@ -55,22 +55,20 @@ Nest a group where the row changes. The street address fills its row. In the nex
 
 ## Keep a row together
 
-Use `wrap="never"` to keep the three fields on one row as the group narrows. Here each name field gets at least 9rem. When the three fields and their gaps exceed the available width, scroll horizontally to reach the last field.
+Use `wrap="never"` to keep the three fields on one row as the group narrows. Give each Input a minimum width with a class. The parent scrolls horizontally when the fields need more room.
 
 ```tsx
-<FormGroup className="name-row" cols="3" wrap="never">
-  <Input label="First name" name="first" autoComplete="given-name" />
-  <Input label="Middle name" name="middle" autoComplete="additional-name" />
-  <Input label="Last name" name="last" autoComplete="family-name" />
-</FormGroup>
+<div style={{ overflowX: 'auto' }}>
+  <FormGroup cols="3" wrap="never">
+    <Input className="name-field" label="First name" name="first" autoComplete="given-name" />
+    <Input className="name-field" label="Middle name" name="middle" autoComplete="additional-name" />
+    <Input className="name-field" label="Last name" name="last" autoComplete="family-name" />
+  </FormGroup>
+</div>
 ```
 
 ```css
-.name-row::part(grid) {
-  grid-template-columns: repeat(3, minmax(9rem, 1fr));
-  min-inline-size: 0;
-  overflow-x: auto;
-}
+.name-field { min-width: 9rem; }
 ```
 
 ## Component props
@@ -85,7 +83,7 @@ Use `wrap="never"` to keep the three fields on one row as the group narrows. Her
 
 In raw HTML, use `<a-form-group cols="3" label-position="start">` and register `@antadesign/anta/elements/a-form-group`. The full bundle includes the element.
 
-The group uses its container width to wrap. Size it through the surrounding layout. The grid and individual cells are available as `::part(grid)` and `::part(cell)`.
+Size the group through its surrounding layout. Apply field-specific styles directly to the fields.
 
 ## Example
 

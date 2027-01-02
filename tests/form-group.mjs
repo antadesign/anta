@@ -55,6 +55,25 @@ for (const engine of componentEngines([chromium, webkit])) {
     ;[city, state, postal] = await geometry(250)
     assert.equal(city.y, postal.y)
 
+    await page.addStyleTag({ content: '.name-field { min-width: 9rem } form { overflow-x: auto; width: 250px }' })
+    await group.locator('a-input').evaluateAll(fields => fields.forEach(field => field.classList.add('name-field')))
+    for (const cols of ['3', '2 1 1']) {
+      await group.evaluate((el, cols) => el.setAttribute('cols', cols), cols)
+      const fields = await geometry(250)
+      for (const [i, field] of fields.entries()) {
+        assert.ok(field.width >= 144)
+        assert.equal(field.y, fields[0].y)
+        if (i) assert.ok(field.x >= fields[i - 1].x + fields[i - 1].width)
+      }
+      const scrolled = await page.locator('form').evaluate(form => {
+        form.scrollLeft = form.scrollWidth
+        return form.scrollLeft
+      })
+      assert.ok(scrolled > 0, 'the containing form scrolls to the last field')
+    }
+    await group.locator('a-input').evaluateAll(fields => fields.forEach(field => field.classList.remove('name-field')))
+    await page.locator('form').evaluate(form => { form.style.width = 'auto' })
+
     await group.evaluate(el => {
       el.setAttribute('cols', '3')
       el.querySelector('[slot="label"]').textContent = 'City or municipality where the parcel should be delivered'
