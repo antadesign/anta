@@ -55,7 +55,8 @@ const guideGroups = navigationGroups.filter(group => !group.title)
 const componentGroups = navigationGroups.filter(group => group.title)
 const currentPage = catalog.find((page) => (page.path.replace(/\/+$/, '') || '/') === path)
 const isComponentOrPackage = currentPage?.kind === 'component' || currentPage?.kind === 'package'
-const sidebarSection = isComponentOrPackage ? 'components' : 'get-started'
+const inComponentNavigation = componentGroups.some(group => group.pages.includes(currentPage))
+const sidebarSection = isComponentOrPackage || inComponentNavigation ? 'components' : 'get-started'
 const parentPages = []
 for (let parentKey = currentPage?.parentKey; parentKey;) {
   const parent = catalog.find((page) => page.key === parentKey)
