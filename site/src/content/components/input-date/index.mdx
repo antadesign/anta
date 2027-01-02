@@ -47,6 +47,9 @@ separators. While you type, a complete numeric date updates the calendar and
 calls `onValueChange`. For example, typing `1/2/2026` in `en-US` reports
 `2026-01-02` on the last digit. Press <kbd>Enter</kbd> or leave the field to
 resolve shorthand such as `1/2/26` or `Jan 2` and apply the display format.
+When a partial or invalid draft replaces a date, `onValueChange` reports `''`
+once. Bind it to the form library’s setter to clear the stored date. To read
+the text exactly as typed, use `event.currentTarget.value` in `onInput`.
 An unrecognized entry stays visible and blocks native form submission. The
 field shows the format hint on blur, Enter, or a validation attempt.
 

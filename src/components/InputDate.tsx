@@ -9,6 +9,7 @@ import { isComposingKey, isModifiedNavigationKey, useValueMirror } from '../anta
 import { useNativeEventProps } from '../native-event-props'
 import { Temporal } from 'temporal-polyfill'
 import type { BaseProps } from '../general_types'
+import type { AInputElement } from '../elements/a-input'
 import type { IconShape } from '../elements/a-icon.shapes'
 import {
   parseISODate,
@@ -105,9 +106,14 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
   /** Force the time cycle when `time` is on: `true` for 12-hour (AM/PM), `false`
    *  for 24-hour. Omit to follow the locale (`en-US` → 12-hour, most others → 24). */
   hour12?: boolean
+  /** Fires on each text edit. Read the literal draft from `event.currentTarget.value`. */
+  onInput?: (event: Event & { currentTarget: AInputElement }) => void
+  /** Fires when the text field commits an edit. */
+  onChange?: (event: Event & { currentTarget: AInputElement }) => void
   /** Reports the next ISO value and field name when a typed date resolves,
    *  a calendar or time selection changes, or the field is cleared (`''`).
-   *  An unreadable draft stays in the field and has no value to report. */
+   *  An incomplete or invalid edit reports `''` when it replaces a date.
+   *  Read the typed text in `onInput`. */
   onValueChange?: (value: string, attrs: InputDateChangeAttrs) => void
   /** Fires when the text field loses focus. */
   onBlur?: (event: FocusEvent) => void
@@ -159,6 +165,8 @@ export const InputDate = ({
   time,
   hour12,
   onValueChange,
+  onInput,
+  onChange,
   onBlur,
   className,
   style,
@@ -232,7 +240,7 @@ export const InputDate = ({
   const [lastValue, setLastValue] = useState(current)
   if (current !== lastValue) {
     setLastValue(current)
-    if (draft?.finished || draftValue !== (current ?? '')) {
+    if ((draft?.finished && draftValue !== null) || (draftValue ?? '') !== (current ?? '')) {
       setDraft(undefined)
       setShowError(false)
     }
@@ -276,8 +284,9 @@ export const InputDate = ({
     edit.latest = finished && accepted ? undefined : next
     setDraft(edit.latest)
     setShowError(finished && value === null)
-    if (value !== null && !accepted && (!sameParser || previous.value !== value)) {
-      commit(value)
+    const logicalValue = value ?? ''
+    if (logicalValue !== (current ?? '') && (!sameParser || (previous.value ?? '') !== logicalValue)) {
+      commit(logicalValue)
     }
     return value !== null
   }
@@ -315,8 +324,14 @@ export const InputDate = ({
         role="combobox"
         aria-haspopup="dialog"
         aria-expanded={open ? 'true' : 'false'}
-        onInput={(e: any) => updateDraft(e.currentTarget.value, false)}
-        onChange={(e: any) => updateDraft(e.currentTarget.value, true)}
+        onInput={event => {
+          updateDraft(event.currentTarget.value, false)
+          onInput?.(event)
+        }}
+        onChange={event => {
+          updateDraft(event.currentTarget.value, true)
+          onChange?.(event)
+        }}
         onBlur={event => {
           if (dateError) setShowError(true)
           onBlur?.(event)
