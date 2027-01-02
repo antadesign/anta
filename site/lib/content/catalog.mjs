@@ -179,7 +179,8 @@ const sidebarGroups = [
   ['design'],
   ['content', 'Content and media'],
   ['actions', 'Actions and navigation'],
-  ['inputs', 'Forms and inputs'],
+  ['inputs', 'Inputs'],
+  ['forms', 'Forms'],
   ['feedback', 'Feedback'],
   ['layout', 'Layout and overlays'],
   ['data', 'Data display'],
@@ -236,7 +237,9 @@ export function getNavigationTree(pages) {
 export function getExportGroups(catalog) {
   const pages = catalog.filter(page => page.includeInExports)
   return {
-    documentation: pages.filter(page => page.kind === 'page').sort((a, b) => a.exportOrder - b.exportOrder),
+    documentation: pages.filter(page => page.kind === 'page')
+      .sort((a, b) => a.exportOrder - b.exportOrder)
+      .map(page => ({ ...page, label: page.title })),
     components: COMPONENT_GROUPS.map(group => ordered(pages.filter(page => page.kind === 'component' && (page.nav?.group ?? COMPONENT_GROUPS[0]) === group), true)),
     packages: ordered(pages.filter(page => page.kind === 'package')),
   }

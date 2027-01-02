@@ -1,0 +1,121 @@
+@layer base, anta, components, utilities;
+@layer anta.reset, anta.components, anta.theme;
+
+@property --_anta-form-group-side-labels {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@layer anta.components {
+  a-form-group {
+    display: grid;
+    min-inline-size: 0;
+    container: anta-form-group / inline-size;
+    gap: 12px;
+  }
+
+  a-form-group::part(grid) {
+    --_gap: 12px;
+    /* atan2 gives a unitless ratio for the two lengths, including font-relative track widths. */
+    --_fit: round(down, tan(atan2(calc(100cqi + var(--_gap)), calc(16ch + var(--_gap)))), 1);
+    --_tracks: clamp(1, var(--_fit), var(--_requested-tracks));
+    --_track-min: 0px;
+    --_column: minmax(var(--_track-min), 1fr);
+    display: grid;
+    grid-template-columns: repeat(var(--_tracks), var(--_column));
+    gap: var(--_gap);
+  }
+
+  a-form-group[wrap="never"]::part(grid) {
+    --_tracks: var(--_requested-tracks);
+    /* Let authored field minimums contribute to the width of their tracks. */
+    --_track-min: min-content;
+  }
+
+  a-form-group::part(cell) {
+    --_span: min(var(--_field-span), var(--_tracks));
+    display: grid;
+    min-inline-size: 0;
+    grid-column: span var(--_span);
+    align-items: start;
+  }
+
+  a-form-group > * { min-inline-size: 0; }
+  a-form-group[cols]::part(grid) { row-gap: 0; }
+  a-form-group[cols]::part(cell) {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    padding-block: 6px;
+  }
+  a-form-group:defined[cols] > * { grid-row: 1 / -1; }
+  a-form-group:defined[cols] > :is(a-input, a-input-time) {
+    align-self: stretch;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  a-form-group:defined[cols] > :is(a-input, a-input-time)::part(label) { grid-row: 1; }
+  a-form-group:defined[cols] > :is(a-input, a-input-time)::part(field) { grid-row: 2; align-self: start; }
+  /* The third row is available for extra content projected between field and hint. */
+  a-form-group:defined[cols] > :is(a-input, a-input-time)::part(hint) { grid-row: 4; margin-block-start: 2px; }
+
+  a-form-group[label-position="start"]::part(grid) {
+    --_label-gap: var(--form-group-label-gap, var(--_gap));
+    --_label-max: var(--form-group-label-width, 16ch);
+    --_breakpoint: var(--form-group-breakpoint, calc(var(--_label-max) + var(--_label-gap) + 20ch));
+    --_anta-form-group-side-labels: clamp(0, 1 + sign(100cqi - var(--_breakpoint)), 1);
+    --_column: fit-content(var(--_label-max)) minmax(var(--_track-min), 1fr);
+    container-name: anta-form-labels;
+  }
+  /* A field occupies the whole pair. Only a side-by-side field exposes the two tracks to its children. */
+  a-form-group[label-position="start"]::part(cell) {
+    grid-column: span calc(2 * var(--_span));
+  }
+
+  @container anta-form-labels style(--_anta-form-group-side-labels: 1) {
+    a-form-group[label-position="start"]::part(cell) {
+      grid-template-columns: subgrid;
+      grid-template-rows: auto;
+      grid-row: auto;
+      column-gap: var(--_label-gap);
+    }
+    a-form-group:defined[label-position="start"] > * {
+      grid-column: 2 / -1;
+      grid-row: auto;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input, a-input-time, a-radio-group, a-form-group) {
+      grid-column: 1 / -1;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input, a-input-time, a-radio-group) {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-template-rows: auto;
+      align-items: baseline;
+      row-gap: 2px;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input:not([multiline]), a-input-time) {
+      align-items: center;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input:not([multiline]), a-input-time)::part(label) {
+      margin-block-end: 0;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input, a-input-time)::part(label),
+    a-form-group:defined[label-position="start"] > a-radio-group > a-radio-group-label {
+      grid-column: 1;
+      grid-row: 1;
+      inline-size: var(--form-group-label-width, auto);
+      overflow-wrap: anywhere;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input, a-input-time)::part(field),
+    a-form-group:defined[label-position="start"] > a-radio-group > a-radio-list {
+      grid-column: 2 / -1;
+      grid-row: 1;
+      margin-block-start: 0;
+    }
+    a-form-group:defined[label-position="start"] > :is(a-input, a-input-time)::part(hint),
+    a-form-group:defined[label-position="start"] > a-radio-group > a-radio-group-hint {
+      grid-column: 2 / -1;
+      grid-row: auto;
+    }
+  }
+}

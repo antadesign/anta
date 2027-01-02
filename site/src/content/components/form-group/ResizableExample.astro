@@ -1,0 +1,57 @@
+---
+import corner from '../../../components/CornerGrip.module.css'
+---
+<div class="example">
+  <slot />
+  <span class={corner.grip} data-example-resize role="separator" tabindex="0"
+    aria-orientation="vertical" aria-label="Resize example width"
+    title="Drag horizontally or use the left and right arrow keys"></span>
+</div>
+
+<style>
+  .example {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: min(20ch, 100%);
+    max-inline-size: 100%;
+  }
+  .example > :global(.preview) {
+    display: block;
+    overflow-x: auto;
+  }
+  [data-example-resize] { cursor: ew-resize; }
+  .example > :global(.expressive-code) { margin: 0; }
+</style>
+
+<script>
+  document.addEventListener('pointerdown', event => {
+    const grip = event.target
+    if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize') || event.button !== 0) return
+    const frame = grip.parentElement!
+    const startWidth = frame.getBoundingClientRect().width
+    const { clientX, pointerId } = event
+    grip.setPointerCapture(pointerId)
+    function move(event: PointerEvent) {
+      if (event.pointerId !== pointerId) return
+      const dx = event.clientX - clientX
+      frame.style.inlineSize = Math.max(0, startWidth + dx) + 'px'
+    }
+    grip.addEventListener('pointermove', move)
+    grip.addEventListener('lostpointercapture', () => {
+      grip.removeEventListener('pointermove', move)
+    }, { once: true })
+  })
+
+  document.addEventListener('keydown', event => {
+    const grip = event.target
+    if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize')) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    const frame = grip.parentElement!
+    const step = event.key === 'ArrowLeft' ? -16 : 16
+    frame.style.inlineSize = Math.max(0, frame.getBoundingClientRect().width + step) + 'px'
+    event.preventDefault()
+  })
+</script>

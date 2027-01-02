@@ -423,7 +423,7 @@ for (const engine of engines) {
     await components.locator('a[href="/plot/scatter/"][aria-current="page"]').waitFor()
     assert.equal(await components.locator('a[href="/plot/"]').getAttribute('data-active-parent'), '')
     assert.deepEqual(await components.locator('h4').allTextContents(), [
-      'Content and media', 'Actions and navigation', 'Forms and inputs',
+      'Content and media', 'Actions and navigation', 'Inputs', 'Forms',
       'Feedback', 'Layout and overlays', 'Data display',
     ])
     assert.equal(await components.locator('details, summary').count(), 1)

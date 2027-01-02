@@ -1636,3 +1636,10 @@ export interface AToastAttributes extends BaseAttributes {
    *  renderers bind it (React 19 keeps the case after `on`; Preact lowercases). */
   ondismiss?: (e: CustomEvent) => void
 }
+
+/** Attributes for a field layout group. */
+export interface AFormGroupAttributes extends BaseAttributes {
+  cols?: string | number
+  'label-position'?: 'top' | 'start'
+  wrap?: 'auto' | 'never'
+}

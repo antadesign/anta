@@ -58,7 +58,6 @@ const expectedSidebar = [
   ["/steps/", "footprints", "Steps"],
   ["/tabs/", "tabs", "Tabs"],
   ["/checkbox/", "square-check-big", "Checkbox"],
-  ["/form/", "edit", "Form"],
   ["/input/", "text-cursor-input", "Input"],
   ["/input-autocomplete/", "search-slash", "InputAutocomplete"],
   ["/input-date/", "calendar-days", "InputDate"],
@@ -68,6 +67,9 @@ const expectedSidebar = [
   ["/select-faceted/", "filter", "SelectFaceted"],
   ["/slider/", "settings-2", "Slider"],
   ["/switch/", "toggle-right", "Switch"],
+  ["/form/", "edit", "Form"],
+  ["/form-group/", "square-dashed", "FormGroup"],
+  ["/form-integrations/", "workflow", "Integrations"],
   ["/banner/", "banner", "Banner"],
   ["/loader/", "loader-docs", "Loader"],
   ["/progress/", "hourglass", "Progress"],
@@ -91,9 +93,9 @@ test('the content catalog supplies sidebar groups, links, icons, and labels', as
   const groups = getNavigationGroups(catalog)
   assert.deepEqual(groups.flatMap(group => getNavigationTree(group.pages).map(page => [page.path, page.nav.icon, page.label])), expectedSidebar)
   assert.deepEqual(groups.filter(group => group.title).map(group => group.title), [
-    'Content and media', 'Actions and navigation', 'Forms and inputs', 'Feedback', 'Layout and overlays', 'Data display',
+    'Content and media', 'Actions and navigation', 'Inputs', 'Forms', 'Feedback', 'Layout and overlays', 'Data display',
   ])
-  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 3, 6, 5, 11, 5, 6, 5])
+  assert.deepEqual(groups.map(group => getNavigationTree(group.pages).length), [2, 2, 3, 6, 5, 10, 3, 5, 6, 5])
   assert.equal(catalog.find(page => page.path === '/input-date/').breadcrumbLabel, 'InputDate')
   assert.equal(catalog.find(page => page.path === '/changelog/dev/').breadcrumbLabel, 'Changelog')
   assert.equal(catalog.find(page => page.path === '/table/').kind, 'package')
@@ -283,6 +285,7 @@ test('standalone Markdown titles come from content while navigation stays in its
   const guide = catalog.find(page => page.id === 'guide')
   assert.equal(guide.title, 'Authored guide title')
   assert.equal(guide.label, 'Guide')
+  assert.equal(getExportGroups(catalog).documentation[0].label, 'Authored guide title')
   assert.equal(guide.breadcrumbLabel, 'Start here')
   assert.equal(guide.exportPath, 'getting-started.md')
   assert.deepEqual(getExportGroups(catalog).documentation.map(page => page.id), ['guide'])

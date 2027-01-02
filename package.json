@@ -103,6 +103,7 @@
     "test:tree": "node --test tests/tree-types.mjs tests/tree-csp.mjs",
     "test:banner": "node --test tests/banner-csp.mjs",
     "test:banner:package": "node tests/banner-package.mjs",
+    "test:form-group": "node --test tests/form-group.mjs",
     "test:card": "node --test tests/card-csp.mjs",
     "test:progress": "node --test tests/progress-csp.mjs",
     "test:value-ownership:package": "node tests/value-ownership-package.mjs",

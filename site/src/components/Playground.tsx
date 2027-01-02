@@ -23,6 +23,7 @@ import 'monaco-editor/min/vs/editor/editor.main.css'
 import { Input, Tooltip, Text, Checkbox, Select, Tabs } from '@antadesign/anta'
 import { marked } from 'marked'
 import s from './Playground.module.css'
+import corner from './CornerGrip.module.css'
 
 import { controlsFor, controlsForExample, controlsForObject, CONDITIONAL_PROPS, type Control, type PropEntry } from '../../lib/sandbox/props-form.ts'
 import { bundle, setEsbuildLoader, type BundleResult } from '../../lib/sandbox/bundler.ts'
@@ -792,7 +793,7 @@ export default function Playground({ component, initialCode, initialCss = '', la
 
         {layout === 'side' && (
           <div
-            class={s.cornerResize}
+            class={`${s.cornerResize} ${corner.grip}`}
             role="separator"
             aria-label="Resize playground"
             title="Drag to resize"

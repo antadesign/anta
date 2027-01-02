@@ -11,6 +11,7 @@ Anta is designed for a clean DOM. Prefer the props and attributes exposed by eac
 - [Colors](./colors.md)
 - [Theming](./theming.md)
 - [Accessibility](./accessibility.md)
+- [Form integrations](./form-integrations.md)
 - [Credits](./credits.md)
 - [Changelog](./changelog.md)
 
@@ -37,13 +38,15 @@ Anta is designed for a clean DOM. Prefer the props and attributes exposed by eac
 - [Switch](./components/switch.md)
 - [Tabs](./components/tabs.md)
 
-- [Form](./components/form.md)
 - [Input](./components/input.md)
 - [InputAutocomplete](./components/input-autocomplete.md)
 - [InputDate](./components/input-date.md)
 - [InputTime](./components/input-time.md)
 - [Select](./components/select.md)
 - [SelectFaceted](./components/select-faceted.md)
+
+- [Form](./components/form.md)
+- [FormGroup](./components/form-group.md)
 
 - [Banner](./components/banner.md)
 - [Card](./components/card.md)
