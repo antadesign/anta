@@ -111,7 +111,7 @@ const inputDate = extract(state => {
   const control = host.shadowRoot!.querySelector('input')!
   const picker = host.nextElementSibling! as HTMLElement & { isOpen: boolean }
   const active = state.document.activeElement
-  const [year, month, day] = record.value.split('-')
+  const [year, month, day] = record.value?.split('-') ?? []
   return {
     ...record,
     renderedDisabled: host.hasAttribute('disabled'),

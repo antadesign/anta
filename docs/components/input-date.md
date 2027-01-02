@@ -16,7 +16,9 @@ separators. While you type, a complete numeric date updates the calendar and
 calls `onValueChange`. For example, typing `1/2/2026` in `en-US` reports
 `2026-01-02` on the last digit. Press Enter or leave the field to
 resolve shorthand such as `1/2/26` or `Jan 2` and apply the display format.
-When a partial or invalid draft replaces a date, `onValueChange` reports `''`
+An ISO string or `null` keeps the field controlled. Use `null` for an empty
+controlled field. Omit `value` or pass `undefined` for an uncontrolled field.
+When a partial or invalid draft replaces a date, `onValueChange` reports `null`
 once. Bind it to the form library’s setter to clear the stored date. To read
 the text exactly as typed, use `event.currentTarget.value` in `onInput`.
 An unrecognized entry stays visible and blocks native form submission. The
@@ -61,8 +63,8 @@ You can also type a date and time together, such as `06/15/2026 2:30pm` or
 
 Use `defaultValue` for an initial date, or pair `value` with `onValueChange`
 to control it. InputDate reports an ISO string: `YYYY-MM-DD`, or
-`YYYY-MM-DDTHH:mm` with `time`. An empty field reports `''`. Add `name` to
-submit that value with a form. The visible Input submits the ISO value while
+`YYYY-MM-DDTHH:mm` with `time`. Clearing the date reports `null`. In native form data, a
+named empty field submits an empty string and an invalid draft contributes no entry. The visible Input submits the ISO value while
 showing the localized text; no hidden field is needed. Disabled fields are
 omitted. Use `form` to associate the field with a form elsewhere on the page.
 
@@ -71,7 +73,7 @@ Form reset and browser restoration preserve a controlled value. An uncontrolled
 reset restores `defaultValue`, including its time when `time` is enabled.
 
 ```tsx
-const [date, setDate] = useState('2026-06-15')
+const [date, setDate] = useState<string | null>(null)
 
 <InputDate label="Due date" name="due-date" value={date} onValueChange={setDate} />
 ```
@@ -81,7 +83,7 @@ const [date, setDate] = useState('2026-06-15')
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `clearable?` | boolean | — | Show a clear button once the field has a value. |
-| `defaultValue?` | string | — | Initial uncontrolled value and form-reset baseline, including time. |
+| `defaultValue?` | string \| null | — | Initial uncontrolled value and form-reset baseline, including time. |
 | `disabled?` | boolean | — | Disable the field and the calendar. |
 | `form?` | string | — | ID of the associated form when outside it. |
 | `hint?` | ReactNode | — | Helper text under the field. An unreadable entry shows a format hint after blur, Enter, or a validation attempt. |
@@ -96,14 +98,14 @@ const [date, setDate] = useState('2026-06-15')
 | `onBlur?` | (event) => void | — | Fires when the text field loses focus. |
 | `onChange?` | (event) => void | — | Fires when the text field commits an edit. |
 | `onInput?` | (event) => void | — | Fires on each text edit. Read the literal draft from `event.currentTarget.value`. |
-| `onValueChange?` | (value, attrs) => void | — | Reports the next ISO value and field name when a typed date resolves, a calendar or time selection changes, or the field is cleared (`''`). An incomplete or invalid edit reports `''` when it replaces a date. Read the typed text in `onInput`. |
+| `onValueChange?` | (value, attrs) => void | — | Reports the next ISO value and field name when a typed date resolves, a calendar or time selection changes, or the field is cleared (`null`). An incomplete or invalid edit reports `null` when it replaces a date. Read the typed text in `onInput`. |
 | `placeholder?` | string | the locale's format mask (e.g. `MM/DD/YYYY`, `MM/DD/YYYY HH:MM` with `time`) | Placeholder shown when empty. |
 | `placement?` | 'left' \| 'right' \| 'bottom' \| 'top' \| 'bottom-start' \| 'bottom-end' \| 'top-start' \| 'top-end' \| 'right-start' \| 'right-end' \| 'left-start' \| 'left-end' | bottom-start | Preferred placement of the calendar menu relative to the field. Same values as `Menu`; it auto-flips and clamps when space runs out. |
 | `round?` | boolean \| number \| string | — | Round the field corners — `true` for fully round, or a number / CSS length. |
 | `size?` | 'small' \| 'medium' \| 'large' | medium | Field size. Also sizes the calendar and the time row. |
 | `status?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' | neutral | Validation/feedback tone. A shown date error uses `critical`. |
 | `time?` | boolean | — | Include a time. The value becomes ISO `YYYY-MM-DDTHH:mm`, the field parses a trailing time after a space (`06/15/2026 14:30`, `… 2:30pm`), and the menu shows a time row (hours : minutes, an AM/PM toggle in 12-hour locales, then a Done button) under the calendar. Picking a day keeps the menu open so you can set the time. |
-| `value?` | string | — | Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`), `''` for empty. Pair with `onValueChange`; the field and calendar follow it and a pick only *requests* a change. Releasing control retains the latest date. Form reset and restoration preserve a controlled value. |
+| `value?` | string \| null | — | Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`). Pass `null` for controlled and empty. Omit `value` or pass `undefined` for uncontrolled. Pair with `onValueChange`; the field and calendar follow it and a pick only *requests* a change. Releasing control retains the latest date. Form reset and restoration preserve a controlled value. |
 
 ## Calendar
 
