@@ -32,7 +32,7 @@ This example gives the labels a shared width of `12ch`, sets their gap to `8px`,
 .name-settings {
   --form-group-label-width: 12ch;
   --form-group-label-gap: 8px;
-  --form-group-stack-below: 34ch;
+  --form-group-breakpoint: 34ch;
 }
 ```
 

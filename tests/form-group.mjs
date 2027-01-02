@@ -88,17 +88,17 @@ for (const engine of componentEngines([chromium, webkit])) {
     assert.equal(city.x, (await group.boundingBox()).x)
     // A stylesheet edit must update the layout even when the container size stays fixed.
     await group.evaluate(el => { el.style.font = '16px monospace' })
-    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 120px; --form-group-stack-below: 480px }' })
+    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 120px; --form-group-breakpoint: 480px }' })
     const left = (await group.boundingBox()).x
     ;[city] = await geometry(480)
     assert.equal(city.x - left, 132, 'custom label width plus the 12px gap')
     ;[city] = await geometry(479)
     assert.equal(city.x, left, 'below the custom threshold the field uses the full row')
-    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 80px; --form-group-stack-below: 400px }' })
+    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 80px; --form-group-breakpoint: 400px }' })
     ;[city] = await geometry(479)
     assert.equal(city.x - left, 92)
     await group.evaluate(el => {
-      el.style.setProperty('--form-group-stack-below', 'initial')
+      el.style.setProperty('--form-group-breakpoint', 'initial')
       el.style.setProperty('--form-group-label-gap', '24px')
     })
     ;[city] = await geometry(479)
