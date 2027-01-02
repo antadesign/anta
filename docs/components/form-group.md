@@ -16,14 +16,23 @@ By default, each field gets its own row with its label above the control.
 
 ## Labels beside the controls
 
-Use `labelPosition="start"` to align the labels in one column. The longest label sets the column width, up to 10rem. Below a group width of 24rem, the labels move above their controls.
+Use `labelPosition="start"` to align the labels in one column. By default, the column fits the longest label up to `16ch`. The group moves labels on top when it has less room than the label allowance, the 12px gap, and `20ch` for the control. A `ch` is the width of the zero digit in the current font.
+
+This example gives the labels a shared width of `12ch` and stacks them below `34ch`. Drag the corner to see the change.
 
 ```tsx
-<FormGroup labelPosition="start">
+<FormGroup className="name-settings" labelPosition="start">
   <Input label="First name" name="first" autoComplete="given-name" />
   <Input label="Middle name" name="middle" autoComplete="additional-name" />
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
+```
+
+```css
+.name-settings {
+  --form-group-label-width: 12ch;
+  --form-group-label-breakpoint: 34ch;
+}
 ```
 
 ## Equal columns
@@ -40,7 +49,7 @@ Use `cols="3"` for three equal columns. The inputs share a top edge even when on
 
 ## Mixed layout
 
-Nest a group where the row changes. The street address fills its row. In the next group, City takes two tracks, while State and Postal code each take one. Each track needs 9rem plus the gap between tracks. With three tracks available, Postal code wraps. With two, State and Postal code share the row below City.
+Nest a group where the row changes. The street address fills its row. In the next group, City takes two tracks, while State and Postal code each take one. Tracks wrap at `16ch` with a 12px gap between them. With three tracks available, Postal code wraps. With two, State and Postal code share the row below City.
 
 ```tsx
 <FormGroup>
@@ -66,7 +75,7 @@ Use `wrap="never"` to keep the three fields on one row as the group narrows. Giv
 ```
 
 ```css
-.name-field { min-width: 9rem; }
+.name-field { min-width: 16ch; }
 ```
 
 ## Component props

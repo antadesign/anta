@@ -1,18 +1,24 @@
 @layer base, anta, components, utilities;
 @layer anta.reset, anta.components, anta.theme;
 
+@property --_anta-form-group-side-labels {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @layer anta.components {
   a-form-group {
     display: grid;
     min-inline-size: 0;
     container: anta-form-group / inline-size;
-    gap: 0.75rem;
+    gap: 12px;
   }
 
   a-form-group::part(grid) {
-    --_gap: 0.75rem;
-    /* atan2 gives a unitless ratio for the two lengths, including rem at the user's font size. */
-    --_fit: round(down, tan(atan2(calc(100cqi + var(--_gap)), calc(9rem + var(--_gap)))), 1);
+    --_gap: 12px;
+    /* atan2 gives a unitless ratio for the two lengths, including font-relative track widths. */
+    --_fit: round(down, tan(atan2(calc(100cqi + var(--_gap)), calc(16ch + var(--_gap)))), 1);
     --_tracks: clamp(1, var(--_fit), var(--_requested-tracks));
     --_track-min: 0px;
     --_column: minmax(var(--_track-min), 1fr);
@@ -40,7 +46,7 @@
   a-form-group[cols]::part(cell) {
     grid-row: span 4;
     grid-template-rows: subgrid;
-    padding-block: 0.375rem;
+    padding-block: 6px;
   }
   a-form-group:defined[cols] > * { grid-row: 1 / -1; }
   a-form-group:defined[cols] > :is(a-input, a-input-time) {
@@ -53,12 +59,20 @@
   /* The third row is available for extra content projected between field and hint. */
   a-form-group:defined[cols] > :is(a-input, a-input-time)::part(hint) { grid-row: 4; margin-block-start: 2px; }
 
-  @container anta-form-group (min-width: 24rem) {
-    a-form-group[label-position="start"]::part(grid) {
-      --_column: fit-content(10rem) minmax(var(--_track-min), 1fr);
-    }
+  a-form-group[label-position="start"]::part(grid) {
+    --_label-max: var(--form-group-label-width, 16ch);
+    --_breakpoint: var(--form-group-label-breakpoint, calc(var(--_label-max) + var(--_gap) + 20ch));
+    --_anta-form-group-side-labels: clamp(0, 1 + sign(100cqi - var(--_breakpoint)), 1);
+    --_column: fit-content(var(--_label-max)) minmax(var(--_track-min), 1fr);
+    container-name: anta-form-labels;
+  }
+  /* A field occupies the whole pair. Only a side-by-side field exposes the two tracks to its children. */
+  a-form-group[label-position="start"]::part(cell) {
+    grid-column: span calc(2 * var(--_span));
+  }
+
+  @container anta-form-labels style(--_anta-form-group-side-labels: 1) {
     a-form-group[label-position="start"]::part(cell) {
-      grid-column: span calc(2 * var(--_span));
       grid-template-columns: subgrid;
       grid-template-rows: auto;
       grid-row: auto;
@@ -81,6 +95,7 @@
     a-form-group:defined[label-position="start"] > a-radio-group > a-radio-group-label {
       grid-column: 1;
       grid-row: 1;
+      inline-size: var(--form-group-label-width, auto);
       overflow-wrap: anywhere;
     }
     a-form-group:defined[label-position="start"] > :is(a-input, a-input-time)::part(field),

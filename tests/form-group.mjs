@@ -55,7 +55,7 @@ for (const engine of componentEngines([chromium, webkit])) {
     ;[city, state, postal] = await geometry(250)
     assert.equal(city.y, postal.y)
 
-    await page.addStyleTag({ content: '.name-field { min-width: 9rem } form { overflow-x: auto; width: 250px }' })
+    await page.addStyleTag({ content: '.name-field { min-width: 144px } form { overflow-x: auto; width: 250px }' })
     await group.locator('a-input').evaluateAll(fields => fields.forEach(field => field.classList.add('name-field')))
     for (const cols of ['3', '2 1 1']) {
       await group.evaluate((el, cols) => el.setAttribute('cols', cols), cols)
@@ -86,6 +86,17 @@ for (const engine of componentEngines([chromium, webkit])) {
     assert.ok(city.x > (await group.boundingBox()).x + 50)
     ;[city] = await geometry(250)
     assert.equal(city.x, (await group.boundingBox()).x)
+    // A stylesheet edit must update the layout even when the container size stays fixed.
+    await group.evaluate(el => { el.style.font = '16px monospace' })
+    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 120px; --form-group-label-breakpoint: 480px }' })
+    const left = (await group.boundingBox()).x
+    ;[city] = await geometry(480)
+    assert.equal(city.x - left, 132, 'custom label width plus the 12px gap')
+    ;[city] = await geometry(479)
+    assert.equal(city.x, left, 'below the custom threshold the field uses the full row')
+    await page.addStyleTag({ content: 'a-form-group { --form-group-label-width: 80px; --form-group-label-breakpoint: 400px }' })
+    ;[city] = await geometry(479)
+    assert.equal(city.x - left, 92)
     assert.deepEqual(await page.locator('form').evaluate(f => [...new FormData(f).keys()]), ['City', 'State', 'Postal code'])
     await group.evaluate(el => { el.firstElementChild.remove(); el.prepend(document.createElement('a-input')) })
     assert.equal(await group.evaluate(el => el.firstElementChild.assignedSlot === el.shadowRoot.querySelector('[part=cell]')), true)
