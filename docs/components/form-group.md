@@ -55,14 +55,22 @@ Nest a group where the row changes. The street address fills its row. In the nex
 
 ## Keep a row together
 
-Use `wrap="never"` to keep the three fields on one row as the group narrows. Their widths shrink in proportion to their spans.
+Use `wrap="never"` to keep the three fields on one row as the group narrows. Here each name field gets at least 9rem. When the three fields and their gaps exceed the available width, scroll horizontally to reach the last field.
 
 ```tsx
-<FormGroup cols="3" wrap="never">
+<FormGroup className="name-row" cols="3" wrap="never">
   <Input label="First name" name="first" autoComplete="given-name" />
   <Input label="Middle name" name="middle" autoComplete="additional-name" />
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
+```
+
+```css
+.name-row::part(grid) {
+  grid-template-columns: repeat(3, minmax(9rem, 1fr));
+  min-inline-size: 0;
+  overflow-x: auto;
+}
 ```
 
 ## Component props
