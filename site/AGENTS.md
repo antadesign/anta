@@ -341,7 +341,7 @@ nav:
 ---
 ```
 
-Groups are `content`, `media`, `controls`, `inputs`, `feedback`, and `layout`. `nav.label` is optional when the sidebar needs a shorter title. The catalog generates navigation, breadcrumbs, component classification, LLM indexes, and packaged Markdown exports from this metadata.
+Groups are `content`, `media`, `controls`, `inputs`, `forms`, `feedback`, and `layout`. `nav.label` is optional when the sidebar needs a shorter title. The catalog generates navigation, breadcrumbs, component classification, LLM indexes, and packaged Markdown exports from this metadata.
 
 The Components disclosure shows headings for the groups of components and
 add-ons defined in `lib/content/catalog.mjs`. Most groups sort by sidebar label.
