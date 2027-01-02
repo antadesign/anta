@@ -1,4 +1,4 @@
-# FormGroup design discussion
+# FormGroup
 
 A form can mix full-width fields, two fields on one row, and a section of settings with labels beside their controls. FormGroup would coordinate the fields in one such section. A native form would still own validation, reset, and submission. A fieldset and legend could enclose controls that answer one question together.
 
