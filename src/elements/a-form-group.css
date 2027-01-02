@@ -62,7 +62,7 @@
   a-form-group[label-position="start"]::part(grid) {
     --_label-gap: var(--form-group-label-gap, var(--_gap));
     --_label-max: var(--form-group-label-width, 16ch);
-    --_breakpoint: var(--form-group-label-breakpoint, calc(var(--_label-max) + var(--_label-gap) + 20ch));
+    --_breakpoint: var(--form-group-stack-below, calc(var(--_label-max) + var(--_label-gap) + 20ch));
     --_anta-form-group-side-labels: clamp(0, 1 + sign(100cqi - var(--_breakpoint)), 1);
     --_column: fit-content(var(--_label-max)) minmax(var(--_track-min), 1fr);
     container-name: anta-form-labels;
