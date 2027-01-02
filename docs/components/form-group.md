@@ -79,9 +79,11 @@ Use `wrap="never"` to keep the three fields on one row as the group narrows. Giv
 .name-field { min-width: 16ch; }
 ```
 
-## Test run settings
+<a id="test-run-settings"></a>
 
-Narrow the form to see Performance tier and Duration wrap onto separate rows. The worker slider takes a full row at every width. Start date, Start time, and Report format share a label column until the schedule section stacks. The checkbox and switch keep their captions beside their controls.
+## Mixing controls in one form
+
+Nest FormGroups to put related fields on one row, give a control the full width, or line up labels beside different controls. Resize the example to see how the same form fits a narrower space.
 
 ```tsx
 import {
@@ -104,6 +106,8 @@ export default function TestRunSettings() {
         <FormGroup labelPosition="start">
           <InputDate label="Start date" name="date" hint="Leave empty to start today." />
           <InputTime label="Start time" name="time" defaultValue="09:00" />
+          <Select label="Time zone" name="timeZone" defaultValue="UTC"
+            options={['UTC', 'America/New_York', 'Europe/London', 'Asia/Tokyo']} />
           <RadioGroup label="Report format" name="report" defaultValue="summary"
             options={[{ value: 'summary', label: 'Summary' }, { value: 'full', label: 'Full report' }]} />
           <Checkbox label="Include diagnostic logs" name="logs" />

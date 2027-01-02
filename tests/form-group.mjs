@@ -83,6 +83,12 @@ for (const engine of componentEngines([chromium, webkit])) {
     await group.evaluate(el => { el.removeAttribute('cols'); el.setAttribute('label-position', 'start') })
     ;[city, state, postal] = await geometry(600)
     assert.equal(city.x, postal.x)
+    for (const input of await group.locator('a-input').all()) {
+      const label = await input.locator('[part=label]').boundingBox()
+      const field = await input.locator('[part=field]').boundingBox()
+      assert.ok(Math.abs((label.y + label.height / 2) - (field.y + field.height / 2)) < 1,
+        'side labels and single-line controls share a vertical center, including wrapped labels')
+    }
     assert.ok(city.x > (await group.boundingBox()).x + 50)
     ;[city] = await geometry(250)
     assert.equal(city.x, (await group.boundingBox()).x)

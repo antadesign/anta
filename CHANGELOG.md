@@ -54,6 +54,7 @@ can check `form.reportValidity()` before sending library-held values.
 
 ### Fixed
 
+- The Antithesis theme gives enabled Slider and RadioGroup labels the same color as Input labels.
 - [Inspector](/inspector/) no longer shows stray scroll bars under the Antithesis theme or in narrow containers.
 
 ## 0.3.42 — December 18, 2026
