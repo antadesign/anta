@@ -48,6 +48,8 @@ can check `form.reportValidity()` before sending library-held values.
 
 ### Added
 
+- [FormGroup](/form-group/) lays out fields in responsive rows with equal or weighted columns and shared label alignment.
+
 - [Form](/form/) renders a native HTML form and can activate a designated submit button on Command+Enter or Ctrl+Enter.
 
 ### Fixed

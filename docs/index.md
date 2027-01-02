@@ -46,6 +46,7 @@ Anta is designed for a clean DOM. Prefer the props and attributes exposed by eac
 - [SelectFaceted](./components/select-faceted.md)
 
 - [Form](./components/form.md)
+- [FormGroup](./components/form-group.md)
 
 - [Banner](./components/banner.md)
 - [Card](./components/card.md)

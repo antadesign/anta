@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import { before } from 'node:test'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { build } from 'esbuild'
+import { componentEngines, componentTest } from './component-tier.mjs'
+
+const { chromium, webkit } = createRequire(new URL('../site/package.json', import.meta.url))('playwright')
+let js, css
+before(async () => {
+  const result = await build({
+    stdin: { contents: "import './src/elements/a-form-group'; import './src/elements/a-input'", resolveDir: resolve('.') },
+    outfile: 'form-group.js', bundle: true, write: false,
+  })
+  js = result.outputFiles.find(file => file.path.endsWith('.js')).text
+  css = result.outputFiles.find(file => file.path.endsWith('.css')).text
+})
+
+for (const engine of componentEngines([chromium, webkit])) {
+  componentTest.fast(engine.name() + ': fields share tracks, wrap in order, and retain form ownership', async t => {
+    const browser = await engine.launch({ channel: engine === chromium ? process.env.CAPTURE_TEST_BROWSER_CHANNEL : undefined })
+    t.after(() => browser.close())
+    const page = await browser.newPage()
+    const fields = ['City', 'State', 'Postal code'].map(label =>
+      `<a-input name="${label}" default-value="test"><span slot="label">${label}</span></a-input>`).join('')
+    await page.setContent(`<form><a-form-group cols="2 1 1">${fields}</a-form-group></form>`)
+    await page.addStyleTag({ content: css })
+    const beforeUpgrade = await page.locator('a-input').evaluateAll(inputs =>
+      inputs.map(input => input.getBoundingClientRect().top))
+    assert.ok(beforeUpgrade[0] < beforeUpgrade[1] && beforeUpgrade[1] < beforeUpgrade[2])
+    await page.addScriptTag({ content: js })
+    const group = page.locator('a-form-group')
+    async function geometry(width) {
+      return group.evaluate((group, width) => {
+        group.style.width = width + 'px'
+        return [...group.querySelectorAll('a-input')].map(input => {
+          const rect = input.shadowRoot.querySelector('[part=field]').getBoundingClientRect()
+          return { x: rect.x, y: rect.y, width: rect.width }
+        })
+      }, width)
+    }
+    let [city, state, postal] = await geometry(800)
+    assert.equal(city.y, postal.y)
+    assert.equal(state.width, postal.width)
+    assert.ok(city.width > state.width * 2)
+    ;[city, state, postal] = await geometry(530)
+    assert.equal(city.y, state.y)
+    assert.ok(postal.y > state.y)
+    ;[city, state, postal] = await geometry(400)
+    assert.ok(state.y > city.y)
+    assert.equal(state.y, postal.y)
+    ;[city, state, postal] = await geometry(250)
+    assert.ok(city.y < state.y && state.y < postal.y)
+    await group.evaluate(el => el.setAttribute('wrap', 'never'))
+    ;[city, state, postal] = await geometry(250)
+    assert.equal(city.y, postal.y)
+
+    await group.evaluate(el => {
+      el.setAttribute('cols', '3')
+      el.querySelector('[slot="label"]').textContent = 'City or municipality where the parcel should be delivered'
+    })
+    ;[city, state, postal] = await geometry(520)
+    assert.equal(city.y, state.y, 'a wrapped label must not stagger the controls')
+    await group.evaluate(el => { el.removeAttribute('cols'); el.setAttribute('label-position', 'start') })
+    ;[city, state, postal] = await geometry(600)
+    assert.equal(city.x, postal.x)
+    assert.ok(city.x > (await group.boundingBox()).x + 50)
+    ;[city] = await geometry(250)
+    assert.equal(city.x, (await group.boundingBox()).x)
+    assert.deepEqual(await page.locator('form').evaluate(f => [...new FormData(f).keys()]), ['City', 'State', 'Postal code'])
+    await group.evaluate(el => { el.firstElementChild.remove(); el.prepend(document.createElement('a-input')) })
+    assert.equal(await group.evaluate(el => el.firstElementChild.assignedSlot === el.shadowRoot.querySelector('[part=cell]')), true)
+  })
+}

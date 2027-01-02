@@ -74,6 +74,7 @@ jobs:
             echo 'menu=true' >> "$GITHUB_OUTPUT"
             echo 'copy=true' >> "$GITHUB_OUTPUT"
             echo 'calendar=true' >> "$GITHUB_OUTPUT"
+            echo 'form-group=true' >> "$GITHUB_OUTPUT"
             echo 'card=true' >> "$GITHUB_OUTPUT"
             echo 'stickers=true' >> "$GITHUB_OUTPUT"
             echo 'text=true' >> "$GITHUB_OUTPUT"
@@ -273,6 +274,16 @@ jobs:
             echo 'calendar=true' >> "$GITHUB_OUTPUT"
           else
             echo 'calendar=false' >> "$GITHUB_OUTPUT"
+          fi
+          changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
+            'src/elements/a-form-group.*' 'src/elements/a-input*' 'src/elements/a-radio-group.*' src/components/{FormGroup,Input,InputDate,InputTime,RadioGroup}.tsx \
+            src/{bundle,index,jsx-runtime,element-base,general_types}.ts src/elements/index.ts \
+            tests/form-group.mjs scripts/build-bundle.mjs .github/workflows/{ci,component-tests}.yml \
+            'tests/component*.mjs' package.json pnpm-lock.yaml pnpm-workspace.yaml {site,plot}/package.json)
+          if [ -n "$changed" ]; then
+            echo 'form-group=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'form-group=false' >> "$GITHUB_OUTPUT"
           fi
           changed=$(git diff --name-only "$TEST_BASE_SHA"...HEAD -- \
             'src/elements/a-card.*' \

@@ -1,0 +1,17 @@
+---
+import Preview from '../../../components/Preview.astro'
+---
+<Preview>
+  <div class="resizable"><slot /></div>
+</Preview>
+
+<style>
+  .resizable {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    resize: horizontal;
+    padding-block-end: 8px;
+  }
+</style>

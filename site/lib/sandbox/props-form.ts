@@ -153,7 +153,7 @@ export function controlsFor(componentName: string): PropEntry[] {
   for (const p of props) {
     if (EXCLUDED_PROP_NAMES.has(p.name)) continue
     if (perComponent?.has(p.name)) continue
-    if (componentName === 'Form' && isBaseProp(p)) continue
+    if ((componentName === 'Form' || componentName === 'FormGroup') && isBaseProp(p)) continue
     const ctl = controlFor(p, root)
     if (!ctl) continue
     entries.push(ctl)

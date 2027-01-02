@@ -15,6 +15,7 @@
  * Must only be imported client-side — registration is guarded against missing
  * `customElements` (SSR), but there's no reason to load it server-side.
  */
+export { AFormGroupElement, register_a_form_group } from './a-form-group'
 export { AFormShortcutElement, register_a_form_shortcut } from './a-form-shortcut'
 export { AAvatarElement, register_a_avatar } from './a-avatar'
 import './a-progress.css'

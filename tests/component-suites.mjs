@@ -20,6 +20,7 @@ export const componentSuites = {
   expander: { tests: ['tests/expander-csp.mjs'], slow: ['tests/expander-package.mjs'] },
   inspector: { tests: ['tests/inspector-csp.mjs'] },
   tree: { tests: ['tests/tree-csp.mjs', 'tests/tree-types.mjs'] },
+  'form-group': { tests: ['tests/form-group.mjs'] },
   card: { tests: ['tests/card-csp.mjs'] },
   progress: { tests: ['tests/progress-csp.mjs'] },
   tooltip: { tests: ['tests/tooltip-csp.mjs'], slow: ['tests/tooltip-package.mjs'] },
