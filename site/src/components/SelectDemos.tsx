@@ -425,7 +425,7 @@ export function SelectEmptyDemo() {
   const [loading, setLoading] = useState(false)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '260px' }}>
-      <Checkbox size="small" checked={loading} onStateChange={(_e, { next }) => setLoading(next === true)}>
+      <Checkbox size="small" value={loading} onValueChange={setLoading}>
         Simulate loading
       </Checkbox>
       <Select

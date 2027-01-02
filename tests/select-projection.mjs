@@ -91,7 +91,7 @@ test.fast('Select filtered bulk changes preserve hidden, disabled, and unknown s
   assert.deepEqual(reports.at(-1).value, ['hidden', 'locked', 'unknown'])
   tree = render()
   row(tree, 'Alpha').props.onmenuselect({ altKey: true })
-  assert.deepEqual(reports.at(-1), { value: [1], attrs: { value: 1, option: alpha, selected: true } })
+  assert.deepEqual(reports.at(-1), { value: [1], attrs: { option: alpha, selected: true } })
   assert.equal(reports.at(-1).attrs.option, alpha)
   tree = render()
   row(tree, 'Clear').props.onmenuselect({})

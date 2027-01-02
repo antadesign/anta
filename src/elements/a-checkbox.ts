@@ -1,3 +1,4 @@
+import { reflectSelectionInput, upgradeValueProperties } from "./value-input";
 import { applyAccessibilityRelations, HTMLElementBase } from "../anta_helpers";
 import "./a-checkbox.css";
 
@@ -5,6 +6,9 @@ type CheckboxState = "checked" | "unchecked" | "indeterminate";
 
 const parseState = (v: string | null): CheckboxState =>
   v === "checked" || v === "indeterminate" ? v : "unchecked";
+
+const parseValue = (value: string | null): CheckboxState =>
+  value === "indeterminate" ? "indeterminate" : value === "true" ? "checked" : "unchecked";
 
 /**
  * `<a-checkbox>` — interactive light-DOM checkbox. Visual state lives on
@@ -14,30 +18,30 @@ const parseState = (v: string | null): CheckboxState =>
  * uncontrolled — the wrapper does NOT set `aria-checked`. Other ARIA (`role`,
  * `aria-label`) is still the wrapper's / consumer's job.
  *
- * One ternary state — `checked` / `unchecked` / `indeterminate` — carried by two
- * attributes: `state` is the **controlled** live value (the element reflects
- * changes to it), `default-state` is the **uncontrolled** seed (read at connect /
+ * One ternary value — `true` / `false` / `indeterminate` — carried by two
+ * attributes: `value` is the **controlled** live value (the element reflects
+ * changes to it), `default-value` is the **uncontrolled** seed (read at connect /
  * form-reset, and re-applied if it changes while the checkbox is still uncontrolled
  * and un-toggled — matching a native `<input>`, whose `checked` attribute reflects
- * until the control is "dirtied" by interaction; once toggled, later `default-state`
+ * until the control is "dirtied" by interaction; once toggled, later `default-value`
  * changes are ignored). No "controlled" flag — the attribute name carries the intent
- * (`controlled ≡ hasAttribute('state')`).
+ * (`controlled ≡ hasAttribute('value')`).
  *
  * Follows the shared state contract (see `STATEFUL-COMPONENTS.md`): on
  * interaction the element fires a cancelable `statechange` *before* applying.
- * Controlled callers re-assert `state` from their store; uncontrolled callers
+ * Controlled callers re-assert `value` from their store; uncontrolled callers
  * can veto a transition synchronously with `event.preventDefault()`. No
  * optimistic self-paint.
  */
 export class ACheckboxElement extends HTMLElementBase {
   static formAssociated = true;
-  static observedAttributes = ["state", "default-state", "value"];
+  static observedAttributes = ["value", "default-value", "form-value"];
 
   private internals?: ElementInternals;
   private currentState: CheckboxState = "unchecked";
   private seeded = false;
   // Set once the user toggles an uncontrolled checkbox — the native "dirty checked
-  // flag". After it's set, a changed `default-state` no longer re-seeds the display.
+  // flag". After it's set, a changed `default-value` no longer re-seeds the display.
   private dirty = false;
   // True after the first connect. Gates the native `change` event so it never
   // fires for the initial attribute seed (only for real, post-connect transitions).
@@ -54,6 +58,25 @@ export class ACheckboxElement extends HTMLElementBase {
     return this.currentState === "indeterminate";
   }
 
+  /** Applied selection, including a mixed checkbox. */
+  get value(): boolean | "indeterminate" {
+    return this.indeterminate ? "indeterminate" : this.checked;
+  }
+
+  set value(value: boolean | "true" | "false" | "indeterminate" | null | undefined) {
+    reflectSelectionInput(this, "value", value == null ? null : String(value));
+  }
+
+  /** Selection restored by an uncontrolled form reset. */
+  get defaultValue(): boolean | "indeterminate" {
+    const value = this.getAttribute("default-value");
+    return value === "indeterminate" ? "indeterminate" : value === "true";
+  }
+
+  set defaultValue(value: boolean | "true" | "false" | "indeterminate" | null | undefined) {
+    reflectSelectionInput(this, "default-value", value == null ? null : String(value));
+  }
+
   constructor() {
     super();
     this.internals = this.attachInternals?.();
@@ -64,12 +87,13 @@ export class ACheckboxElement extends HTMLElementBase {
         this.click();
       }
     });
+    upgradeValueProperties(this);
   }
 
   connectedCallback() {
     // Seed only on the FIRST connect. An uncontrolled checkbox must keep the
     // user's toggled state across DOM moves / re-parents (a list reorder, a keyed
-    // move, a detach+reattach, a worker re-render) — re-seeding from `default-state`
+    // move, a detach+reattach, a worker re-render) — re-seeding from `default-value`
     // every connect would silently reset it, unlike a native checkbox. Controlled
     // updates still arrive via attributeChangedCallback; `formResetCallback`
     // re-seeds on purpose (a reset *should* restore the default).
@@ -91,28 +115,28 @@ export class ACheckboxElement extends HTMLElementBase {
   }
 
   attributeChangedCallback(name: string) {
-    // `state` is the controlled channel — reflect changes, and fire `change` on a
+    // `value` is the controlled channel — reflect changes, and fire `change` on a
     // real transition (the consumer's accepted value), like a native input.
-    if (name === "state") {
-      if (!this.hasAttribute("state")) {
+    if (name === "value") {
+      if (!this.hasAttribute("value")) {
         this.dirty = true;
         this.paint();
         return;
       }
-      const next = parseState(this.getAttribute("state"));
+      const next = parseValue(this.getAttribute("value"));
       const changed = next !== this.currentState;
       this.currentState = next;
       this.paint();
       if (changed && this.alive) this.emitChange();
       return;
     }
-    // `default-state` is the uncontrolled seed: re-apply it while the checkbox is
+    // `default-value` is the uncontrolled seed: re-apply it while the checkbox is
     // still uncontrolled and un-toggled (native dirty-flag semantics), so flipping
     // it before any interaction updates the display — silently, since a native
     // input's `checked` attribute reflection doesn't fire `change`. Once dirtied —
-    // or once `state` is present — later changes are ignored. (`value` only
+    // or once `value` is present — later changes are ignored. (`form-value` only
     // re-syncs the form entry.)
-    if (name === "default-state" && !this.#isControlled && !this.dirty) this.seed();
+    if (name === "default-value" && !this.#isControlled && !this.dirty) this.seed();
     this.paint();
   }
 
@@ -120,19 +144,19 @@ export class ACheckboxElement extends HTMLElementBase {
   get #isDisabled() {
     return this.matches(":disabled");
   }
-  // Controlled mode: the `state` attribute is present and owns the live value.
+  // Controlled mode: the `value` attribute is present and owns the live value.
   get #isControlled() {
-    return this.hasAttribute("state");
+    return this.hasAttribute("value");
   }
 
   private seed() {
-    this.currentState = parseState(
-      this.getAttribute("state") ?? this.getAttribute("default-state"),
+    this.currentState = parseValue(
+      this.getAttribute("value") ?? this.getAttribute("default-value"),
     );
   }
 
   // Native `change`, fired *after* a value transition applies (user toggle or a
-  // controlled `state` update) — the post-apply counterpart to the cancelable,
+  // controlled `value` update) — the post-apply counterpart to the cancelable,
   // pre-apply `statechange`. Bubbles like a native checkbox; not composed (the
   // element is light-DOM, so it reaches a wrapping form / listener directly).
   private emitChange() {
@@ -156,7 +180,7 @@ export class ACheckboxElement extends HTMLElementBase {
         detail: { next, prev },
       }),
     );
-    // Controlled: never self-apply — wait for the consumer to update `state`.
+    // Controlled: never self-apply — wait for the consumer to update `value`.
     // Uncontrolled: apply unless a listener synchronously preventDefault()'d.
     if (this.#isControlled) return;
     if (ok) {
@@ -186,9 +210,9 @@ export class ACheckboxElement extends HTMLElementBase {
         : this.currentState === "checked"
           ? "true"
           : "false";
-    // Submit value/"on" when checked, nothing otherwise; 2nd arg is the bfcache state.
+    // Submit form-value/"on" when checked, nothing otherwise; 2nd arg is the bfcache state.
     i.setFormValue?.(
-      this.currentState === "checked" ? (this.getAttribute("value") ?? "on") : null,
+      this.currentState === "checked" ? (this.getAttribute("form-value") ?? "on") : null,
       this.currentState,
     );
   }

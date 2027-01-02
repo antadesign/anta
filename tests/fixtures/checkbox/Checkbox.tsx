@@ -9,15 +9,15 @@ declare global {
 
 export type CheckboxProps = {
   id: string
-  defaultChecked?: CheckboxValue
+  defaultValue?: CheckboxValue
   disabled?: boolean
 }
 
-export function Checkbox({ id, defaultChecked = false, disabled = false }: CheckboxProps) {
-  const [checked, setChecked] = useState<CheckboxValue>(defaultChecked)
+export function Checkbox({ id, defaultValue = false, disabled = false }: CheckboxProps) {
+  const [checked, setChecked] = useState<CheckboxValue>(defaultValue)
 
   useLayoutEffect(() => {
-    window.__antaCheckbox = { id, value: defaultChecked, changes: 0, requestedDisabled: disabled }
+    window.__antaCheckbox = { id, value: defaultValue, changes: 0, requestedDisabled: disabled }
     return () => { delete window.__antaCheckbox }
   }, [id])
 
@@ -28,7 +28,7 @@ export function Checkbox({ id, defaultChecked = false, disabled = false }: Check
   return <AntaCheckbox name={id}
       id={id}
       label="Receive updates"
-      checked={checked}
+      value={checked}
       disabled={disabled}
       onStateChange={(_event, { next }) => {
         window.__antaCheckbox!.value = next

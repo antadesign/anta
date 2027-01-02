@@ -37,8 +37,8 @@ export function WheelCapturePreview() {
       <div className={styles.toolbar}>
         <Checkbox
           label="Capture wheel"
-          checked={enabled}
-          onStateChange={(_, { next }) => setEnabled(next === true)}
+          value={enabled}
+          onValueChange={setEnabled}
         />
         <Button size="small" priority="tertiary" label="Reset position" onClick={() => { setOffset(0); setLast(null) }} />
       </div>
@@ -60,16 +60,16 @@ export function WheelCapturePreview() {
           step={50}
           valueSuffix="ms"
           disabled={!needsSettle}
-          onValueChange={(_, { value }) => setDelay(value)}
+          onValueChange={value => setDelay(value)}
         />
       </div>
 
       <Checkbox
         label="Settle again after moving"
         size="small"
-        checked={resetOnMove}
+        value={resetOnMove}
         disabled={!needsSettle}
-        onStateChange={(_, { next }) => setResetOnMove(next === true)}
+        onValueChange={setResetOnMove}
       />
 
       <div onKeyDown={event => {

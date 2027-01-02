@@ -20,13 +20,13 @@ function drawFixture(tc: TestCase, id: string, type: typeof fixtureTypes[number]
   switch (type) {
     case 'button': return { id, type, props: { disabled: occasionally(tc), loading: occasionally(tc) } }
     case 'checkbox': return { id, type, props: {
-      disabled: occasionally(tc), defaultChecked: pick(tc, [false, true, 'indeterminate'] as const),
+      disabled: occasionally(tc), defaultValue: pick(tc, [false, true, 'indeterminate'] as const),
     } }
     case 'radio-group': return { id, type, props: {
       disabled: occasionally(tc), defaultValue: pick(tc, ['', 'email', 'push']),
     } }
     case 'switch': return { id, type, props: {
-      disabled: occasionally(tc), defaultChecked: tc.draw(gs.booleans()),
+      disabled: occasionally(tc), defaultValue: tc.draw(gs.booleans()),
     } }
     case 'slider': return { id, type, props: {
       min: pick(tc, [-50, 0, 20]), max: pick(tc, [80, 100]), step: pick(tc, [1, 5, 10]),

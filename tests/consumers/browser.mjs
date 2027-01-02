@@ -60,13 +60,13 @@ export async function checkBrowser({ origin, artifacts, framework, mode, compose
       assert.deepEqual(report.marker, { width: 28, height: 28 });
       // ElementInternals exposes selection through the property/custom state, not aria-selected attributes.
       await page.getByRole('tab', { name: 'Review', exact: true }).click();
-      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('state') === 'review');
+      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('value') === 'review');
       await page.getByRole('tab', { name: 'Build', exact: true }).click();
-      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('state') === 'build');
+      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('value') === 'build');
       await page.getByRole('tab', { name: 'Build', exact: true }).focus();
       await page.keyboard.press('End');
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('state') === 'deploy');
+      await page.waitForFunction(() => document.querySelector('a-tabs').getAttribute('value') === 'deploy');
       report.selectedStep = await page.locator('a-tab[value="deploy"]').evaluate(element => ({ selected: element.selected, state: element.matches(':state(selected)') }));
       assert.deepEqual(report.selectedStep, { selected: true, state: true });
       await page.getByRole('tabpanel').filter({ hasText: framework === 'nextjs' ? 'Deploy the release.' : 'Deploy panel' }).waitFor();

@@ -57,7 +57,7 @@ export default function MenuNestedDemo() {
                       <Checkbox
                         className="menu-check"
                         label="Select all"
-                        checked={allValue}
+                        value={allValue}
                         onStateChange={toggleAll}
                       />
                     </div>
@@ -67,7 +67,7 @@ export default function MenuNestedDemo() {
                         <Checkbox
                           className="menu-check"
                           label={c}
-                          checked={on[c]}
+                          value={on[c]}
                           onStateChange={() => toggle(c)}
                         />
                         <Button priority="tertiary" size="small" onClick={() => only(c)}>

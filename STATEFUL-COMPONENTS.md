@@ -18,11 +18,12 @@ directions — don't confuse the lever with the hook.
 
 ## Vocabulary (Radix / shadcn `data-state` values, verbatim)
 
-| component | `state` values |
+| component | `statechange` detail values |
 |---|---|
 | expander | `open` · `closed` |
 | menu | `open` · `closed` |
 | checkbox | `checked` · `unchecked` · `indeterminate` |
+| switch | `checked` · `unchecked` |
 | panel | `normal` · `maximized` |
 
 Present tense, never past (`open`, not `opened`). New components keep adopting
@@ -172,8 +173,8 @@ until then.
 
 Omitting a controlled prop or setting it to `undefined` releases ownership while
 retaining the latest applied value, including an empty selection or filter record.
-`defaultValue` and `defaultChecked` initialize uncontrolled values and supply reset
-baselines for form-associated controls. They do not reapply merely because
+`defaultValue` initializes uncontrolled field values and supplies reset
+baselines for form-associated controls. Defaults do not reapply merely because
 control was released.
 
 Controlled form reset and restoration keep the applied value. State controls may
@@ -193,18 +194,13 @@ consumers continue to control ownership through the `value` attribute.
 
 ## Value inputs for selection and Slider
 
-Calendar, RadioGroup, Tabs, and Slider use JSX `value` / `defaultValue` props.
-Their web-component input attributes follow their existing public contracts:
-
-| Component | Controlled input | Uncontrolled default | Applied value |
-| --- | --- | --- | --- |
-| Calendar | `state` | `default-state` | `.value` (read-only) |
-| Slider | `value` | `default-value` | `.value` (get/set) |
-| RadioGroup, Tabs | `state` | `default-state` | `.value` (read-only) |
+Calendar, Checkbox, RadioGroup, Slider, Switch, and Tabs use JSX `value` / `defaultValue` props.
+Their web components accept `value` and `default-value`. Read the applied selection
+with `.value` and the authored default with `.defaultValue`.
 
 Presence of the controlled input attribute defines ownership. Empty-string
 options remain valid for RadioGroup and Tabs; an empty Calendar date stays
-controlled through `state=""`, and Slider's `0` stays controlled.
+controlled through `value=""`, and Slider's `0` stays controlled.
 
 Slider's consumer `value` / `defaultValue` assignments reflect only
 `value` / `default-value`, including removal on `null` or `undefined`. Its
@@ -217,20 +213,11 @@ uncontrolled default to `default-value` to avoid Preact's special
 `defaultValue` handling. Slider needs no attribute-name case normalization.
 Replay Slider's pre-upgrade property assignments through `upgradeValueProperties`.
 
-Calendar, RadioGroup, and Tabs wrappers project directly to `state` /
-`default-state` and never pass their read-only `value` property as a JSX
-attribute. These components have no value-attribute or property-setter aliases.
-
-The applied value getter is separate from the authored initial/reset value.
-Calendar, RadioGroup, and Tabs return `null` when nothing is selected. Their
-`.value` properties are read-only; set the `state` attribute to supply selection
-and remove it to release control. InputDate retains its text-field empty value
-(`''`). Read a Calendar reset baseline through `getAttribute('default-state')`.
-
-Raw Calendar bindings use `<a-calendar state={...}>` and `default-state`,
-including before registration. React and Preact update and remove these as
-ordinary attributes. Never bind a `value` prop to the raw element's read-only
-result; the `Calendar` wrapper translates the public JSX `value` prop.
+Calendar, Checkbox, RadioGroup, Switch, and Tabs render their controlled input through an HTML
+attribute. Internally the JSX spelling `VALUE` selects the regular attribute
+path in Preact. Preact's lowercase `value` path compares the requested value
+to the live property and can skip acquiring control when they already match.
+HTML normalizes the attribute to `value`. The uncontrolled wrapper omits it.
 
 Uncontrolled interaction, reset, and restoration update internal state and form
 submission without writing host attributes. Removing the controlled input
@@ -250,13 +237,13 @@ One vocabulary all the way up: `state` attribute → `statechange` event →
 **`onStateChange`** prop → `:state()` hook. The element speaks the string enum;
 the wrapper is the impedance match to React idiom — boolean for a binary state,
 a string union only where there's a third state. (This is the same translation
-the wrapper already does for `disabled: boolean` → `disabled=""`, and it mirrors
-Radix's `checked?: boolean | 'indeterminate'`.)
+the wrapper already does for `disabled: boolean` → `disabled=""`, and it applies to the wrapper's event details too.)
 
 | element attribute / event | wrapper prop(s) |
 |---|---|
-| `state` (controlled) | `open?: boolean` · `maximized?: boolean` · `checked?: boolean \| 'indeterminate'` — boolean when arity 2, union when arity > 2 |
-| `default-state` (uncontrolled) | `defaultOpen?: boolean` · `defaultMaximized?: boolean` · `defaultChecked?: boolean \| 'indeterminate'` |
+| `state` (controlled) | `open?: boolean` · `maximized?: boolean` — boolean when arity 2, union when arity > 2 |
+| `default-state` (uncontrolled) | `defaultOpen?: boolean` · `defaultMaximized?: boolean` |
+| `value`, `default-value` (Checkbox and Switch) | `value`, `defaultValue` accept booleans. Checkbox also accepts `'indeterminate'`. The wrapper serializes these values as strings. |
 | `statechange` event | **`onStateChange`** — the one name on every component |
 
 `onStateChange` is uniform on purpose — not `onToggle` / `onChange` / `onOpenChange`.

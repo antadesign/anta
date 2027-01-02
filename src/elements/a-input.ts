@@ -39,7 +39,7 @@ import './a-input.css'
  *
  * ## Value — controlled vs uncontrolled (mirrors a native input)
  *
- * - **Uncontrolled**: omit `value`; pass `defaultvalue` for the initial text.
+ * - **Uncontrolled**: omit `value`; pass `default-value` for the initial text.
  *   The element owns the value; typing updates it and the form.
  * - **Controlled**: set the `value` attribute and keep it in sync. The element
  *   reflects it to the shadow control *only when it differs* from what's there,
@@ -93,8 +93,8 @@ export class AInputElement extends HTMLElementBase {
   static formAssociated = true
   static observedAttributes = [
     ...FORWARDED, ...SHADOW_ARIA_ATTRIBUTES,
-    'value', 'defaultvalue', 'multiline', 'button', 'rows', 'maxrows', 'status', 'disabled',
-    'form-value',
+    'value', 'default-value', 'multiline', 'button', 'rows', 'maxrows', 'status', 'disabled',
+    'form-value', 'data-anta-input-error',
   ]
 
   private internals?: ElementInternals
@@ -296,7 +296,7 @@ export class AInputElement extends HTMLElementBase {
       this.consumeAria(name as ShadowAriaAttribute, value)
       return
     }
-    if (!this.ready && name !== 'value' && name !== 'defaultvalue') return
+    if (!this.ready && name !== 'value' && name !== 'default-value') return
     if (name === 'multiline' || name === 'button' || name === 'rows' || name === 'maxrows') {
       if (!this.control) return
       const needTextarea = this.hasAttribute('multiline') || this.hasAttribute('rows')
@@ -310,12 +310,13 @@ export class AInputElement extends HTMLElementBase {
       return
     }
     if (name === 'status') { this.syncStatus(); this.updateValidity(); return }
+    if (name === 'data-anta-input-error') { this.updateValidity(); return }
     if (name === 'disabled') { this.syncDisabled(); return }
     // Controlled value: apply only when the attribute is PRESENT. Removing it
     // (controlled → uncontrolled) keeps the current text, like a native input —
     // the old `value ?? ''` wiped the field to empty on attribute removal.
     if (name === 'value') { if (value !== null) this.value = value; return }
-    if (name === 'defaultvalue') return
+    if (name === 'default-value') return
     // Forwarded attribute changed — also re-run validity, since a constraint
     // (required / pattern / min / max / step / minlength / maxlength / type) can
     // flip the inner control's validity. Symmetric with the `status` branch.
@@ -443,7 +444,7 @@ export class AInputElement extends HTMLElementBase {
     this.applyPopupAria()
     if (multiline) this.configureTextarea(next as HTMLTextAreaElement)
 
-    const value = initial ?? this.pendingValue ?? this.getAttribute('value') ?? this.getAttribute('defaultvalue') ?? ''
+    const value = initial ?? this.pendingValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
     next.value = value
     this.syncButtonPresentation()
 
@@ -682,8 +683,10 @@ export class AInputElement extends HTMLElementBase {
     // tooShort/tooLong, … — onto the host so the surrounding <form> sees them.
     // An explicit `status="critical"` layers a customError on top when the
     // control is otherwise valid (so an app-level error still blocks submission).
-    if (this.getAttribute('status') === 'critical' && c.validity.valid) {
-      this.internals.setValidity({ customError: true }, 'Invalid value.', c)
+    const error = this.getAttribute('data-anta-input-error')
+      || (this.getAttribute('status') === 'critical' ? 'Invalid value.' : '')
+    if (error && c.validity.valid) {
+      this.internals.setValidity({ customError: true }, error, c)
     } else {
       this.internals.setValidity(c.validity, c.validationMessage, c)
     }
@@ -693,7 +696,7 @@ export class AInputElement extends HTMLElementBase {
    *  built, the pending/attribute value. */
   get value(): string {
     if (this.control) return this.control.value
-    return this.pendingValue ?? this.getAttribute('value') ?? this.getAttribute('defaultvalue') ?? ''
+    return this.pendingValue ?? this.getAttribute('value') ?? this.getAttribute('default-value') ?? ''
   }
   set value(v: string | undefined) {
     if (v === undefined) return
@@ -758,7 +761,7 @@ export class AInputElement extends HTMLElementBase {
   formResetCallback() {
     if (!this.dispatchEvent(new Event(INPUT_FORM_RESET_EVENT, { cancelable: true }))) return
     if (isButton(this.control) || inputValueIsControlled(this)) return
-    this.value = this.getAttribute('defaultvalue') ?? ''
+    this.value = this.getAttribute('default-value') ?? ''
     // Notify composed uncontrolled fields so their state follows the form value.
     this.dispatchEvent(new Event('input', { bubbles: true }))
     this.dispatchEvent(new Event('change', { bubbles: true }))

@@ -2,8 +2,8 @@
 
 Switches change a single setting immediately. Use a checkbox when people select one or more values to submit together.
 
-Use `defaultChecked` for an initial setting, or pair `checked` with
-`onStateChange` when the application controls the setting.
+Use `defaultValue` for an initial setting, or pair `value` with
+`onValueChange` when the application controls the setting.
 
 ## Tone
 
@@ -12,10 +12,10 @@ Switch is neutral by default. Pass `tone="brand"` or another tone to color the c
 `tone` colors the whole control: the checked track, plus the unchecked track border and thumb. Six named tones are available, or pass any CSS color for a custom tone. The label and hint stay neutral.
 
 ```tsx
-<Switch defaultChecked tone="neutral" label="Neutral" />
-<Switch defaultChecked tone="brand" label="Brand" />
-<Switch defaultChecked tone="critical" label="Critical" />
-<Switch defaultChecked tone="mediumaquamarine" label="Custom color" />
+<Switch defaultValue tone="neutral" label="Neutral" />
+<Switch defaultValue tone="brand" label="Brand" />
+<Switch defaultValue tone="critical" label="Critical" />
+<Switch defaultValue tone="mediumaquamarine" label="Custom color" />
 ```
 
 ## Selected-only tone
@@ -24,7 +24,7 @@ To apply a tone only while selected, pass `toneScope="selected"` together with `
 
 ```tsx
 <Switch tone="brand" toneScope="selected" label="Off stays neutral" />
-<Switch defaultChecked tone="critical" toneScope="selected" label="Checked track tinted" />
+<Switch defaultValue tone="critical" toneScope="selected" label="Checked track tinted" />
 ```
 
 ## Coloring the text
@@ -42,9 +42,9 @@ a-switch.toned-text a-switch-hint { color: var(--text-3-critical); }
 Three sizes scale the track, thumb, and label together: `small` (26×16px track), `medium` (30×18px, the default), and `large` (34×20px).
 
 ```tsx
-<Switch defaultChecked size="small" label="Small" />
-<Switch defaultChecked label="Medium" />
-<Switch defaultChecked size="large" label="Large" />
+<Switch defaultValue size="small" label="Small" />
+<Switch defaultValue label="Medium" />
+<Switch defaultValue size="large" label="Large" />
 ```
 
 ## Round or square
@@ -52,9 +52,9 @@ Three sizes scale the track, thumb, and label together: `small` (26×16px track)
 Switches are fully rounded by default. Pass `round` with a number (pixels) or CSS length to set the track radius; the thumb radius is 3px smaller. Pass `round={0}` for square track corners.
 
 ```tsx
-<Switch defaultChecked round={6} label="6px round" />
-<Switch defaultChecked round={2} label="2px round" />
-<Switch defaultChecked round={0} label="Square" />
+<Switch defaultValue round={6} label="6px round" />
+<Switch defaultValue round={2} label="2px round" />
+<Switch defaultValue round={0} label="Square" />
 ```
 
 ## Label and hint
@@ -62,8 +62,8 @@ Switches are fully rounded by default. Pass `round` with a number (pixels) or CS
 Pass a plain label through `label`, or pass richer label content as children. Add `hint` for a secondary line beneath. `labelPosition="start"` places the label and hint before the control visually while source order remains stable. For a label-less switch, pass `aria-label`.
 
 ```tsx
-<Switch defaultChecked label="Email notifications" hint="Weekly digest, never marketing." />
-<Switch defaultChecked label="Automatic updates" labelPosition="start" />
+<Switch defaultValue label="Email notifications" hint="Weekly digest, never marketing." />
+<Switch defaultValue label="Automatic updates" labelPosition="start" />
 ```
 
 ## States
@@ -72,7 +72,7 @@ Switches are either unchecked or checked.
 
 ```tsx
 <Switch label="Unchecked" />
-<Switch defaultChecked label="Checked" />
+<Switch defaultValue label="Checked" />
 ```
 
 ## Disabled
@@ -81,29 +81,29 @@ The `disabled` attribute dims the switch and removes it from the tab order.
 
 ```tsx
 <Switch disabled label="Disabled" />
-<Switch disabled defaultChecked label="Disabled checked" />
+<Switch disabled defaultValue label="Disabled checked" />
 ```
 
 ## Controlled
 
-Uncontrolled by default: pass `defaultChecked` and read the value from `onStateChange` or at form submit. Make it controlled with `checked` and `onStateChange` to drive it from your store.
+Uncontrolled by default: pass `defaultValue` and read the value from `onValueChange` or at form submit. Make it controlled with `value` and `onValueChange` to drive it from your store.
 
-Omit `checked` or pass `undefined` to release control and retain the applied state.
+Omit `value` or pass `undefined` to release control and retain the applied state.
 Form reset and browser restoration preserve a controlled state. An uncontrolled
-reset restores `defaultChecked` and makes later default changes apply until the
+reset restores `defaultValue` and makes later default changes apply until the
 next interaction or restoration.
 
 ```tsx
 const [enabled, setEnabled] = useState(false)
 
 <Switch
-  checked={enabled}
-  onStateChange={(_e, { next }) => setEnabled(next)}
+  value={enabled}
+  onValueChange={setEnabled}
   label="Enable notifications"
 />
 ```
 
-`onStateChange` fires before the element applies a user toggle, with `(event, { next, prev })`. Call `event.preventDefault()` to veto an uncontrolled change. A controlled switch with no `onStateChange` is read-only.
+`onStateChange` fires before the element applies a user toggle, with `(event, { next, prev })`. Call `event.preventDefault()` to veto an uncontrolled change.
 
 ## Events
 
@@ -112,23 +112,24 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** the toggle applies | ✅ `e.preventDefault()` vetoes | next / previous boolean |
+| `onValueChange(value)` | When the user requests a change | — | Boolean checked state |
 | `onChange(e)` | **after** it applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** it applies | — | `{ checked, name, value }` |
 
-Use **`onStateChange`** to intercept a toggle or drive a controlled switch. Use **`onValueChange`** when you only need the new form value.
+Update `value` in `onValueChange` for a controlled switch. Use `onStateChange`
+to veto a toggle and `onChange` to observe the applied state.
 
 ```tsx
 <Switch
   name="notifications"
-  onValueChange={(_e, { checked }) => saveNotificationPreference(checked)}
+  onValueChange={saveNotificationPreference}
   label="Email notifications"
 />
 ```
 
 ## Forms
 
-A checked Switch submits its `value` under its `name`. Set `form` to the form’s
-ID when the Switch sits outside it.
+A checked Switch submits `"on"` under its `name`. Pass `formValue` to submit a different string.
+An unchecked Switch contributes no entry. Set `form` to the form’s ID when the control sits outside it.
 
 ## Accessibility
 
@@ -142,22 +143,22 @@ Space toggles the switch. It follows the [WAI-ARIA switch pattern](https://www.w
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `checked?` | boolean | — | Controlled checked value. In controlled mode, update this in `onStateChange`. |
-| `defaultChecked?` | boolean | false | Initial checked value for an uncontrolled switch. |
+| `defaultValue?` | boolean | false | Initial checked value for an uncontrolled switch. |
 | `disabled?` | boolean | — | Disables interaction and removes the switch from the tab order. |
 | `form?` | string | — | ID of the associated HTML form. Use this when the field sits outside it. |
+| `formValue?` | string | "on" | Value submitted while checked. |
 | `hint?` | ReactNode | — | Secondary text rendered under the label and exposed as the switch's accessible description. It does not become part of the accessible name. |
 | `label?` | string | — | Visible, stable label for the setting. Use `children` for richer label content. |
 | `labelPosition?` | 'start' \| 'end' | 'end' | Put the visible label before or after the control. Grid layout changes only the visual order, preserving DOM/source order for assistive technologies. |
-| `name?` | string | — | Form field name. A checked switch submits `value` under this name. |
+| `name?` | string | — | Form field name. A checked switch submits `formValue` under this name. |
 | `onChange?` | (event) => void | — | Native post-apply `change` event. |
-| `onStateChange?` | (event, detail) => void | — | Fired before a user toggle applies. Call `event.preventDefault()` to veto an uncontrolled change; controlled consumers accept by updating `checked`. |
-| `onValueChange?` | (event, attrs) => void | — | Post-apply callback with the new form-relevant value snapshot. |
+| `onStateChange?` | (event, detail) => void | — | Fired before a user toggle applies. Call `event.preventDefault()` to veto an uncontrolled change; controlled consumers accept by updating `value`. |
+| `onValueChange?` | (value) => void | — | Reports the next checked state requested by the user. |
 | `round?` | boolean \| number \| string | — | Fully round the thumb and track. Pass a `number` (px) or CSS length string for a custom track radius; the thumb radius is 3px smaller. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size variant. small=26×16px, medium=30×18px, large=34×20px. |
 | `tone?` | 'brand' \| 'neutral' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Color of the track and thumb. A tinted tone also colors the unchecked track border and thumb; use `toneScope="selected"` to color only the checked track. |
 | `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every state, or only while checked so the unchecked track and thumb stay neutral. |
-| `value?` | string | "on" | Value submitted while checked. |
+| `value?` | boolean | — | Controlled checked value. In controlled mode, update this in `onValueChange`. |
 
 ## Web Component
 
@@ -165,8 +166,10 @@ Use `<a-switch>` directly outside JSX. Set `role="switch"` and `tabindex="0"`
 for keyboard access. Its label and hint supply the accessible name and
 description.
 
+Use `value="true"` or `value="false"` to control the selection. Use `default-value` for an initial selection and `form-value` for the string submitted when checked. Read or assign the current selection with `element.value` and its reset value with `element.defaultValue`.
+
 ```html
-<a-switch role="switch" tabindex="0" name="updates" default-state="checked">
+<a-switch role="switch" tabindex="0" name="updates" default-value="true">
   <a-switch-label>Email updates</a-switch-label>
   <a-switch-hint>Product and security notices.</a-switch-hint>
 </a-switch>
@@ -177,7 +180,7 @@ description.
 Reach for the props first: **`tone`** chooses the control color, while **`toneScope`** chooses whether it colors all states or only the checked track. `tone` accepts any CSS color; **`size`** scales the control, label, and hint. The focus ring is the global [`--focus-ring`](../colors.md#focus-ring).
 
 ```tsx
-<Switch tone="#e0457b" defaultChecked label="Custom color" />
+<Switch tone="#e0457b" defaultValue label="Custom color" />
 ```
 
 `<a-switch>` is light DOM. The **track is `::before`**, the **thumb is `::after`**, and the label / hint are `a-switch-label` / `a-switch-hint` children. Target them with plain CSS. The classes in these examples are demo hooks. Replace them with a selector you own.

@@ -89,7 +89,7 @@ test('switch menu items are one checkable control and keep their menu open', asy
   assert.equal(await item.getAttribute('aria-checked'), 'false')
   assert.equal(await item.getAttribute('data-menu-open'), '')
   assert.equal(await indicator.getAttribute('aria-hidden'), 'true')
-  assert.equal(await indicator.getAttribute('state'), 'unchecked')
+  assert.equal(await indicator.getAttribute('value'), 'false')
   assert.equal(await indicator.getAttribute('size'), 'small')
   assert.equal(await indicator.getAttribute('tabindex'), '-1')
   assert.equal(await indicator.evaluate(element => getComputedStyle(element).pointerEvents), 'none')
@@ -106,14 +106,14 @@ test('switch menu items are one checkable control and keep their menu open', asy
 
   await item.click()
   await page.waitForFunction(() => document.querySelector('#switch-item').getAttribute('aria-checked') === 'true')
-  assert.equal(await indicator.getAttribute('state'), 'checked')
+  assert.equal(await indicator.getAttribute('value'), 'true')
   assert.equal(await menu.evaluate(element => element.isOpen), true)
   assert.equal(await page.evaluate(() => window.switchSelections), 1)
 
   await item.focus()
   await page.keyboard.press('Space')
   await page.waitForFunction(() => document.querySelector('#switch-item').getAttribute('aria-checked') === 'false')
-  assert.equal(await indicator.getAttribute('state'), 'unchecked')
+  assert.equal(await indicator.getAttribute('value'), 'false')
   assert.equal(await menu.evaluate(element => element.isOpen), true)
   assert.equal(await page.evaluate(() => window.switchSelections), 2)
 

@@ -16,7 +16,7 @@ for (const shim of [false,true]) test.fast(`Slider projects ownership and serial
   try {
     runtime.configure((type,props,...children)=>({type,props,children}))
     const log = [], value = [25,75]
-    const tree = runtime.Slider({value,defaultValue:[0,100],min:20,max:80,step:5,name:'price',onInput:e=>{log.push('input');e.nativeEvent.detail.value[0]=999},onValueChange:(e,attrs)=>log.push(attrs),onChange:()=>log.push('change'),onValueCommit:(e,attrs)=>log.push(attrs)})
+    const tree = runtime.Slider({value,defaultValue:[0,100],min:20,max:80,step:5,name:'price',onInput:e=>{log.push('input');e.nativeEvent.detail.value[0]=999},onValueChange:(value,attrs)=>log.push({value,...attrs}),onChange:()=>log.push('change'),onValueCommit:(e,attrs)=>log.push(attrs)})
     assert.equal(tree.props.value,'25 75')
     assert.equal('VALUE' in tree.props,false)
     assert.equal('defaultValue' in tree.props,false)

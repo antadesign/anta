@@ -9,3 +9,9 @@ export function upgradeValueProperties(element: HTMLElement) {
     inputs[name] = value
   }
 }
+
+/** Reflect an explicit selection input. An empty string is a controlled selection. */
+export function reflectSelectionInput(element: HTMLElement, name: 'value' | 'default-value', value: string | null | undefined) {
+  if (value == null) element.removeAttribute(name)
+  else element.setAttribute(name, value)
+}

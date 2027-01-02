@@ -32,7 +32,7 @@ The field sizes to its content. Set `width` when it should fill its container.
 Use `icon` to replace the leading clock, or `icon={false}` to remove it.
 
 ```tsx
-<InputTime label="Start time" defaultValue="09:30" onValueChange={(_, { value }) => save(value)} />
+<InputTime label="Start time" defaultValue="09:30" onValueChange={value => save(value)} />
 ```
 
 ## Locale
@@ -83,9 +83,9 @@ const [value, setValue] = useState('09:30')
 const [keep, setKeep] = useState(false)
 
 <InputTime label="Meeting" locale="en-US" value={value} clearable
-  onValueChange={(_, attrs) => setValue(attrs.value)}
+  onValueChange={setValue}
   onClearClick={event => { if (keep) event.preventDefault() }} />
-<Checkbox checked={keep} onStateChange={(_, { next }) => setKeep(next === true)}>
+<Checkbox value={keep} onValueChange={setKeep}>
   Keep the value when clearing
 </Checkbox>
 <Tag>{value || 'Incomplete time'}</Tag>
@@ -114,7 +114,7 @@ const [keep, setKeep] = useState(false)
 | `onClearClick?` | (e) => void | — | Fires before clearing. Call `preventDefault()` synchronously to keep the value. |
 | `onClearInput?` | (e) => void | — | Fires after the built-in clear button has cleared the field. |
 | `onFocus?` | (e) => void | — | Fires when the field gains focus. |
-| `onValueChange?` | (event, attrs) => void | — | Fires on every edit (`input`), with the native event + an `attrs` snapshot (`value`, `name`, `empty`, `valid`, `validationMessage`). Also fires on `change` (blur) and on clear. Read-only blur is silent unless committing an edit made before the field became read-only. |
+| `onValueChange?` | (value, attrs) => void | — | Reports `"HH:mm"` as the time is edited, or `''` when it is incomplete or cleared. Use `onChange` for the event when an edit is committed. |
 | `readOnly?` | boolean | — | Keep the time selectable and focusable while preventing edits. Blur emits `change` only if an edit was pending when the field became read-only. |
 | `required?` | boolean | — | Mark the field required (drives native validity). |
 | `round?` | boolean \| number \| string | — | Fully-round the field, or a custom radius (`number` px / CSS length). |
@@ -132,7 +132,7 @@ Use `<a-input-time>` directly outside JSX. Its `label`, `leading`, `clear`,
 `period` parts to style sections independently of their locale order.
 
 In raw HTML, a `value` attribute makes the field controlled, so form reset and
-browser restoration preserve its current time. Use `defaultvalue` without `value`
+browser restoration preserve its current time. Use `default-value` without `value`
 for an uncontrolled field that resets to its initial time. Remove `value` to
 release control while retaining the current time.
 
@@ -156,7 +156,7 @@ editing resumes and completes the time. Removing the field while blur settles
 still completes a pending commit, including range clamping on an editable field.
 
 ```html
-<a-input-time name="start-time" defaultvalue="09:30">
+<a-input-time name="start-time" default-value="09:30">
   <span slot="label">Start time</span>
   <a-icon slot="leading" shape="clock" aria-hidden="true"></a-icon>
 </a-input-time>

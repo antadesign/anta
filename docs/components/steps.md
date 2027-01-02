@@ -404,7 +404,7 @@ selected phase. The application manages process states separately.
 | --- | --- | --- | --- |
 | `onStateChange(event, { next, prev })` | Before selection is applied | Yes | Next and previous values |
 | `onChange(event)` | After selection changes | No | Native `change` event |
-| `onValueChange(event, { value })` | After selection changes | No | Selected value |
+| `onValueChange(value)` | After an uncanceled pick request | No | Requested step value |
 
 For uncontrolled selection, call `event.preventDefault()` in `onStateChange` to
 reject a request. For controlled selection, update `value` to accept the request.
@@ -457,7 +457,7 @@ with a border:
 | `onChange?` | (event) => void | — | Fired *after* the active tab changes — a native `change` event. |
 | `onFocus?` | (event) => void | — | Focus entered the strip (any tab) — wired to `focusin` (focus lands on a tab, not the tablist). |
 | `onStateChange?` | (event, detail) => void | — | Fired whenever the active tab changes — event-first. `detail` is `{ next, prev }` (values; `null` = none). Cancelable: `event.preventDefault()` vetoes it (uncontrolled), or in controlled mode answer by updating `value`. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ value }` snapshot as the 2nd argument. |
+| `onValueChange?` | (value) => void | — | Called with the requested tab value when the user selects a tab. |
 | `orientation?` | 'horizontal' \| 'vertical' | 'horizontal' | Layout + arrow-key axis. Horizontal ellipsizes labels when tabs overflow (scroll is opt-in via CSS); vertical stacks them. |
 | `priority?` | 'primary' \| 'secondary' \| 'tertiary' | 'secondary' | Visual emphasis. Primary uses a solid selected marker and a stronger completed connector; secondary is the outlined default; tertiary is compact and borderless. |
 | `renderMarker?` | (option, state) => ReactNode | — | Builds a custom marker from a step and its current state. A returned node replaces `marker` and the built-in state marker; return `undefined` to use those fallbacks, or `null` for an empty ring. |
@@ -500,7 +500,7 @@ and state-marker rendering belongs to the JSX `Steps` wrapper. Set
 </script>
 
 <a-steps>
-  <a-tabs role="tablist" aria-label="Setup progress" priority="secondary" default-state="setup" data-steps fill noslide>
+  <a-tabs role="tablist" aria-label="Setup progress" priority="secondary" default-value="setup" data-steps fill noslide>
     <a-tab role="tab" value="build" tabindex="-1" tone="success" data-step-state="completed">
       <a-step-marker aria-hidden="true"><a-icon shape="check"></a-icon></a-step-marker>
       <a-step-desc><a-tab-label>Build</a-tab-label><a-step-hint>Complete</a-step-hint></a-step-desc>

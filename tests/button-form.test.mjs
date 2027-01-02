@@ -399,8 +399,8 @@ test('External Anta fields submit and reset through their associated form', asyn
     createRoot(document.querySelector('#mount')).render(h(Fragment, null,
       h('form', { id: form }, h(Button, { type: 'submit', label: 'Save' })),
       h(Calendar, { form, name: 'day', defaultValue: '2026-06-12' }),
-      h(Checkbox, { form, name: 'confirmed', label: 'Confirmed', defaultChecked: true }),
-      h(Switch, { form, name: 'alerts', label: 'Alerts', defaultChecked: true }),
+      h(Checkbox, { form, name: 'confirmed', label: 'Confirmed', defaultValue: true, formValue: 'yes' }),
+      h(Switch, { form, name: 'alerts', label: 'Alerts', defaultValue: true }),
       h(RadioGroup, { form, name: 'delivery', defaultValue: 'daily',
         options: [{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }] }),
       h(Slider, { form, name: 'range', defaultValue: [20, 70] }),
@@ -418,7 +418,7 @@ test('External Anta fields submit and reset through their associated form', asyn
   const form = page.locator('#booking')
   const entries = () => form.evaluate(element => [...new FormData(element)])
   const defaults = [
-    ['day', '2026-06-12'], ['confirmed', 'on'], ['alerts', 'on'], ['delivery', 'daily'],
+    ['day', '2026-06-12'], ['confirmed', 'yes'], ['alerts', 'on'], ['delivery', 'daily'],
     ['range', '20'], ['range', '70'], ['start', '09:30'], ['city', 'Boston'],
   ]
   assert.deepEqual(await entries(), defaults)
@@ -448,7 +448,7 @@ test('External Anta fields submit and reset through their associated form', asyn
     return values
   })
   assert.deepEqual(detailed, {
-    day: '2026-06-12', confirmed: 'on', alerts: 'on', delivery: 'daily',
+    day: '2026-06-12', confirmed: 'yes', alerts: 'on', delivery: 'daily',
     range: ['20', '70'], start: '09:30', city: 'Boston',
   })
 })

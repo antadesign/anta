@@ -68,8 +68,8 @@ export function CapturePanPreview() {
   return (
     <div className="pan-probe">
       <div className="pan-probe-controls">
-        <Checkbox size="small" label="Pan with mouse" checked={mouse} onStateChange={(_, { next }) => setMouse(next === true)} />
-        <Checkbox size="small" label="Inertia" checked={inertia} onStateChange={(_, { next }) => setInertia(next === true)} />
+        <Checkbox size="small" label="Pan with mouse" value={mouse} onValueChange={setMouse} />
+        <Checkbox size="small" label="Inertia" value={inertia} onValueChange={setInertia} />
       </div>
       <div onKeyDown={event => {
         if (isModifiedNavigationKey(event)) return

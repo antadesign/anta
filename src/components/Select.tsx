@@ -140,16 +140,13 @@ export interface TriggerState<V extends OptionValue = string> {
 
 /** Snapshot passed as the 2nd argument to `onValueChange` — describes *what*
  *  changed, alongside the new full value in the 1st argument. A discriminated
- *  union: a row toggle carries `value` + `option`; a bulk change (the "Select all"
+ *  union: a row toggle carries `option`; a bulk change (the "Select all"
  *  row, or the `clearable` "Clear" footer) carries `all: true` instead. **Always
  *  narrow on `'all' in attrs` before reading `option`** — the `all` variant fires
  *  for single-select too (via `clearable`), not just multiple. */
 export type SelectChangeAttrs<V extends OptionValue = string> =
   | {
-      /** The option value that changed — the chosen value (single) or the toggled
-       *  row (multiple). */
-      value: V
-      /** The resolved option object for `value`. */
+      /** The chosen or toggled option. */
       option: SelectOption<V>
       /** Multiple only: whether the change turned selection **on** (true) or off. */
       selected?: boolean
@@ -344,7 +341,7 @@ export type SelectProps<V extends OptionValue = string> = SelectCommonProps<V> &
         value?: V | null
         /** Initial option value for uncontrolled use. `null` starts empty. */
         defaultValue?: V | null
-        /** Reports the new value and a `{ value, option }` snapshot after a pick.
+        /** Reports the new value and an `{ option }` snapshot after a pick.
          *  Clear reports `null` with `{ all: true, selected: false }`.
          *  Narrow on `'all' in attrs` before reading `option`.
          *  Update `value` to accept a controlled change. There is no cancelable
@@ -380,7 +377,7 @@ export type SelectProps<V extends OptionValue = string> = SelectCommonProps<V> &
         value?: V[]
         /** Initial values (option `value`s) for the uncontrolled case. */
         defaultValue?: V[]
-        /** Reports the new value array and a `{ value, option, selected }` snapshot
+        /** Reports the new value array and an `{ option, selected }` snapshot
          *  after a row toggle. Select all and Clear report `{ all: true, selected }`
          *  without a single option. Narrow on `'all' in attrs` before reading `option`.
          *  Update `value` to accept a controlled change. */
@@ -650,16 +647,16 @@ export const Select = <V extends OptionValue = string>(props: SelectProps<V>) =>
       if (selectAll && e?.altKey) {
         const next = [o.value]
         if (!controlled) setInternal(next)
-        emit?.(next, { value: o.value, option: o, selected: true })
+        emit?.(next, { option: o, selected: true })
         return
       }
       const has = selectedValues.includes(o.value)
       const next = has ? selectedValues.filter((v) => v !== o.value) : [...selectedValues, o.value]
       if (!controlled) setInternal(next)
-      emit?.(next, { value: o.value, option: o, selected: !has })
+      emit?.(next, { option: o, selected: !has })
     } else {
       if (!controlled) setInternal(o.value)
-      emit?.(o.value, { value: o.value, option: o })
+      emit?.(o.value, { option: o })
     }
   }
 

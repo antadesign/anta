@@ -88,7 +88,7 @@ const groups = [
       <p class="note" id="font-status" aria-live="polite">Loading reference fonts…</p>
     </header>
     <main id="lab" data-outlines="true">
-      <a-tabs id="component-tabs" noslide default-state="button" role="tablist" tabindex="0" aria-label="Component cases">
+      <a-tabs id="component-tabs" noslide default-value="button" role="tablist" tabindex="0" aria-label="Component cases">
         {groups.map(group => <a-tab value={group.value} role="tab"><a-tab-label>{group.label}</a-tab-label></a-tab>)}
       </a-tabs>
       {groups.map(group => <a-tabpanel value={group.value} role="tabpanel" tabindex="0">

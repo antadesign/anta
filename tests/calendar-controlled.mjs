@@ -50,7 +50,7 @@ before(async () => {
                       if (window.veto) event.preventDefault()
                       if (options.accept && value !== undefined) setValue(detail.next ?? '')
                     },
-                    onValueChange: (_event, attrs) => window.log.changes.push(attrs.value),
+                    onChange: event => window.log.changes.push(event.currentTarget.value),
                   })
               return React.createElement('form', { id: 'form' }, child)
             }
@@ -104,8 +104,8 @@ const snapshot = page => page.evaluate(() => {
   const calendar = document.querySelector('a-calendar')
   return {
     value: calendar.value,
-    state: calendar.getAttribute('state'),
-    legacy: calendar.getAttribute('value'),
+    state: calendar.getAttribute('value'),
+    legacy: calendar.getAttribute('state'),
     form: new FormData(document.querySelector('form')).get('date'),
     selected: calendar.querySelector('[data-part="day-cell"][selected]')?.getAttribute('data-date') ?? null,
     filled: calendar.matches(':state(filled)'),
@@ -138,7 +138,7 @@ for (const engine of engines) {
         assert.deepEqual(await page.evaluate(() => window.log.changes), ['2026-10-07', '2026-10-08'])
         assert.equal((await snapshot(page)).legacy, null)
         await page.evaluate(() => window.setValue(''))
-        await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('state') === '')
+        await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('value') === '')
         assert.deepEqual(await snapshot(page), { value: null, state: '', legacy: null, form: null, selected: null, filled: false })
       })
     }
@@ -163,11 +163,11 @@ for (const engine of engines) {
       assert.deepEqual(await snapshot(page), empty)
       assert.deepEqual(await page.evaluate(() => window.log), { requests: [{ next: date, prev: null, reason: 'user' }], changes: [] })
       await page.evaluate(() => window.setValue(undefined))
-      await page.waitForFunction(() => !document.querySelector('a-calendar').hasAttribute('state'))
+      await page.waitForFunction(() => !document.querySelector('a-calendar').hasAttribute('value'))
       assert.deepEqual(await snapshot(page), { ...empty, state: null })
       await pick(page, date); await expectDate(page, date)
       await page.evaluate(() => window.setValue(null))
-      await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('state') === '')
+      await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('value') === '')
       assert.deepEqual(await snapshot(page), empty)
       await pick(page, date)
       assert.deepEqual(await snapshot(page), empty)
@@ -196,7 +196,7 @@ for (const engine of engines) {
       await page.evaluate(() => window.setValue('2026-10-07'))
       await expectDate(page, '2026-10-07')
       await page.evaluate(() => window.setValue(undefined))
-      await page.waitForFunction(() => !document.querySelector('a-calendar').hasAttribute('state'))
+      await page.waitForFunction(() => !document.querySelector('a-calendar').hasAttribute('value'))
       await expectDate(page, '2026-10-07')
       await pick(page, '2026-10-08')
       await expectDate(page, '2026-10-08')
@@ -242,8 +242,64 @@ for (const engine of engines) {
       await page.evaluate(() => window.setLocale('en-GB'))
       await page.waitForFunction(() => document.querySelector('a-input')?.getAttribute('placeholder') === 'DD/MM/YYYY')
       assert.equal(await input.inputValue(), '07/')
-      assert.equal((await snapshot(page)).form, '2026-07-04')
+      assert.equal((await snapshot(page)).form, null)
+      assert.equal(await page.locator('a-input').evaluate(field => field.validity.valid), false)
       assert.deepEqual(await page.evaluate(() => window.log.requests), [])
+    })
+
+    test.fast(`${engine.name()}: ${framework} InputDate submits the live typed date and reports invalid drafts`, async t => {
+      const page = await pageFor(t, engine, framework, { inputDate: true, value: '2026-07-04' })
+      const field = page.locator('a-input')
+      const input = field.locator('input')
+      const form = page.locator('form')
+      await form.evaluate(element => {
+        window.submitted = []
+        element.addEventListener('submit', event => {
+          event.preventDefault()
+          window.submitted.push(new FormData(element).get('date'))
+        })
+        element.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.defaultPrevented) {
+            event.preventDefault()
+            element.requestSubmit()
+          }
+        })
+      })
+      const submitted = () => page.evaluate(() => window.submitted)
+      const requests = () => page.evaluate(() => window.log.requests)
+
+      await input.fill('2026-08-19')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-19')
+      assert.equal(await input.inputValue(), '2026-08-19', 'accepting the value preserves the draft')
+      await input.press('Control+Enter')
+      assert.deepEqual(await submitted(), ['2026-08-19'])
+      await input.press('Enter')
+      await page.waitForFunction(() => document.querySelector('a-input').value === '08/19/2026')
+      assert.deepEqual(await requests(), ['2026-08-19'], 'formatting does not report the value again')
+
+      await input.fill('nonsense')
+      await page.waitForFunction(() => document.querySelector('a-input').validity.customError)
+      assert.equal(await field.getAttribute('status'), null, 'typing has no visible error')
+      assert.equal((await snapshot(page)).form, null, 'an unreadable draft omits the prior date')
+      await input.press('Meta+Enter')
+      await field.locator('[slot="hint"]').filter({ hasText: 'Unrecognized date' }).waitFor()
+      assert.deepEqual(await submitted(), ['2026-08-19'], 'an unreadable draft blocks the shortcut')
+      assert.deepEqual(await requests(), ['2026-08-19'])
+      assert.equal(await input.inputValue(), 'nonsense')
+
+      await input.fill('')
+      await page.waitForFunction(() => window.ownerValue === ''
+        && document.querySelector('a-input').validity.valid)
+      await form.evaluate(element => element.requestSubmit())
+      assert.deepEqual(await submitted(), ['2026-08-19', ''])
+      await input.press('Tab')
+      assert.deepEqual(await requests(), ['2026-08-19', ''], 'blur does not report the clear again')
+
+      await input.fill('2026-08-20')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-20')
+      await field.evaluate(element => element.clear())
+      await page.waitForFunction(() => window.ownerValue === '')
+      assert.deepEqual(await requests(), ['2026-08-19', '', '2026-08-20', ''], 'the clear action reports once')
     })
 
     test.fast(`${engine.name()}: ${framework} InputDate reformats committed time without changing its value`, async t => {
@@ -257,6 +313,10 @@ for (const engine of engines) {
       await input.press('Enter')
       assert.equal((await snapshot(page)).form, '2026-07-04T14:30')
       assert.deepEqual(await page.evaluate(() => window.log.requests), [])
+      await input.fill('2026-08-19 16:45')
+      await page.waitForFunction(() => window.ownerValue === '2026-08-19T16:45')
+      assert.equal((await snapshot(page)).form, '2026-08-19T16:45')
+      assert.equal(await input.inputValue(), '2026-08-19 16:45')
     })
 
     for (const accept of [false, true]) {
@@ -301,16 +361,16 @@ for (const engine of engines) {
       await page.waitForFunction(() => document.querySelector('a-calendar').value === '2026-10-07')
       assert.equal((await snapshot(page)).form, '2026-10-07T09:30')
       await page.evaluate(() => window.setValue(''))
-      await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('state') === '')
+      await page.waitForFunction(() => document.querySelector('a-calendar').getAttribute('value') === '')
       assert.equal((await snapshot(page)).value, null)
       assert.equal((await snapshot(page)).form, '')
     })
   }
 
-  for (const attribute of ['state']) {
+  for (const attribute of ['value']) {
     test(`${engine.name()}: raw Calendar uses ${attribute} input and selection after removal or reconnection`, async t => {
       const page = await pageFor(t, engine)
-      await page.setContent(`<form><a-calendar name="date" ${attribute}="2026-10-08" default-state="2026-10-06"><button type="button" data-part="day-cell" data-date="2026-10-07">7</button></a-calendar></form>`)
+      await page.setContent(`<form><a-calendar name="date" ${attribute}="2026-10-08" default-value="2026-10-06"><button type="button" data-part="day-cell" data-date="2026-10-07">7</button></a-calendar></form>`)
       const result = await page.locator('a-calendar').evaluate((calendar, attribute) => {
         const form = calendar.closest('form')
         const read = () => ({ value: calendar.value, form: new FormData(form).get('date') })
@@ -339,7 +399,7 @@ for (const engine of engines) {
       assert.deepEqual(result, {
         initial: date('2026-10-08'), updated: date('2026-10-07'), controlledReset: date('2026-10-07'), controlledRestore: date('2026-10-07'),
         removed: date('2026-10-07'), reconnected: date('2026-10-07'),
-        reset: date('2026-10-06'), restored: date('2026-10-08'), readonly: true, unchanged: true, picked: date('2026-10-07'),
+        reset: date('2026-10-06'), restored: date('2026-10-08'), readonly: false, unchanged: true, picked: date('2026-10-07'),
       })
     })
   }

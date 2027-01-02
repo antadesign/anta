@@ -179,7 +179,7 @@ accessible labels.
 The resulting structure is:
 
 ```html
-<a-tabs role="tablist" aria-label="Settings" default-state="account">
+<a-tabs role="tablist" aria-label="Settings" default-value="account">
   <a-tab role="tab" value="account" tabindex="0"><a-tab-label>Account</a-tab-label></a-tab>
   <a-tab role="tab" value="security" tabindex="-1"><a-tab-label>Security</a-tab-label></a-tab>
 </a-tabs>
@@ -305,23 +305,22 @@ veto it in `onStateChange` with `event.preventDefault()`.
 
 ## Events
 
-Three callbacks, in firing order:
+A pick can trigger three callbacks.
 
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev })` | **before** a pick applies | ✅ | next / prev value |
-| `onChange(e)` | **after** selection applies | — | native `change` event |
-| `onValueChange(e, { value })` | **after** selection applies | — | `{ value }` |
+| `onValueChange(value)` | After an uncanceled pick request | — | Requested tab value |
+| `onChange(e)` | After selection applies | — | Native `change` event |
 
-Use `onStateChange` to accept or cancel a requested selection. Use `onChange` or
-`onValueChange` to respond after selection changes. `onFocus` and `onBlur`
+Pass a setter to `onValueChange` to control selection. Use `onStateChange` to cancel a pick. `onFocus` and `onBlur`
 report focus entering and leaving the strip.
 
 ```tsx
 <Tabs
   label="Report"
   defaultValue="summary"
-  onValueChange={(_event, { value }) => saveLastView(value)}
+  onValueChange={saveLastView}
   options={[
     { value: 'summary', label: 'Summary' },
     { value: 'activity', label: 'Activity' },
@@ -343,7 +342,7 @@ report focus entering and leaving the strip.
 | `onChange?` | (event) => void | — | Fired *after* the active tab changes — a native `change` event. |
 | `onFocus?` | (event) => void | — | Focus entered the strip (any tab) — wired to `focusin` (focus lands on a tab, not the tablist). |
 | `onStateChange?` | (event, detail) => void | — | Fired whenever the active tab changes — event-first. `detail` is `{ next, prev }` (values; `null` = none). Cancelable: `event.preventDefault()` vetoes it (uncontrolled), or in controlled mode answer by updating `value`. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ value }` snapshot as the 2nd argument. |
+| `onValueChange?` | (value) => void | — | Called with the requested tab value when the user selects a tab. |
 | `options?` | TabOption[] | — | The tabs, as a data array (the strip's single source). Each entry is a `TabOption` (`value`, `label` or `children`, `icon`, `iconTrailing`, `tone`, `disabled`, `round`, `className`, `style`). `className` and `style` land on that option's individual `<a-tab>`, not on the strip. |
 | `orientation?` | 'horizontal' \| 'vertical' | 'horizontal' | Layout + arrow-key axis. Horizontal ellipsizes labels when tabs overflow (scroll is opt-in via CSS); vertical stacks them. |
 | `priority?` | 'primary' \| 'secondary' \| 'tertiary' | 'primary' | Visual priority. `primary` is the raised pill on a recessed track (the segmented-control look); `secondary` keeps that sizing but drops the track, marking the selected tab with a subtle active background fill; `tertiary` is a bottom-underline indicator under the selected tab (no track, no rest line). `tone` colors `secondary` + `tertiary`; `primary` stays neutral. |
@@ -379,11 +378,11 @@ report focus entering and leaving the strip.
 
 Use the web component directly when you are not using React or Preact and a native control does not fit.
 
-Use `state` for controlled selection or `default-state` for the initial
-uncontrolled selection. The read-only `.value` property returns the applied
-selection. Remove `state` to release control and retain that selection.
+Use `value` for controlled selection or `default-value` for the initial
+uncontrolled selection. The `.value` property returns the applied
+selection. Remove `value` to release control and retain that selection.
 User picks update internal state without rewriting authored attributes.
-Accept a controlled pick through `statechange` by setting `state` to
+Accept a controlled pick through `statechange` by setting `value` to
 `event.detail.next`. An empty string is a valid option value.
 
 Keep the tab strip and panels as siblings under one parent. Panels read the active
@@ -397,7 +396,7 @@ Add `fill` to make horizontal tabs share the available width equally.
 
 ```html
 <div>
-  <a-tabs role="tablist" default-state="account" fill>
+  <a-tabs role="tablist" default-value="account" fill>
     <a-tab role="tab" value="account" tabindex="0"><a-tab-label>Account</a-tab-label></a-tab>
     <a-tab role="tab" value="security" tabindex="-1"><a-tab-label>Security</a-tab-label></a-tab>
   </a-tabs>
