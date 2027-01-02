@@ -12,15 +12,16 @@ setup guidance.
 ## The date field
 
 InputDate accepts the locale's date order, month names, and dates without
-separators. It reports a recognized date to `onValueChange` as you type.
-Press Enter or leave the field to apply the display format.
+separators. While you type, a complete numeric date updates the calendar and
+calls `onValueChange`. For example, typing `1/2/2026` in `en-US` reports
+`2026-01-02` on the last digit. Press Enter or leave the field to
+resolve shorthand such as `1/2/26` or `Jan 2` and apply the display format.
 An unrecognized entry stays visible and blocks native form submission. The
 field shows the format hint on blur, Enter, or a validation attempt.
 
 Select the field to open its calendar while keeping focus in the text.
 Press ↓ to open the calendar and focus a day. Press Esc
-to close it and return focus to the field. While you type, the calendar previews
-recognized dates. Pressing Enter confirms the date and closes the
+to close it and return focus to the field. Pressing Enter confirms the date and closes the
 calendar. An unrecognized entry keeps the calendar open.
 
 ```tsx
