@@ -35,10 +35,12 @@ state APIs. The former callback snapshot types `CheckboxChangeAttrs`,
 `SwitchChangeAttrs`, `RadioChangeAttrs`, `CalendarChangeAttrs`, and
 `TabsChangeAttrs` are removed from their component modules.
 
-InputDate reports a complete numeric date while typing. For example, typing
+InputDate reports a complete numeric date while typing. Starting from empty, typing
 `1/2/2026` in `en-US` reports only `2026-01-02`. Short dates such as
-`1/2/26` resolve on blur or Enter. Incomplete or invalid text keeps
-the field invalid and omits its entry from native form data immediately. Blur
+`1/2/26` resolve on blur or Enter. When an incomplete or invalid edit replaces a date,
+`onValueChange` reports `''` once so a form library can clear the previous date.
+Read the literal draft from `event.currentTarget.value` in `onInput`. The field
+stays invalid and omits its entry from native form data until the draft resolves. Blur
 or an attempted native submission reveals the error. Forms using `noValidate`
 can check `form.reportValidity()` before sending library-held values.
 

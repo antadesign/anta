@@ -16,6 +16,9 @@ separators. While you type, a complete numeric date updates the calendar and
 calls `onValueChange`. For example, typing `1/2/2026` in `en-US` reports
 `2026-01-02` on the last digit. Press Enter or leave the field to
 resolve shorthand such as `1/2/26` or `Jan 2` and apply the display format.
+When a partial or invalid draft replaces a date, `onValueChange` reports `''`
+once. Bind it to the form library’s setter to clear the stored date. To read
+the text exactly as typed, use `event.currentTarget.value` in `onInput`.
 An unrecognized entry stays visible and blocks native form submission. The
 field shows the format hint on blur, Enter, or a validation attempt.
 
@@ -91,7 +94,9 @@ const [date, setDate] = useState('2026-06-15')
 | `name?` | string | — | Form field name — the ISO value submits under this key. |
 | `offset?` | number | 4 | Gap in pixels between the field and the calendar menu. |
 | `onBlur?` | (event) => void | — | Fires when the text field loses focus. |
-| `onValueChange?` | (value, attrs) => void | — | Reports the next ISO value and field name when a typed date resolves, a calendar or time selection changes, or the field is cleared (`''`). An unreadable draft stays in the field and has no value to report. |
+| `onChange?` | (event) => void | — | Fires when the text field commits an edit. |
+| `onInput?` | (event) => void | — | Fires on each text edit. Read the literal draft from `event.currentTarget.value`. |
+| `onValueChange?` | (value, attrs) => void | — | Reports the next ISO value and field name when a typed date resolves, a calendar or time selection changes, or the field is cleared (`''`). An incomplete or invalid edit reports `''` when it replaces a date. Read the typed text in `onInput`. |
 | `placeholder?` | string | the locale's format mask (e.g. `MM/DD/YYYY`, `MM/DD/YYYY HH:MM` with `time`) | Placeholder shown when empty. |
 | `placement?` | 'left' \| 'right' \| 'bottom' \| 'top' \| 'bottom-start' \| 'bottom-end' \| 'top-start' \| 'top-end' \| 'right-start' \| 'right-end' \| 'left-start' \| 'left-end' | bottom-start | Preferred placement of the calendar menu relative to the field. Same values as `Menu`; it auto-flips and clamps when space runs out. |
 | `round?` | boolean \| number \| string | — | Round the field corners — `true` for fully round, or a number / CSS length. |
