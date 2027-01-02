@@ -953,10 +953,10 @@ function FormField({
         </div>
         <Checkbox
           size="small"
-          checked={value === true}
+          value={value === true}
           disabled={fromExpression}
           aria-label={c.name}
-          onStateChange={(_e, { next }) => handle(next === true)}
+          onValueChange={handle}
         />
       </div>
     )
@@ -1090,8 +1090,8 @@ function FieldControl({
         <Checkbox
           size="small"
           aria-label={label}
-          checked={value === true}
-          onStateChange={(_e, { next }) => onChange(next === true)}
+          value={value === true}
+          onValueChange={onChange}
           disabled={disabled}
         />
       )

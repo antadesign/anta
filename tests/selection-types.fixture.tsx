@@ -7,13 +7,13 @@ Calendar(uncontrolled)
 Calendar({ value: undefined, defaultValue: '2026-10-08' })
 Calendar({ value: '' })
 
-;<Calendar value={null} defaultValue={null} onValueChange={(_event, attrs) => {
-  const date: string | null = attrs.value
+;<Calendar value={null} defaultValue={null} onValueChange={value => {
+  const date: string | null = value
   date?.toLowerCase()
   // @ts-expect-error An empty Calendar reports null, rather than only a string.
-  attrs.value.toLowerCase()
+  value.toLowerCase()
   // @ts-expect-error Date callbacks must retain their string/null type.
-  const numeric: number | null = attrs.value
+  const numeric: number | null = value
   void numeric
 }} onStateChange={(_event, detail) => {
   const next: string | null = detail.next
@@ -26,5 +26,10 @@ Calendar({ value: '' })
 Calendar({ value: 25 })
 // @ts-expect-error A default is a single date or null, rather than an array.
 Calendar({ defaultValue: ['2026-10-08'] })
-// @ts-expect-error InputDate retains its string-valued text-field contract.
-InputDate({ value: null })
+InputDate({ value: null, onValueChange: value => {
+  const date: string | null = value
+  date?.toLowerCase()
+  // @ts-expect-error Clearing a date reports null.
+  value.toLowerCase()
+} })
+InputDate({ value: undefined, defaultValue: null })

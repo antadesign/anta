@@ -29,7 +29,7 @@ const factory = `const app = (props = {}) => React.createElement(Input, {
   hint:React.createElement('em', {}, 'Helpful hint'), defaultValue:'Hello', clearable:true,
   leading:React.createElement('span', {}, 'Prefix'),
   trailing:React.createElement(Button, {'aria-label':'Action', icon:'eye'}), ...props,
-  onValueChange:(event, attrs)=>{window.valueReport=attrs},
+  onValueChange:(value, attrs)=>{window.valueReport={value,...attrs}},
 })`
 
 
@@ -392,7 +392,7 @@ for (const engine of engines) for (const mode of ['granular','bundle']) {
   })
   test.fast(`${name}: values, input/change, composition, selection, and handoff`, async t => {
     const page=await pageFor(t,engine,mode);await register(page,mode)
-    await mount(page,'<a-input defaultvalue="Seed"></a-input>')
+    await mount(page,'<a-input default-value="Seed"></a-input>')
     await field(page).evaluate(host=>{
       window.events=[]
       for(const name of ['input','change','compositionstart','compositionend']) host.addEventListener(name,e=>events.push({type:e.type,value:host.value,composing:e.isComposing??false}))
@@ -438,7 +438,7 @@ for (const engine of engines) for (const mode of ['granular','bundle']) {
   })
   test.fast(`${name}: submitted overrides preserve live text, falsy values, arrays, and fallback`, async t => {
     const page=await pageFor(t,engine,mode);await register(page,mode)
-    await mount(page,'<form id="values"><a-input name="choice" defaultvalue="Visible"></a-input></form>')
+    await mount(page,'<form id="values"><a-input name="choice" default-value="Visible"></a-input></form>')
     const read=()=>page.locator('form').evaluate(form=>[...new FormData(form)])
     assert.deepEqual(await read(),[['choice','Visible']])
     await control(page).fill('Edited')
@@ -464,7 +464,7 @@ for (const engine of engines) for (const mode of ['granular','bundle']) {
     const warnings=[]
     page.on('console',message=>{if(message.type()==='warning'&&message.text().includes('Invalid form-value'))warnings.push(message.text())})
     for(const button of [false,true]) {
-      await mount(page,`<form><a-input name="choice" ${button?'button':''} defaultvalue="Visible"></a-input></form>`)
+      await mount(page,`<form><a-input name="choice" ${button?'button':''} default-value="Visible"></a-input></form>`)
       const read=()=>page.locator('form').evaluate(form=>[...new FormData(form)])
       for(const invalid of ['not JSON','{}','[null]','[["nested"]]','']) {
         await field(page).evaluate((host,invalid)=>{
@@ -484,7 +484,7 @@ for (const engine of engines) for (const mode of ['granular','bundle']) {
   })
   test.fast(`${name}: button reset preserves live labels and values unless a form owner handles it`, async t => {
     const page=await pageFor(t,engine,mode);await register(page,mode)
-    await mount(page,'<form><a-input button name="first"></a-input><a-input button name="second" defaultvalue="Initial"></a-input></form>')
+    await mount(page,'<form><a-input button name="first"></a-input><a-input button name="second" default-value="Initial"></a-input></form>')
     const snapshot=()=>page.locator('form').evaluate(form=>{
       return {values:[...form.querySelectorAll('a-input')].map(host=>({value:host.value,label:host.shadowRoot.querySelector('button').textContent})),entries:[...new FormData(form)],events:window.resetEvents}
     })
@@ -526,7 +526,7 @@ for (const engine of engines) for (const mode of ['granular','bundle']) {
   })
   test.fast(`${name}: form names, constraints, reset, restoration, and button validity`, async t => {
     const page=await pageFor(t,engine,mode);await register(page,mode)
-    await mount(page,'<form><fieldset><a-input name="email" required type="email" defaultvalue="seed@example.com"></a-input><a-input button required name="trigger" value="Open" form-value="null"></a-input></fieldset></form>')
+    await mount(page,'<form><fieldset><a-input name="email" required type="email" default-value="seed@example.com"></a-input><a-input button required name="trigger" value="Open" form-value="null"></a-input></fieldset></form>')
     const result=await field(page).evaluate(host=>{
       const form=host.closest('form'),fieldset=host.closest('fieldset');const values=()=>[...new FormData(form)]
       host.value='bad';const invalid=!host.checkValidity();host.value='good@example.com';const valid=host.checkValidity()

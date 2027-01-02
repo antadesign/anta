@@ -21,10 +21,7 @@ interface Props {
  * strip is controlled to the current page's URL, so it never flickers to the
  * clicked tab before the swap lands. Used for the changelog (main / dev).
  *
- * Navigation runs on `onStateChange` (the pre-apply pick), not `onValueChange`:
- * in controlled mode we deliberately don't update `value`, so the post-apply
- * `onValueChange` wouldn't fire. Needs `client:load` — the tabs are buttons, so
- * the handler must be hydrated to navigate.
+ * Hydrate the buttons with client:load so a pick can navigate.
  */
 export default function NavTabs({ tabs, active, label }: Props) {
   return (
@@ -32,7 +29,7 @@ export default function NavTabs({ tabs, active, label }: Props) {
       value={active}
       label={label}
       options={tabs}
-      onStateChange={(_event, { next }) => {
+      onValueChange={next => {
         if (next && next !== active) navigate(next)
       }}
     />

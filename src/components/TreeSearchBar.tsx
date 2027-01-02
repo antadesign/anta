@@ -59,7 +59,7 @@ export const TreeSearchBar = ({
       aria-label={ariaLabel}
       placeholder={placeholder}
       autoComplete="off"
-      onValueChange={(_event, { value }) => onQueryChange(value)}
+      onValueChange={onQueryChange}
       onKeyDown={(event: KeyboardEvent) => {
         // React's synthetic event has no `isComposing`; the helper reads the native one.
         if (isComposingKey(event)) return

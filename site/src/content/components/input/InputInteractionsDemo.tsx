@@ -12,10 +12,11 @@ export default function InputInteractionsDemo() {
         value={value}
         clearable
         hint={event}
-        onValueChange={(event, { value }) => {
+        onValueChange={value => {
           setValue(value)
-          setEvent(event.type === 'input' ? 'Draft updated.' : 'Draft committed.')
+          setEvent('Draft updated.')
         }}
+        onChange={() => setEvent('Draft committed.')}
         onClearClick={event => {
           if (protect) {
             event.preventDefault()
@@ -24,8 +25,8 @@ export default function InputInteractionsDemo() {
         }}
         onClearInput={() => setEvent('Draft cleared.')}
       />
-      <Checkbox label="Protect draft" checked={protect}
-        onStateChange={(_, { next }) => setProtect(next)} />
+      <Checkbox label="Protect draft" value={protect}
+        onValueChange={setProtect} />
       <Button label="Restore draft" onClick={() => setValue('Keep this draft')} />
     </div>
   )

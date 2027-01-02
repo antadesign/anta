@@ -6,42 +6,29 @@ type SwitchState = 'checked' | 'unchecked'
 type StateDetail = { next: SwitchState; prev: SwitchState }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed to `onValueChange` after the switch's value changes. */
-export interface SwitchChangeAttrs {
-  checked: boolean
-  name?: string
-  value: string
-}
-
-const switchAttrsOf = (element: any): SwitchChangeAttrs => ({
-  checked: !!element?.checked,
-  name: element?.getAttribute?.('name') ?? undefined,
-  value: element?.getAttribute?.('value') ?? 'on',
-})
-
 export interface SwitchProps extends BaseProps {
   /** Visible, stable label for the setting. Use `children` for richer label content. */
   label?: string
   /** Secondary text rendered under the label and exposed as the switch's
    * accessible description. It does not become part of the accessible name. */
   hint?: React.ReactNode
-  /** Controlled checked value. In controlled mode, update this in `onStateChange`. */
-  checked?: boolean
+  /** Controlled checked value. In controlled mode, update this in `onValueChange`. */
+  value?: boolean
   /** Initial checked value for an uncontrolled switch.
    * @defaultValue false */
-  defaultChecked?: boolean
+  defaultValue?: boolean
   /** Disables interaction and removes the switch from the tab order. */
   disabled?: boolean
   /** Fully round the thumb and track. Pass a `number` (px) or CSS length string
    * for a custom track radius; the thumb radius is 3px smaller. */
   round?: boolean | number | string
-  /** Form field name. A checked switch submits `value` under this name. */
+  /** Form field name. A checked switch submits `formValue` under this name. */
   name?: string
   /** ID of the associated HTML form. Use this when the field sits outside it. */
   form?: string
   /** Value submitted while checked.
    * @defaultValue "on" */
-  value?: string
+  formValue?: string
   /** Color of the track and thumb. A tinted tone also colors the unchecked
    * track border and thumb; use `toneScope="selected"` to color only the checked track.
    * @defaultValue 'neutral' */
@@ -58,22 +45,23 @@ export interface SwitchProps extends BaseProps {
    * @defaultValue 'end' */
   labelPosition?: 'start' | 'end'
   /** Fired before a user toggle applies. Call `event.preventDefault()` to veto an
-   * uncontrolled change; controlled consumers accept by updating `checked`. */
+   * uncontrolled change; controlled consumers accept by updating `value`. */
   onStateChange?: (event: StateChangeEvent, detail: { next: boolean; prev: boolean }) => void
   /** Native post-apply `change` event. */
   onChange?: (event: Event) => void
-  /** Post-apply callback with the new form-relevant value snapshot. */
-  onValueChange?: (event: Event, attrs: SwitchChangeAttrs) => void
+  /** Reports the next checked state requested by the user. */
+  onValueChange?: (value: boolean) => void
 }
 
 /**
  * Switch — a binary control for a setting that takes effect immediately. It is
- * form-associated and can be controlled with `checked` or left uncontrolled with
- * `defaultChecked`. Requires `@antadesign/anta/elements` on the client.
+ * form-associated and can be controlled with `value` or left uncontrolled with
+ * `defaultValue`. Requires `@antadesign/anta/elements` on the client.
  */
 export const Switch = ({
-  checked,
-  defaultChecked,
+  value,
+  formValue,
+  defaultValue,
   disabled,
   tone,
   toneScope,
@@ -102,31 +90,19 @@ export const Switch = ({
     label ??
     (typeof children === 'string' ? children : undefined)
 
-  const onstatechange = onStateChange
+  const onstatechange = onStateChange || onValueChange
     ? (event: StateChangeEvent) => {
         const { event: nativeEvent, detail } = nativeStateChange<StateDetail>(event)
         if (!detail) return
-        onStateChange(nativeEvent, {
+        onStateChange?.(nativeEvent, {
           next: detail.next === 'checked',
           prev: detail.prev === 'checked',
         })
+        if (!nativeEvent.defaultPrevented) onValueChange?.(detail.next === 'checked')
       }
     : undefined
 
-  const onchange =
-    onChange || onValueChange
-      ? (event: Event) => {
-          onChange?.(event)
-          onValueChange?.(event, switchAttrsOf(event.currentTarget))
-        }
-      : undefined
-
-  const stateAttr = checked === undefined ? undefined : checked ? 'checked' : 'unchecked'
-  const defaultStateAttr =
-    checked === undefined && defaultChecked !== undefined
-      ? defaultChecked ? 'checked' : 'unchecked'
-      : undefined
-  const events = useNativeEventProps({ onstatechange, onchange })
+  const events = useNativeEventProps({ onstatechange, onchange: onChange })
 
   const hasLabel = label != null || children != null
 
@@ -136,8 +112,9 @@ export const Switch = ({
       aria-disabled={disabled ? 'true' : undefined}
       aria-label={ariaLabel}
       {...rest}
-      state={stateAttr}
-      default-state={defaultStateAttr}
+      {...(value === undefined ? {} : { VALUE: `${value}` })}
+      default-value={value === undefined && defaultValue !== undefined ? `${defaultValue}` : undefined}
+      form-value={formValue}
       disabled={disabled ? '' : undefined}
       tone={tone}
       tone-scope={toneScope && toneScope !== 'all' ? toneScope : undefined}

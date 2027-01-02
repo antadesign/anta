@@ -193,9 +193,9 @@ Pass `defaultValue` when the group can manage its own selection:
 ]} />
 ```
 
-Pass `value` with `onStateChange` when the application controls selection.
+Pass `value` with `onValueChange` when the application controls selection.
 Update `value` to accept a requested choice, or leave it unchanged to reject it.
-For an uncontrolled group, call `event.preventDefault()` to cancel a user pick:
+For an uncontrolled group, call `event.preventDefault()` in `onStateChange` to cancel a pick.
 
 ```tsx
 const [plan, setPlan] = useState('pro')
@@ -203,7 +203,7 @@ const [plan, setPlan] = useState('pro')
 <RadioGroup
   name="plan"
   value={plan}
-  onStateChange={(_event, { next }) => { if (next !== null) setPlan(next) }}
+  onValueChange={setPlan}
   options={[
     { value: 'free', label: 'Free' },
     { value: 'pro', label: 'Pro' },
@@ -224,18 +224,17 @@ Three callbacks, in firing order:
 | Callback | When | Cancelable | Payload |
 |---|---|---|---|
 | `onStateChange(e, { next, prev, reason })` | **before** a pick applies | ✅ (user picks only) | next / prev value + `reason` |
+| `onValueChange(value)` | When the user requests a change | — | Selected option value |
 | `onChange(e)` | **after** selection applies | — | native `change` event |
-| `onValueChange(e, attrs)` | **after** selection applies | — | `{ value, name }` |
 
-Use `onStateChange` to control or cancel a selection request. Its `reason`
-distinguishes a user pick from form reset or restoration. Use `onValueChange`
-to save or react to an applied selection. `onChange` exposes the native event.
-`onFocus` and `onBlur` report focus entering and leaving the group.
+Update `value` in `onValueChange` for a controlled group. Use `onStateChange`
+to veto a selection and `onChange` to observe the applied value. The
+`onStateChange` detail also distinguishes a pick from reset or restoration.
 
 ```tsx
 <RadioGroup
   label="Contact method"
-  onValueChange={(_event, { value }) => save(value)}
+  onValueChange={value => save(value)}
   options={[
     { value: 'email', label: 'Email' },
     { value: 'sms', label: 'SMS' },
@@ -258,30 +257,30 @@ to save or react to an applied selection. `onChange` exposes the native event.
 | `onChange?` | (event) => void | — | Fired *after* the selection changes — a native `change` event (the post-apply counterpart to `onStateChange`). Not cancelable; for a controlled group it fires once you've updated `value`. |
 | `onFocus?` | (event) => void | — | Fired when focus enters the group (any option) — wired to `focusin`, since focus lands on an individual option, not the group element itself. |
 | `onStateChange?` | (event, detail) => void | — | Fired whenever selection changes — event-first. `detail` is `{ next, prev, reason }`: `next`/`prev` are values (`null` = nothing selected); `reason` is `'user'` \| `'reset'` \| `'restore'`. A `'user'` pick fires *before* applying and is **cancelable** — `event.preventDefault()` vetoes it (uncontrolled), or in controlled mode answer by updating `value` (reject by doing nothing). `'reset'` (form reset) and `'restore'` (bfcache / autofill) are not cancelable — filter on `reason` if you only track user picks. |
-| `onValueChange?` | (event, attrs) => void | — | Like `onChange`, but with a `{ value, name }` snapshot as the second argument, matching `Input`. |
+| `onValueChange?` | (value) => void | — | Reports the next selection requested by the user. |
 | `orientation?` | 'vertical' \| 'horizontal' | 'vertical' | Layout + arrow-key axis. |
 | `size?` | 'small' \| 'medium' \| 'large' | 'medium' | Size applied to every option (an option's own `size` wins). |
 | `status?` | 'neutral' \| 'brand' \| 'info' \| 'success' \| 'warning' \| 'critical' | 'neutral' | Validation/feedback tone for the group `hint` — recolors it (same tone set as `Input`'s `status`). Use `critical` for an error message, etc.; omit for the neutral default. |
 | `tone?` | 'brand' \| 'neutral' \| 'info' \| 'success' \| 'warning' \| 'critical' \| (string & {}) | 'neutral' | Mark tone applied to every option (an option's own `tone` wins), or any literal CSS color for a one-off custom tone. In the default `all` scope it colors the selected-ring fill + dot and the unselected ring border. Named tones track light/dark mode. Set `toneScope="selected"` to tone only the selected option and leave the rest neutral. The option text stays neutral — recolor it in plain CSS via the `--text-N-{tone}` tokens. |
 | `toneScope?` | 'all' \| 'selected' | 'all' | Apply `tone` to every state, or only to the selected option so unselected rings stay neutral. An option's own `toneScope` wins. |
-| `value?` | string | — | Controlled selected value. The group follows this prop and reports a requested change through `onStateChange`. Leave it undefined for uncontrolled use. |
+| `value?` | string | — | Controlled selected value. The group follows this prop and reports a requested change through `onValueChange`. Leave it undefined for uncontrolled use. |
 
 ## Web Component
 
 Use the web component directly when you are not using React or Preact and a native control does not fit.
 
-Use `state` for controlled selection or `default-state` for the initial
-uncontrolled selection. The read-only `.value` property returns the applied
-selection. Remove `state` to release control and retain that selection.
+Use `value` for controlled selection or `default-value` for the initial
+uncontrolled selection. The `.value` property returns the applied
+selection. Remove `value` to release control and retain that selection.
 User picks update internal state without rewriting authored attributes.
-Accept a controlled pick through `statechange` by setting `state` to
+Accept a controlled pick through `statechange` by setting `value` to
 `event.detail.next`. An empty string is a valid option value.
 
 Put options in `<a-radio-list>` and add `tabindex="0"` to the group for
 keyboard access. The raw group manages focus among its options.
 
 ```html
-<a-radio-group role="radiogroup" tabindex="0" name="plan" default-state="pro">
+<a-radio-group role="radiogroup" tabindex="0" name="plan" default-value="pro">
   <a-radio-group-label>Plan</a-radio-group-label>
   <a-radio-list>
     <a-radio role="radio" value="starter"><a-radio-label>Starter</a-radio-label></a-radio>

@@ -1,22 +1,15 @@
 import { useState } from 'preact/hooks'
 import { Checkbox } from '@antadesign/anta'
 
-/**
- * Live indeterminate demo for the Checkbox docs page (mirrors MUI's parent /
- * child example). A parent checkbox whose state is **derived** from two
- * children — `checked` when both are on, `indeterminate` when they differ.
- * Every box is controlled (`checked` from app state, `onStateChange` writes
- * back from `detail.next`), the pattern the props-driven playground can't
- * express. Hydrated as an island.
- */
+/** A mixed parent checkbox selects or clears both children. */
 export default function SelectAllDemo() {
   const [on, setOn] = useState<[boolean, boolean]>([true, false])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <Checkbox
-        checked={on[0] && on[1] ? true : on[0] || on[1] ? 'indeterminate' : false}
-        onStateChange={(_e, { next }) => setOn([next === true, next === true])}
+        value={on[0] && on[1] ? true : on[0] || on[1] ? 'indeterminate' : false}
+        onValueChange={next => setOn([next, next])}
       >
         Parent
       </Checkbox>
@@ -29,14 +22,14 @@ export default function SelectAllDemo() {
         }}
       >
         <Checkbox
-          checked={on[0]}
-          onStateChange={(_e, { next }) => setOn([next === true, on[1]])}
+          value={on[0]}
+          onValueChange={next => setOn([next, on[1]])}
         >
           Child 1
         </Checkbox>
         <Checkbox
-          checked={on[1]}
-          onStateChange={(_e, { next }) => setOn([on[0], next === true])}
+          value={on[1]}
+          onValueChange={next => setOn([on[0], next])}
         >
           Child 2
         </Checkbox>

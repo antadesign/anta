@@ -8,12 +8,12 @@ export default function SliderOwnershipDemo() {
 
   return (
     <>
-      <Checkbox label="Accept changes" checked={accept} onStateChange={(_, { next }) => setAccept(next === true)} />
+      <Checkbox label="Accept changes" value={accept} onValueChange={setAccept} />
       <Slider
         label="Volume"
         value={value}
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setRequested(next)
           if (accept) setValue(next)
         }}

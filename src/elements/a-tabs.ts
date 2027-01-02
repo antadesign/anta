@@ -1,3 +1,4 @@
+import { reflectSelectionInput, upgradeValueProperties } from './value-input'
 import { HTMLElementBase, isModifiedNavigationKey } from "../anta_helpers";
 import { ATabElement } from "./a-tab";
 import "./a-tabs.css";
@@ -29,13 +30,13 @@ import "./a-tabs.css";
 // nothing.
 //
 // State follows the shared contract (STATEFUL-COMPONENTS.md): controlled when the
-// `state` attribute is present (the wrapper always drives it this way), otherwise
-// uncontrolled via an in-memory value seeded from `default-state` (the raw path). A
+// `value` attribute is present (the wrapper always drives it this way), otherwise
+// uncontrolled via an in-memory value seeded from `default-value` (the raw path). A
 // pick dispatches a cancelable `statechange` BEFORE applying; controlled callers
-// re-assert `state`, uncontrolled callers can veto with `preventDefault()`.
+// re-assert `value`, uncontrolled callers can veto with `preventDefault()`.
 // ─────────────────────────────────────────────────────────────────────────────
 export class ATabsElement extends HTMLElementBase {
-  static observedAttributes = ["state", "disabled", "orientation", "noslide"];
+  static observedAttributes = ["value", "disabled", "orientation", "noslide"];
 
   private internals?: ElementInternals;
   private uncontrolledValue: string | null = null;
@@ -57,22 +58,35 @@ export class ATabsElement extends HTMLElementBase {
   // Microtasks run after the adopting task's upgrades, so deferring is enough.
   private childrenReady = false;
 
-  /** Applied tab value, or `null` when empty. Read-only; supply selection through `state`. */
+  /** Applied tab value, or `null` when empty. Assign to control the selection. */
   get value(): string | null {
     return this.#currentValue;
+  }
+
+  set value(value: string | null | undefined) {
+    reflectSelectionInput(this, 'value', value)
+  }
+
+  get defaultValue(): string | null {
+    return this.getAttribute('default-value')
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    reflectSelectionInput(this, 'default-value', value)
   }
 
   constructor() {
     super();
     this.internals = this.attachInternals?.();
+    upgradeValueProperties(this);
   }
 
   connectedCallback() {
     // Seed the uncontrolled value only on the FIRST connect: a user's selection must
-    // survive DOM moves / re-parents rather than snapping back to `default-state`.
+    // survive DOM moves / re-parents rather than snapping back to `default-value`.
     // The listeners use stable arrow-fn refs, so re-adding on reconnect is a no-op.
     if (!this.seeded) {
-      this.uncontrolledValue = this.getAttribute("state") ?? this.getAttribute("default-state");
+      this.uncontrolledValue = this.getAttribute("value") ?? this.getAttribute("default-value");
       this.seeded = true;
     }
     this.addEventListener("click", this.onClick);
@@ -115,9 +129,9 @@ export class ATabsElement extends HTMLElementBase {
     if (name === "noslide" && this.isConnected) this.#syncResizeObserver();
     const previous = oldValue ?? this.uncontrolledValue;
     // Retain the latest applied selection when the consumer releases control.
-    if (name === "state") this.uncontrolledValue = newValue ?? oldValue;
+    if (name === "value") this.uncontrolledValue = newValue ?? oldValue;
     this.sync();
-    if (name === "state" && this.alive && this.#currentValue !== previous) this.emitChange();
+    if (name === "value" && this.alive && this.#currentValue !== previous) this.emitChange();
   }
 
   formDisabledCallback(disabled: boolean) {
@@ -126,10 +140,10 @@ export class ATabsElement extends HTMLElementBase {
     this.sync();
   }
 
-  // Controlled when `state` is present; otherwise the in-memory uncontrolled value.
+  // Controlled when `value` is present; otherwise the in-memory uncontrolled value.
   get #currentValue() {
-    return this.hasAttribute("state")
-      ? this.getAttribute("state")
+    return this.hasAttribute("value")
+      ? this.getAttribute("value")
       : this.uncontrolledValue;
   }
 
@@ -239,7 +253,7 @@ export class ATabsElement extends HTMLElementBase {
     const prev = this.#currentValue;
     if (next === prev) return;
     const ok = this.emitStateChange(next, prev);
-    if (this.hasAttribute("state")) return;
+    if (this.hasAttribute("value")) return;
     if (ok) {
       this.uncontrolledValue = next;
       this.sync();

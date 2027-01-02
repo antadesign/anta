@@ -23,7 +23,7 @@ export function Slider({ id, min = 0, max = 100, step = 5, disabled = false }: {
 
   return <AntaSlider id={id} name={id} label="Volume" min={min} max={max} step={step} disabled={disabled}
     value={value}
-    onValueChange={(_event, { value }) => {
+    onValueChange={value => {
       const next = value as number
       window.__antaSlider!.value = next
       window.__antaSlider!.changes += 1

@@ -7,13 +7,13 @@ declare global {
   }
 }
 
-export function Switch({ id, disabled = false, defaultChecked = false }: {
-  id: string; disabled?: boolean; defaultChecked?: boolean
+export function Switch({ id, disabled = false, defaultValue = false }: {
+  id: string; disabled?: boolean; defaultValue?: boolean
 }) {
-  const [checked, setChecked] = useState(defaultChecked)
+  const [checked, setChecked] = useState(defaultValue)
 
   useLayoutEffect(() => {
-    window.__antaSwitch = { id, value: defaultChecked, changes: 0, requestedDisabled: disabled }
+    window.__antaSwitch = { id, value: defaultValue, changes: 0, requestedDisabled: disabled }
     return () => { delete window.__antaSwitch }
   }, [id])
 
@@ -21,7 +21,7 @@ export function Switch({ id, disabled = false, defaultChecked = false }: {
     window.__antaSwitch!.requestedDisabled = disabled
   }, [id, disabled])
 
-  return <AntaSwitch id={id} name={id} label="Notifications" disabled={disabled} checked={checked}
+  return <AntaSwitch id={id} name={id} label="Notifications" disabled={disabled} value={checked}
     onStateChange={(_event, { next }) => {
       window.__antaSwitch!.value = next
       window.__antaSwitch!.changes += 1

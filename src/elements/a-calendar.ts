@@ -1,3 +1,4 @@
+import { reflectSelectionInput, upgradeValueProperties } from './value-input'
 import { HTMLElementBase, isModifiedNavigationKey } from '../anta_helpers'
 import { Temporal } from 'temporal-polyfill'
 import './a-calendar.css'
@@ -31,10 +32,10 @@ import './a-calendar.css'
  *
  * ## Controlled vs uncontrolled (like `<a-radio-group>`)
  *
- * Presence of **`state`** = controlled: a pick requests a change through
- * `statechange`; the renderer answers by updating `state`. With **`default-state`**
+ * Presence of **`value`** = controlled: a pick requests a change through
+ * `statechange`; the renderer answers by updating `value`. With **`default-value`**
  * instead, the element owns selection and applies picks unless vetoed. The
- * read-only `value` property reports the applied date; picks never rewrite inputs.
+ * `value` property reports the applied date; picks never rewrite inputs.
  *
  * ## Selection & keyboard
  *
@@ -46,7 +47,7 @@ import './a-calendar.css'
  */
 export class ACalendarElement extends HTMLElementBase {
   static formAssociated = true
-  static observedAttributes = ['state', 'data-focus']
+  static observedAttributes = ['value', 'data-focus']
 
   private internals?: ElementInternals
   /** Latest applied selection, retained when controlled state is removed. */
@@ -62,22 +63,21 @@ export class ACalendarElement extends HTMLElementBase {
     }
     this.addEventListener('click', this.onClick)
     this.addEventListener('keydown', this.onKeydown)
-    // Discard obsolete pre-upgrade inputs so they cannot shadow the read-only result.
-    for (const name of ['value', 'defaultValue']) Reflect.deleteProperty(this, name)
+    upgradeValueProperties(this)
   }
 
   connectedCallback() {
     if (!this.seeded) {
       this.selectedIso = this.#controlled
         ? this.currentIso()
-        : this.getAttribute('default-state') || null
+        : this.getAttribute('default-value') || null
       this.seeded = true
     }
     this.applyFormValue(this.currentIso())
   }
 
   attributeChangedCallback(name: string, _old: string | null, value: string | null) {
-    if (name === 'state') {
+    if (name === 'value') {
       const prev = this.selectedIso
       this.selectedIso = this.currentIso()
       this.applyFormValue(this.selectedIso)
@@ -91,11 +91,11 @@ export class ACalendarElement extends HTMLElementBase {
 
   /** A present state input keeps selection controlled, including an empty date. */
   get #controlled(): boolean {
-    return this.hasAttribute('state')
+    return this.hasAttribute('value')
   }
   private currentIso(): string | null {
     return this.#controlled
-      ? this.getAttribute('state') || null
+      ? this.getAttribute('value') || null
       : this.selectedIso
   }
 
@@ -224,13 +224,25 @@ export class ACalendarElement extends HTMLElementBase {
     if (!controlled) this.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
-  /** Applied ISO date, or `null` when empty. Supply selection through `state`. */
+  /** Applied ISO date, or `null` when empty. Supply selection through `value`. */
   get value(): string | null {
     return this.currentIso()
   }
 
+  set value(value: string | null | undefined) {
+    reflectSelectionInput(this, 'value', value)
+  }
+
+  get defaultValue(): string | null {
+    return this.getAttribute('default-value')
+  }
+
+  set defaultValue(value: string | null | undefined) {
+    reflectSelectionInput(this, 'default-value', value)
+  }
+
   formResetCallback() {
-    const def = this.getAttribute('default-state') || null
+    const def = this.getAttribute('default-value') || null
     const prev = this.currentIso()
     this.emitState(def, prev, 'reset')
   }

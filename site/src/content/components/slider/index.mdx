@@ -62,12 +62,12 @@ function SliderOwnershipDemo() {
 
   return (
     <>
-      <Checkbox label="Accept changes" checked={accept} onStateChange={(_, { next }) => setAccept(next === true)} />
+      <Checkbox label="Accept changes" value={accept} onValueChange={setAccept} />
       <Slider
         label="Volume"
         value={value}
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setRequested(next)
           if (accept) setValue(next)
         }}
@@ -193,7 +193,7 @@ function SliderRangeDemo() {
       <Slider
         label="Selected interval"
         value={value}
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setLastChange(next)
         }}
@@ -599,7 +599,7 @@ function SliderEditableValueDemo() {
         value={value}
         valueDisplay="none"
         valueSuffix="%"
-        onValueChange={(_, { value: next }) => {
+        onValueChange={next => {
           setValue(next)
           setDraft(String(next))
         }}

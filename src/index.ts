@@ -16,6 +16,8 @@
  *
  * @packageDocumentation
  */
+export { Form } from './components/Form'
+export type { FormProps } from './components/Form'
 export { Avatar } from './components/Avatar'
 export type { AvatarProps } from './components/Avatar'
 export {
@@ -112,7 +114,7 @@ export type { TooltipProps } from './components/Tooltip'
 export { Checkbox } from './components/Checkbox'
 export type { CheckboxProps, CheckboxValue } from './components/Checkbox'
 export { Switch } from './components/Switch'
-export type { SwitchProps, SwitchChangeAttrs } from './components/Switch'
+export type { SwitchProps } from './components/Switch'
 export { Menu } from './components/Menu'
 export type { MenuProps } from './components/Menu'
 export { MenuItem } from './components/MenuItem'
@@ -141,7 +143,7 @@ export type { InputProps, InputChangeAttrs, InputFormValue } from './components/
 export { Slider } from './components/Slider'
 export type { SliderProps, SliderMarker, SliderChangeAttrs, SliderRangeValue, SliderValue } from './components/Slider'
 export { Calendar } from './components/Calendar'
-export type { CalendarProps, CalendarChangeAttrs } from './components/Calendar'
+export type { CalendarProps } from './components/Calendar'
 export { InputDate } from './components/InputDate'
 export type { InputDateProps, InputDateChangeAttrs } from './components/InputDate'
 export { InputTime } from './components/InputTime'
@@ -207,7 +209,7 @@ export type {
   SelectFacetedTriggerState,
 } from './components/SelectFaceted'
 export { Tabs } from './components/Tabs'
-export type { TabsProps, TabOption, TabsChangeAttrs } from './components/Tabs'
+export type { TabsProps, TabOption } from './components/Tabs'
 export { Tree, applyOpenRequest } from './components/Tree'
 export type { TreeProps, TreeCommonProps, TreeItem, TreeItemWithId, TreeAction, TreeIndicator, TreeItemState, TreeStateChangeDetail, TreeItemMenuDetail } from './components/Tree'
 export { TreeSearchBar } from './components/TreeSearchBar'

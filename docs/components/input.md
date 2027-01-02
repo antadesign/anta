@@ -189,9 +189,10 @@ Omit `value` or pass `undefined` to release control and retain the current text.
 Form reset and browser restoration preserve controlled text; reset it by updating
 `value`. An uncontrolled reset restores `defaultValue`.
 
-Read the current text from `e.target.value`, or use the value provided by
-`onValueChange`. Use `onChange` for edits that are committed, such as when the
-field loses focus.
+React's `<input onChange>` fires as you type. On Anta's `Input`, `onChange`
+fires when you commit an edit, such as by leaving the field. Use `onInput` to
+receive each edit. Read the current text from `e.target.value`, or use the
+value provided by `onValueChange`.
 
 Changing the value in state updates the field. Setting state to the same value
 may not undo a typed edit. Use `maxLength` for a length limit, and apply any text
@@ -203,13 +204,12 @@ formatting in your change handler.
 |---|---|---|
 | `onInput(e)` | When editing changes the value, or the field is cleared | Read `e.target.value` |
 | `onChange(e)` | On commit, such as blur or Enter, or when cleared | Read `e.target.value` |
-| `onValueChange(e, attrs)` | On both `input` and `change` | `{ value, name, empty, valid, validationMessage }` |
+| `onValueChange(value, attrs)` | While editing and on clear | Text plus `{ name, empty, valid, validationMessage }` |
 | `onClearClick(e)` | Before clearing | Call `e.preventDefault()` synchronously to cancel |
 | `onClearInput(e)` | After clearing | The value is empty |
 
 Use `onValueChange` to receive the current text and validation result together.
-It runs while editing and when an edit is committed, so it can run more than
-once for the same value.
+Use `onChange` for the event when an edit is committed.
 
 Use `onClearClick` to keep a draft from being cleared. Try **Clear** with
 **Protect draft** enabled, then turn protection off and try again.
@@ -229,10 +229,11 @@ function Demo() {
         value={value}
         clearable
         hint={event}
-        onValueChange={(event, { value }) => {
+        onValueChange={value => {
           setValue(value)
-          setEvent(event.type === 'input' ? 'Draft updated.' : 'Draft committed.')
+          setEvent('Draft updated.')
         }}
+        onChange={() => setEvent('Draft committed.')}
         onClearClick={event => {
           if (protect) {
             event.preventDefault()
@@ -241,8 +242,8 @@ function Demo() {
         }}
         onClearInput={() => setEvent('Draft cleared.')}
       />
-      <Checkbox label="Protect draft" checked={protect}
-        onStateChange={(_, { next }) => setProtect(next)} />
+      <Checkbox label="Protect draft" value={protect}
+        onValueChange={setProtect} />
       <Button label="Restore draft" onClick={() => setValue('Keep this draft')} />
     </div>
   )
@@ -472,13 +473,13 @@ Narrow the preview to see the layout adjust.
 | `multiline?` | boolean | — | Allow longer text and grow the field as someone types. Use `maxRows` to limit growth or `rows` to keep a fixed height. |
 | `name?` | string | — | Form field name for submission, named form lookup, and attribute selectors. |
 | `onBlur?` | (e) => void | — | Fires when the field loses focus. |
-| `onChange?` | (e) => void | — | Fires on native commit, such as blur or Enter, and on clear. Use `onInput` or `onValueChange` for live edits. Read `e.target.value`. |
+| `onChange?` | (e) => void | — | Fires when an edit is committed, such as on blur or Enter, and on clear. React's `<input onChange>` fires on every edit. Use `onInput` for that timing with Anta's `Input`. Read `e.target.value`. |
 | `onClearClick?` | (e) => void | — | Fires before the built-in clear action. Call `e.preventDefault()` synchronously to keep the value and cancel `onClearInput`. Corresponds to the cancelable, bubbling `clearclick` event. |
 | `onClearInput?` | (e) => void | — | Fires after clearing, following `onInput` and `onChange`. Does not fire when clearing is canceled. Corresponds to the bubbling `clearinput` event. |
 | `onFocus?` | (e) => void | — | Fires when the field gains focus. |
 | `onFormReset?` | (e) => void | — | Fires on form reset before the field handles it. Prevent the default to let a composed field restore its own value and displayed text. Button-mode triggers preserve their text when no handler takes ownership. |
 | `onInput?` | (e) => void | — | Fires when editing changes the value or the field is cleared. Read `e.target.value`. |
-| `onValueChange?` | (event, attrs) => void | — | Receive the current text, field name, and validation result while editing and when an edit is committed, including clear. Can run more than once for the same value. Use `event.type` to distinguish the events. |
+| `onValueChange?` | (value, attrs) => void | — | Reports the text and its validation result as it changes, including clear. Use `onChange` for the event when an edit is committed. |
 | `pattern?` | string | — | Validation pattern for supported single-line types. Checks validity without preventing typing. |
 | `placeholder?` | string | — | Placeholder shown when empty. |
 | `priority?` | 'primary' \| 'secondary' \| 'tertiary' | primary | Field emphasis. `primary` has a fill and border, `secondary` keeps the border without a fill, and `tertiary` makes the border transparent until hover or focus. Status borders remain visible at rest. |
@@ -503,7 +504,7 @@ Narrow the preview to see the layout adjust.
 Use `<a-input>` directly outside React or Preact.
 
 In raw HTML, a `value` attribute makes the field controlled, so form reset and
-browser restoration preserve its current text. Use `defaultvalue` without `value`
+browser restoration preserve its current text. Use `default-value` without `value`
 for an uncontrolled field that resets to its initial text. Remove `value` to
 release control while retaining the current text.
 

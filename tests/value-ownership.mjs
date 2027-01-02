@@ -131,7 +131,12 @@ for(const engine of engines)for(const framework of ['React','Preact']){
     assert.equal(await page.locator('input[type="hidden"]').count(),0)
     assert.equal(await host.getAttribute('name'),'choice')
     assert.deepEqual(await page.locator('form').evaluate(form=>[...new FormData(form)]),[['choice',iso]])
-    await host.locator('[part="input"]').fill('unfinished')
+    const editable = host.locator('[part="input"]')
+    const initialText = await editable.inputValue()
+    await editable.fill('unfinished')
+    await settled(page)
+    assert.equal(await formValue(page),null, 'invalid text omits the previously accepted date')
+    await editable.fill(initialText)
     await settled(page)
     assert.equal(await formValue(page),iso)
     await update(page,{disabled:true})
@@ -154,31 +159,48 @@ for(const engine of engines)for(const framework of ['React','Preact']){
     assert.deepEqual(await page.locator('#external-form').evaluate(form=>[...new FormData(form)]),[['choice','']])
   })
   for(const kind of ['Checkbox','Switch'])test.fast(`${name} ${kind}: checked ownership survives release, reset, and restore`,async t=>{
-    const page=await pageFor(t,engine,framework,kind,{checked:true,defaultChecked:false})
+    const page=await pageFor(t,engine,framework,kind,{value:true,defaultValue:false},true)
     const host=page.locator(kind==='Checkbox'?'a-checkbox':'a-switch')
+    assert.equal(await host.getAttribute('value'),'true')
+    assert.equal(await formValue(page),'on')
+    await update(page,{formValue:'false'})
+    assert.equal(await formValue(page),'false','Submission payload is independent of the checked state')
     await page.evaluate(()=>document.querySelector('form').reset());await host.evaluate(el=>el.formStateRestoreCallback('unchecked'))
     assert.equal(await host.evaluate(el=>el.checked),true)
-    await update(page,{checked:undefined})
+    await host.click()
+    assert.equal(await host.evaluate(el=>el.checked),true)
+    assert.deepEqual(await page.evaluate(()=>reports),[[false]])
+    await update(page,{value:false})
+    assert.equal(await formValue(page),null)
+    assert.equal(await host.getAttribute('value'),'false')
+    assert.equal(await host.evaluate(el=>el.checked),false)
+    assert.deepEqual(await page.evaluate(()=>reports),[[false]],'Parent updates do not report a new request')
+    await update(page,{value:true})
+    await update(page,{value:undefined})
     assert.equal(await host.evaluate(el=>el.checked),true)
     await host.click();assert.equal(await host.evaluate(el=>el.checked),false)
     await page.evaluate(()=>document.querySelector('form').reset())
-    await update(page,{defaultChecked:true})
+    await update(page,{defaultValue:true})
     assert.equal(await host.evaluate(el=>el.checked),true,'Reset restores pristine default handling')
     await host.evaluate(el=>el.formStateRestoreCallback('unchecked'))
     assert.equal(await host.evaluate(el=>el.checked),false)
-    await update(page,{defaultChecked:false});await update(page,{defaultChecked:true})
+    await update(page,{defaultValue:false});await update(page,{defaultValue:true})
     assert.equal(await host.evaluate(el=>el.checked),false,'Restoration retains ownership of the applied state until reset')
     if(kind==='Checkbox'){
-      await update(page,{checked:'indeterminate'})
+      await update(page,{value:'indeterminate'})
+      assert.equal(await formValue(page),null)
+      await host.click()
+      assert.equal(await host.evaluate(el=>el.indeterminate),true)
+      assert.deepEqual(await page.evaluate(()=>reports.at(-1)),[true])
       await page.evaluate(()=>document.querySelector('form').reset());await host.evaluate(el=>el.formStateRestoreCallback('unchecked'))
-      await update(page,{checked:undefined})
+      await update(page,{value:undefined})
       assert.equal(await host.evaluate(el=>el.indeterminate),true)
     }
   })
 }
 for(const engine of engines)test.fast(`${engine.name()}: raw text controls retain authored controlled values through form callbacks`,async t=>{
   const page=await pageFor(t,engine,undefined)
-  await page.setContent('<form><a-input name="text" value="owned" defaultvalue="reset"></a-input><a-input-time name="time" locale="en-US" value="09:30" defaultvalue="08:00"></a-input-time></form>')
+  await page.setContent('<form><a-input name="text" value="owned" default-value="reset"></a-input><a-input-time name="time" locale="en-US" value="09:30" default-value="08:00"></a-input-time></form>')
   const result=await page.evaluate(()=>{
     const fields=[...document.querySelectorAll('a-input,a-input-time')]
     const before=fields.map(el=>el.outerHTML)
@@ -186,4 +208,34 @@ for(const engine of engines)test.fast(`${engine.name()}: raw text controls retai
     return {values:fields.map(el=>el.value),authored:fields.map(el=>el.outerHTML),before}
   })
   assert.deepEqual(result.values,['owned','09:30']);assert.deepEqual(result.authored,result.before)
+})
+
+for (const engine of engines) test.fast(`${engine.name()}: raw checkbox and switch properties survive custom element upgrade`, async t => {
+  const page = await browsers.get(engine).newPage()
+  t.after(() => page.close())
+  await page.setContent('<form><a-checkbox name="terms" form-value="agreed"></a-checkbox><a-switch name="alerts"></a-switch></form>')
+  await page.evaluate(() => {
+    const [checkbox, toggle] = document.querySelectorAll('a-checkbox, a-switch')
+    checkbox.value = true
+    checkbox.defaultValue = 'indeterminate'
+    toggle.value = false
+    toggle.defaultValue = true
+  })
+  await page.addScriptTag({ content: elements.outputFiles.find(file => file.path.endsWith('.js')).text })
+  const result = await page.evaluate(() => {
+    const form = document.querySelector('form')
+    const fields = [...form.elements]
+    const snapshot = () => ({
+      values: fields.map(field => field.value),
+      inputs: fields.map(field => field.getAttribute('value')),
+      entries: [...new FormData(form)],
+    })
+    const upgraded = snapshot()
+    fields.forEach(field => { field.value = undefined })
+    form.reset()
+    return { upgraded, reset: snapshot(), defaults: fields.map(field => field.defaultValue) }
+  })
+  assert.deepEqual(result.upgraded, { values: [true, false], inputs: ['true', 'false'], entries: [['terms', 'agreed']] })
+  assert.deepEqual(result.reset, { values: ['indeterminate', true], inputs: [null, null], entries: [['alerts', 'on']] })
+  assert.deepEqual(result.defaults, ['indeterminate', true])
 })

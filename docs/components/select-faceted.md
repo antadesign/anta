@@ -307,9 +307,7 @@ const since: SelectFacetCustom<Date> = {
     <Calendar
       size="small"
       value={ctx.value ? toISO(ctx.value) : ''}
-      // Controlled: apply the pick in onStateChange (onValueChange fires only after
-      // value changes, so it can't drive a controlled Calendar).
-      onStateChange={(_e, { next }) => ctx.onChange(fromISO(next))}
+      onValueChange={next => ctx.onChange(fromISO(next))}
     />
   ),
   summary: (d) => d.toLocaleDateString(),

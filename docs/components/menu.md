@@ -139,14 +139,14 @@ const toggleAll = () => setOn((previous) => {
                 <Checkbox
                   className="menu-check"
                   label="Select all"
-                  checked={allOn ? true : someOn ? 'indeterminate' : false}
+                  value={allOn ? true : someOn ? 'indeterminate' : false}
                   onStateChange={toggleAll}
                 />
               </div>
               <MenuSeparator />
               {COLUMNS.map((c) => (
                 <div class="menu-check-row" data-menu-open key={c}>
-                  <Checkbox className="menu-check" label={c} checked={on[c]} onStateChange={() => toggle(c)} />
+                  <Checkbox className="menu-check" label={c} value={on[c]} onStateChange={() => toggle(c)} />
                   <Button priority="tertiary" size="small" onClick={() => only(c)}>Only</Button>
                 </div>
               ))}

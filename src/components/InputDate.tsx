@@ -1,17 +1,21 @@
 // Hooks come from the jsx-runtime indirection (configurable via `configure()`),
 // not a hard `react` import — same rule as RadioGroup / Select. InputDate is a
-// *composed* component: an editable <Input> that accepts free text and resolves
-// it to an ISO date (or date-time) on commit, plus a <Menu> holding a <Calendar>
+// *composed* component: an editable <Input> that resolves typed text to an ISO
+// date (or date-time), plus a <Menu> holding a <Calendar>
 // that opens from the field itself (click or ArrowDown), anchored to it like
 // Select. There is no `a-inputdate` element; the wrapper is the coordinator.
 import { useMemo, useState } from '../jsx-runtime'
-import { isModifiedNavigationKey, unwrapNativeEvent, useValueMirror } from '../anta_helpers'
+import { isComposingKey, isModifiedNavigationKey, useValueMirror } from '../anta_helpers'
+import { useNativeEventProps } from '../native-event-props'
 import { Temporal } from 'temporal-polyfill'
 import type { BaseProps } from '../general_types'
+import type { AInputElement } from '../elements/a-input'
 import type { IconShape } from '../elements/a-icon.shapes'
 import {
   parseISODate,
   parseDateInput,
+  parseCompleteDateInput,
+  parseTimeInput,
   formatDateInput,
   dateFormatPattern,
   parseDateTimeInput,
@@ -26,24 +30,31 @@ import { Button } from './Button'
 import { Icon } from './Icon'
 import { InputTime } from './InputTime'
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new ISO value
- *  (`''` when cleared) plus the field name (mirrors `Input` / `Calendar`). */
+/** Snapshot passed as the 2nd argument to `onValueChange` alongside the ISO value. */
 export interface InputDateChangeAttrs {
-  value: string
   name?: string
+}
+
+type ParseDraft = (text: string, finished: boolean) => string | null
+
+interface DateDraft {
+  text: string
+  value: string | null
+  parse: ParseDraft
+  finished: boolean
 }
 
 /** `<InputDate>` props — `Calendar`'s date surface plus `Input`'s field surface. */
 export interface InputDateProps extends Omit<BaseProps, 'children'> {
-  /** Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`), `''`
-   *  for empty. Pair with `onValueChange`; the field and calendar follow it and a
+  /** Controlled value — ISO `YYYY-MM-DD` (or `YYYY-MM-DDTHH:mm` with `time`).
+   *  Pass `null` for controlled and empty. Omit `value` or pass `undefined` for uncontrolled. Pair with `onValueChange`; the field and calendar follow it and a
    *  pick only *requests* a change. Releasing control retains the latest date.
    *  Form reset and restoration preserve a controlled value. */
-  value?: string
+  value?: string | null
   /** Initial uncontrolled value and form-reset baseline, including time. */
-  defaultValue?: string
-  /** Earliest selectable date (ISO). Earlier days disable, and a typed date before
-   *  it stays uncommitted. */
+  defaultValue?: string | null
+  /** Earliest selectable date (ISO). Earlier days are disabled, and typing an
+   *  earlier date makes the field invalid. */
   min?: string
   /** Latest selectable date (ISO). */
   max?: string
@@ -62,13 +73,13 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
   disabled?: boolean
   /** Field label, above the control. */
   label?: React.ReactNode
-  /** Helper text under the field. Replaced by a format hint while the entry is
-   *  unrecognized. */
+  /** Helper text under the field. An unreadable entry shows a format hint
+   *  after blur, Enter, or a validation attempt. */
   hint?: React.ReactNode
   /** Placeholder shown when empty.
    *  @defaultValue the locale's format mask (e.g. `MM/DD/YYYY`, `MM/DD/YYYY HH:MM` with `time`) */
   placeholder?: string
-  /** Validation/feedback tone. An unrecognized entry forces `critical` until fixed.
+  /** Validation/feedback tone. A shown date error uses `critical`.
    *  @defaultValue neutral */
   status?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'critical'
   /** Round the field corners — `true` for fully round, or a number / CSS length. */
@@ -95,21 +106,28 @@ export interface InputDateProps extends Omit<BaseProps, 'children'> {
   /** Force the time cycle when `time` is on: `true` for 12-hour (AM/PM), `false`
    *  for 24-hour. Omit to follow the locale (`en-US` → 12-hour, most others → 24). */
   hour12?: boolean
-  /** Fired after the value resolves (a recognized entry, a calendar pick, a time
-   *  change, or a clear), with the new ISO value (`''` when cleared) and a
-   *  `{ value, name }` snapshot. An unrecognized entry does not fire it. */
-  onValueChange?: (value: string, attrs: InputDateChangeAttrs) => void
+  /** Fires on each text edit. Read the literal draft from `event.currentTarget.value`. */
+  onInput?: (event: Event & { currentTarget: AInputElement }) => void
+  /** Fires when the text field commits an edit. */
+  onChange?: (event: Event & { currentTarget: AInputElement }) => void
+  /** Reports the next ISO value and field name when a typed date resolves,
+   *  a calendar or time selection changes, or the field is cleared (`null`).
+   *  An incomplete or invalid edit reports `null` when it replaces a date.
+   *  Read the typed text in `onInput`. */
+  onValueChange?: (value: string | null, attrs: InputDateChangeAttrs) => void
+  /** Fires when the text field loses focus. */
+  onBlur?: (event: FocusEvent) => void
 }
 
 /**
  * `<InputDate>` — a date (or date-time) field that replaces the native
  * `type="date"` / `type="datetime-local"` input, **composed** from `Input` +
  * `Menu` + `Calendar` (no `a-inputdate` element; the wrapper is the coordinator).
- * The field accepts free text and resolves it on commit (blur / Enter) with a
- * lenient, locale-aware parser, then rewrites the entry to the canonical format;
- * an unrecognized entry marks the field `critical` and keeps the text. Clicking the
- * field (or pressing ArrowDown) opens a `Calendar` in a menu; a leading calendar
- * icon marks the affordance. Mouse-open keeps focus in the field so you can keep
+ * A complete numeric date resolves as you type. Blur or Enter resolves
+ * shorthand and formats the value. An unreadable draft makes the field invalid and stays
+ * visible for correction. The error appears on blur, Enter, or validation.
+ * Clicking the field or pressing ArrowDown opens a `Calendar` in a menu.
+ * Clicking keeps focus in the field so you can keep
  * typing; ArrowDown moves focus into the grid. With `time`, a time row sits under
  * the grid. The value is an ISO `YYYY-MM-DD` string, or `YYYY-MM-DDTHH:mm` with `time`.
  *
@@ -147,14 +165,15 @@ export const InputDate = ({
   time,
   hour12,
   onValueChange,
+  onInput,
+  onChange,
+  onBlur,
   className,
   style,
   ...rest
 }: InputDateProps) => {
   const resolvedLocale =
     locale || (typeof navigator !== 'undefined' ? navigator.language : 'en-US')
-  const minD = parseISODate(min)
-  const maxD = parseISODate(max)
   // 12-hour (AM/PM) vs 24-hour, following the locale unless `hour12` overrides.
   const twelveHour = time ? (hour12 ?? usesHour12(resolvedLocale)) : false
   // The placeholder mask is constant for a locale + cycle, so derive it once
@@ -167,7 +186,7 @@ export const InputDate = ({
   )
 
   // Format an ISO value to the field's display string ('' when empty/invalid).
-  const fmt = (iso: string | undefined): string => {
+  const fmt = (iso: string | null | undefined): string => {
     if (!iso) return ''
     const d = parseISODate(iso.slice(0, 10))
     if (!d) return ''
@@ -178,94 +197,105 @@ export const InputDate = ({
   }
   // Normalize an initial ISO for `time` mode (a bare date gains midnight, seconds
   // are dropped) so the stored value is always minute-precise date-time.
-  const normalize = (iso: string | undefined): string | undefined =>
-    !iso || !time ? iso : iso.length <= 10 ? `${iso}T00:00` : iso.slice(0, 16)
+  const normalize = (iso: string | null | undefined): string | null =>
+    !iso ? null : !time ? iso : iso.length <= 10 ? `${iso}T00:00` : iso.slice(0, 16)
 
   const controlled = value !== undefined
-  // Uncontrolled committed value lives here; `current` is the effective ISO value.
-  const [current, setInternal] = useValueMirror<string | undefined>(value, normalize(defaultValue))
+  const [current, setInternal] = useValueMirror(value, normalize(defaultValue))
   const dateISO = current ? current.slice(0, 10) : ''
   const hasTime = !!current && current.length >= 16 && current[10] === 'T'
   const h24 = hasTime ? parseInt(current!.slice(11, 13), 10) || 0 : 0
   const curM = hasTime ? current!.slice(14, 16) : '00'
 
-  // Committed text follows the current format; only an active edit needs state.
-  const [draft, setDraft] = useState<string | undefined>(undefined)
-  const text = draft ?? fmt(current)
+  const parseDraft = useMemo<ParseDraft>(() => {
+    const options = { min: parseISODate(min), max: parseISODate(max) }
+    return (raw, finished) => {
+      const text = raw.trim()
+      if (!text) return ''
+      if (!time) {
+        const complete = parseCompleteDateInput(text, resolvedLocale, options)
+        return (complete ?? (finished ? parseDateInput(text, resolvedLocale, options) : null))?.toString() ?? null
+      }
+      // A date without its time, or an unfinished minute or meridiem, is still a draft.
+      const clock = text.match(/^(.*?)\s+(\d{1,2})[:.](\d{2})(?:\s*([ap]m))?$/i)
+      if (clock && (!twelveHour || clock[4] || Number(clock[2]) > 12 || Number(clock[2]) === 0)) {
+        const date = parseCompleteDateInput(clock[1], resolvedLocale, options)
+        const timeValue = parseTimeInput(`${clock[2]}:${clock[3]}${clock[4] ?? ''}`)
+        if (date && timeValue) return date.toPlainDateTime(timeValue).toString({ smallestUnit: 'minute' })
+      }
+      return finished
+        ? parseDateTimeInput(text, resolvedLocale, options)?.toString({ smallestUnit: 'minute' }) ?? null
+        : null
+    }
+  }, [min, max, resolvedLocale, time, twelveHour])
+  const [draft, setDraft] = useState<DateDraft | undefined>(undefined)
+  const draftValue = draft?.value
   const [open, setOpen] = useState(false)
-  const [invalid, setInvalid] = useState(false)
+  const [showError, setShowError] = useState(false)
   // Bumped to move focus into the calendar grid on a keyboard open.
   const [focusNonce, setFocusNonce] = useState(0)
 
-  // An accepted commit or external value update replaces the active draft.
+  // Keep the raw text when the owner accepts a live update. An external
+  // replacement or accepted commit returns the field to the formatted value.
   const [lastValue, setLastValue] = useState(current)
   if (current !== lastValue) {
     setLastValue(current)
-    setDraft(undefined)
-    setInvalid(false)
+    if ((draft?.finished && draftValue !== null) || (draftValue ?? '') !== (current ?? '')) {
+      setDraft(undefined)
+      setShowError(false)
+    }
   }
+  const text = draft?.text ?? fmt(current)
+  const dateError = draftValue === null ? `Unrecognized date. Try ${pattern}.` : undefined
+  const visibleError = showError ? dateError : undefined
+  const validationEvents = useNativeEventProps({
+    oninvalid: () => setShowError(true),
+  })
+
+  // Clear dispatches input and change in the same turn. Remember the edit
+  // across both events even if the owner has not rendered the new value yet.
+  const edit = useMemo(() => ({ latest: undefined as DateDraft | undefined }), [current, parseDraft])
   const commit = (iso: string) => {
-    if (!controlled) setInternal(iso || undefined)
-    onValueChange?.(iso, { value: iso, name })
+    const next = iso || null
+    if (!controlled) setInternal(next)
+    onValueChange?.(next, { name })
   }
 
-  // Combine a picked date with the committed time (midnight when none is set yet),
-  // so choosing a day in a date-time field keeps the time the `<InputTime>` holds.
   const withTime = (d: string) => `${d}T${String(h24).padStart(2, '0')}:${curM}`
 
-  // Apply a resolved ISO value (typed commit or calendar pick): recanonicalize the
-  // field when it already equals the committed value, otherwise commit the change.
-  // Clears the invalid flag either way. Shared so both entry points stay in step.
   const apply = (iso: string) => {
-    setInvalid(false)
-    if (iso === (current ?? '')) setDraft(undefined)
-    else commit(iso)
+    setShowError(false)
+    if (iso === (current ?? '')) {
+      edit.latest = undefined
+      setDraft(undefined)
+    } else {
+      if (draft) setDraft({ ...draft, finished: true })
+      commit(iso)
+    }
   }
 
-  // Resolve the field's raw text on commit (blur / Enter): recognize → canonicalize
-  // + commit; empty → clear; unrecognized → mark invalid and keep the text. Returns
-  // whether the entry resolved (valid or empty) — Enter uses it to decide whether to
-  // close the menu (an unrecognized entry keeps it open with the error).
-  const resolve = (raw: string): boolean => {
-    const t = raw.trim()
-    if (!t) {
-      setInvalid(false)
-      if (current) commit('')
-      else setDraft(undefined)
-      return true
+  const updateDraft = (text: string, finished: boolean): boolean => {
+    const previous = edit.latest ?? draft
+    const sameParser = previous?.parse === parseDraft
+    const value = sameParser && previous.text === text && previous.finished === finished
+      ? previous.value
+      : parseDraft(text, finished)
+    const next = { text, value, finished, parse: parseDraft }
+    const accepted = value === (current ?? '')
+    edit.latest = finished && accepted ? undefined : next
+    setDraft(edit.latest)
+    setShowError(finished && value === null)
+    const logicalValue = value ?? ''
+    if (logicalValue !== (current ?? '') && (!sameParser || (previous.value ?? '') !== logicalValue)) {
+      commit(logicalValue)
     }
-    const parsed = time
-      ? parseDateTimeInput(t, resolvedLocale, { min: minD, max: maxD })
-      : parseDateInput(t, resolvedLocale, { min: minD, max: maxD })
-    if (!parsed) {
-      setInvalid(true)
-      return false
-    }
-    const iso = time
-      ? (parsed as Temporal.PlainDateTime).toString({ smallestUnit: 'minute' })
-      : parsed.toString()
-    apply(iso)
-    return true
+    return value !== null
   }
-
-  // Parse the live draft to the date the calendar should preview (jump month + highlight).
-  // Empty text tracks the committed date; a non-empty draft that doesn't (yet) parse or is
-  // out of range yields `null`. Previewing never commits — the value only changes on Enter /
-  // blur / a calendar pick. `min`/`max` are the memo deps (not the recreated `minD`/`maxD`
-  // objects) so it's stable across keystrokes.
-  const parsedPreview = useMemo(() => {
-    const t = text.trim()
-    if (!t) return dateISO
-    const parsed = time
-      ? parseDateTimeInput(t, resolvedLocale, { min: minD, max: maxD })
-      : parseDateInput(t, resolvedLocale, { min: minD, max: maxD })
-    return parsed ? parsed.toString().slice(0, 10) : null
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, time, resolvedLocale, dateISO, min, max])
 
   // Hold the last resolvable preview so an intermediate unparseable keystroke (e.g. midway
   // through typing a date in another month) doesn't snap the calendar back to the committed
   // month and flicker. Only advance when the draft resolves; unparseable keeps the last view.
+  const parsedPreview = draftValue === null ? null : draftValue?.slice(0, 10) || dateISO
   const [previewISO, setPreviewISO] = useState(dateISO)
   if (parsedPreview !== null && parsedPreview !== previewISO) setPreviewISO(parsedPreview)
 
@@ -273,8 +303,8 @@ export const InputDate = ({
     <>
       <Input
         label={label}
-        hint={invalid ? `Unrecognized date. Try ${pattern}.` : hint}
-        status={invalid ? 'critical' : status}
+        hint={visibleError ?? hint}
+        status={visibleError ? 'critical' : status}
         size={size}
         round={round}
         disabled={disabled}
@@ -283,7 +313,8 @@ export const InputDate = ({
         value={text}
         name={name}
         form={form}
-        formValue={current ?? ''}
+        formValue={dateError ? null : current ?? ''}
+        data-anta-input-error={dateError}
         defaultValue={fmt(normalize(defaultValue))}
         data-anta-value-mode={controlled ? 'controlled' : 'uncontrolled'}
         placeholder={pattern}
@@ -294,11 +325,19 @@ export const InputDate = ({
         role="combobox"
         aria-haspopup="dialog"
         aria-expanded={open ? 'true' : 'false'}
-        onInput={(e: any) => {
-          setDraft(e.currentTarget.value)
-          if (invalid) setInvalid(false)
+        onInput={event => {
+          updateDraft(event.currentTarget.value, false)
+          onInput?.(event)
         }}
-        onChange={(e: any) => resolve(e.currentTarget.value)}
+        onChange={event => {
+          updateDraft(event.currentTarget.value, true)
+          onChange?.(event)
+        }}
+        onBlur={event => {
+          if (dateError) setShowError(true)
+          onBlur?.(event)
+        }}
+        {...validationEvents}
         onKeyDown={(e: any) => {
           if (isModifiedNavigationKey(e)) return
           // Either arrow is the "enter the grid" gesture (the calendar can open
@@ -316,9 +355,9 @@ export const InputDate = ({
           // Enter commits the typed date (blur's `change` doesn't fire on Enter for a
           // standalone input). A resolved entry closes the menu; an unrecognized one
           // keeps it open with the error so the user can fix it or pick a day.
-          if (e.key === 'Enter' && !disabled) {
+          if (e.key === 'Enter' && !disabled && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && !isComposingKey(e)) {
             e.preventDefault()
-            if (resolve(e.currentTarget.value)) setOpen(false)
+            if (updateDraft(e.currentTarget.value, true)) setOpen(false)
           }
         }}
         truncate
@@ -373,15 +412,10 @@ export const InputDate = ({
                 disabled={disabled}
                 aria-label="Time"
                 value={hasTime ? `${String(h24).padStart(2, '0')}:${curM}` : ''}
-                onValueChange={(e: any, { value: t }: { value: string }) => {
-                  // Commit on blur only (`change`), not on every segment edit
-                  // (`input`) — consistent with the date field, and it keeps the
-                  // controlled `value` stable while the user edits so it doesn't
-                  // fight them. A cleared / incomplete time (`t === ''`) commits
-                  // the date alone (time undefined), so the clear sticks instead
-                  // of the stale time reappearing on the next render.
-                  const ev = unwrapNativeEvent(e)
-                  if (ev?.type !== 'change') return
+                onChange={(event: any) => {
+                  // Keep the controlled time stable during segment edits.
+                  // Clearing the time leaves a date-only value.
+                  const t = event.currentTarget.value
                   const base = dateISO || Temporal.Now.plainDateISO().toString()
                   commit(t ? `${base}T${t}` : base)
                 }}

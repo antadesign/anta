@@ -30,7 +30,7 @@ export default function IconDemo() {
       <Input
         type="search"
         value={query}
-        onValueChange={(_e, { value }) => setQuery(value)}
+        onValueChange={value => setQuery(value)}
         placeholder={`Search ${ICON_SHAPES.length} icons by name or synonym…`}
         aria-label="Search icons"
         style={{ width: '100%', margin: '8px 0 16px' }}

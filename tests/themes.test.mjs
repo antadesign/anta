@@ -44,19 +44,19 @@ before(async () => {
           <Slider id="slider-neutral" label="Neutral thumb" tone="brand" thumbTone="neutral" defaultValue={50} />
           <input data-anta id="native-range-brand" type="range" tone="brand" aria-label="Brand range" />
           <input data-anta id="native-range-neutral" type="range" tone="brand" thumb-tone="neutral" aria-label="Neutral range thumb" />
-          <Checkbox id="checkbox-all" tone="brand" defaultChecked>All</Checkbox>
+          <Checkbox id="checkbox-all" tone="brand" defaultValue>All</Checkbox>
           <Checkbox id="checkbox-selected" tone="brand" toneScope="selected">Selected only</Checkbox>
-          <Checkbox id="checkbox-selected-on" tone="brand" toneScope="selected" defaultChecked>Selected only on</Checkbox>
+          <Checkbox id="checkbox-selected-on" tone="brand" toneScope="selected" defaultValue>Selected only on</Checkbox>
           <Checkbox id="checkbox-custom" tone="#c026d3" toneScope="selected">Custom</Checkbox>
           <Switch id="switch-all" tone="critical">All</Switch>
           <Switch id="switch-selected" tone="critical" toneScope="selected">Selected only</Switch>
           <Switch id="switch-default">Default neutral</Switch>
           <Switch id="switch-neutral" tone="neutral">Explicit neutral</Switch>
-          <Switch id="switch-default-on" defaultChecked>Default on</Switch>
-          <Switch id="switch-neutral-on" tone="neutral" defaultChecked>Neutral on</Switch>
-          <Switch id="switch-brand-on" tone="brand" defaultChecked>Brand on</Switch>
+          <Switch id="switch-default-on" defaultValue>Default on</Switch>
+          <Switch id="switch-neutral-on" tone="neutral" defaultValue>Neutral on</Switch>
+          <Switch id="switch-brand-on" tone="brand" defaultValue>Brand on</Switch>
           <Switch id="switch-brand" tone="brand">Explicit brand</Switch>
-          <a-radio-group id="radio-scope" tone="success" tone-scope="selected" state="a">
+          <a-radio-group id="radio-scope" tone="success" tone-scope="selected" value="a">
             <a-radio id="radio-inherit" value="a"><a-radio-label>Inherited scope</a-radio-label></a-radio>
             <a-radio id="radio-all" value="b" tone-scope="all"><a-radio-label>All scope</a-radio-label></a-radio>
           </a-radio-group>

@@ -10,7 +10,7 @@ let browser, script, styles
 
 before(async () => {
   const result = await build({
-    stdin: { contents: "import './src/elements/a-button'; import './src/elements/a-input'", resolveDir: resolve('.') },
+    stdin: { contents: "import './src/elements/a-button'; import './src/elements/a-input'; import './src/elements/a-form-shortcut'", resolveDir: resolve('.') },
     bundle: true,
     write: false,
     outfile: 'button-form.js',
@@ -399,8 +399,8 @@ test('External Anta fields submit and reset through their associated form', asyn
     createRoot(document.querySelector('#mount')).render(h(Fragment, null,
       h('form', { id: form }, h(Button, { type: 'submit', label: 'Save' })),
       h(Calendar, { form, name: 'day', defaultValue: '2026-06-12' }),
-      h(Checkbox, { form, name: 'confirmed', label: 'Confirmed', defaultChecked: true }),
-      h(Switch, { form, name: 'alerts', label: 'Alerts', defaultChecked: true }),
+      h(Checkbox, { form, name: 'confirmed', label: 'Confirmed', defaultValue: true, formValue: 'yes' }),
+      h(Switch, { form, name: 'alerts', label: 'Alerts', defaultValue: true }),
       h(RadioGroup, { form, name: 'delivery', defaultValue: 'daily',
         options: [{ value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' }] }),
       h(Slider, { form, name: 'range', defaultValue: [20, 70] }),
@@ -418,7 +418,7 @@ test('External Anta fields submit and reset through their associated form', asyn
   const form = page.locator('#booking')
   const entries = () => form.evaluate(element => [...new FormData(element)])
   const defaults = [
-    ['day', '2026-06-12'], ['confirmed', 'on'], ['alerts', 'on'], ['delivery', 'daily'],
+    ['day', '2026-06-12'], ['confirmed', 'yes'], ['alerts', 'on'], ['delivery', 'daily'],
     ['range', '20'], ['range', '70'], ['start', '09:30'], ['city', 'Boston'],
   ]
   assert.deepEqual(await entries(), defaults)
@@ -448,7 +448,76 @@ test('External Anta fields submit and reset through their associated form', asyn
     return values
   })
   assert.deepEqual(detailed, {
-    day: '2026-06-12', confirmed: 'on', alerts: 'on', delivery: 'daily',
+    day: '2026-06-12', confirmed: 'yes', alerts: 'on', delivery: 'daily',
     range: ['20', '70'], start: '09:30', city: 'Boston',
   })
+})
+
+test('Form shortcut activates its external submit button with native validation and submitter data', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent(`
+    <form id="profile">
+      <a-input name="name" required></a-input>
+      <button type="submit" name="action" value="draft">Draft</button>
+      <a-form-shortcut hidden for="publish"></a-form-shortcut>
+    </form>
+    <button id="publish" form="profile" name="action" value="publish">Publish</button>
+  `)
+  await page.addScriptTag({ content: script })
+  await page.evaluate(() => {
+    window.submissions = []
+    document.querySelector('form').addEventListener('submit', event => {
+      event.preventDefault()
+      window.submissions.push(Object.fromEntries(new FormData(event.target, event.submitter)))
+    })
+  })
+  const field = page.locator('a-input input')
+  const submissions = () => page.evaluate(() => window.submissions)
+  await field.press('Control+Enter')
+  assert.deepEqual(await submissions(), [])
+  await field.fill('Ada')
+  await field.press('Meta+Enter')
+  assert.deepEqual(await submissions(), [{ name: 'Ada', action: 'publish' }])
+  await page.locator('#publish').evaluate(button => { button.disabled = true })
+  await field.press('Control+Enter')
+  assert.equal((await submissions()).length, 1)
+})
+
+test('Form shortcut respects key modifiers, field ownership, cancellation and disconnection', async t => {
+  const page = await browser.newPage()
+  t.after(() => page.close())
+  await page.setContent(`
+    <form id="first">
+      <input id="field"><input id="other-field" form="second">
+      <a-form-shortcut hidden for="save"></a-form-shortcut>
+    </form>
+    <form id="second"><input id="outside"></form>
+    <button id="save" form="first">Save</button>
+  `)
+  await page.addScriptTag({ content: script })
+  const result = await page.evaluate(() => {
+    let clicks = 0
+    const button = document.querySelector('#save')
+    button.addEventListener('click', event => { event.preventDefault(); clicks++ })
+    const key = (id, options = {}) => document.querySelector(id).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true, ...options }),
+    )
+    for (const extra of [{ ctrlKey: false }, { shiftKey: true }, { altKey: true }, { metaKey: true }, { repeat: true }, { isComposing: true }]) {
+      key('#field', extra)
+    }
+    key('#other-field')
+    key('#outside')
+    document.querySelector('#field').addEventListener('keydown', event => event.preventDefault(), { once: true })
+    key('#field')
+    button.setAttribute('form', 'second')
+    key('#field')
+    button.setAttribute('form', 'first')
+    const ignored = clicks
+    const prevented = !key('#field')
+    document.querySelector('a-form-shortcut').remove()
+    key('#field')
+    return { ignored, prevented, clicks }
+  })
+  assert.deepEqual(result, { ignored: 0, prevented: true, clicks: 1 })
 })

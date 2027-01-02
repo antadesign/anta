@@ -22,7 +22,7 @@ let server, origin
 const factory = `const app = (props={}) => React.createElement(InputTime, {
   id:'field', label:React.createElement('strong',{},'Start'), hint:React.createElement('em',{},'Helpful hint'),
   defaultValue:'09:30',locale:'en-US',clearable:true,name:'start',...props,
-  onValueChange:(e,attrs)=>{window.reports.push([e.type,attrs]); if(window.echo) window.show({...props,value:attrs.value})},
+  onValueChange:(value,attrs)=>{window.reports.push(['input',{value,...attrs}]); if(window.echo) window.show({...props,value})},
   onClearClick:e=>{if(window.veto)e.preventDefault()},onClearInput:()=>window.cleared++,
 })`
 async function compile(options) {
@@ -233,7 +233,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']){
   })
   test.fast(`${name}: external defaults, parts, sizing and initial skeleton under CSP`,async t=>{
     const page=await pageFor(t,engine,mode)
-    await mount(page,'<a-input-time locale="en-GB" defaultvalue="09:30"><span slot="label">Start</span></a-input-time>')
+    await mount(page,'<a-input-time locale="en-GB" default-value="09:30"><span slot="label">Start</span></a-input-time>')
     assert.equal(await host(page).evaluate(el=>getComputedStyle(el).display),'grid')
     await register(page,mode)
     assert.equal(await value(page),'09:30')
@@ -269,7 +269,7 @@ for(const engine of engines)for(const mode of ['granular','bundle']){
     assert.equal(await host(page).evaluate(el=>el.ownerDocument[Symbol.for('anta.input-focus-modality')].active===undefined),true,'Editable typing does not schedule focus refresh')
   })
   test.fast(`${name}: forms, range, reset, restore, disabled, readonly and critical status`,async t=>{
-    const page=await pageFor(t,engine,mode);await register(page,mode);await mount(page,'<form><fieldset><a-input-time name="start" locale="en-GB" defaultvalue="09:30" min="09:00" max="17:00" required></a-input-time></fieldset></form>')
+    const page=await pageFor(t,engine,mode);await register(page,mode);await mount(page,'<form><fieldset><a-input-time name="start" locale="en-GB" default-value="09:30" min="09:00" max="17:00" required></a-input-time></fieldset></form>')
     assert.deepEqual(await page.evaluate(()=>[...new FormData(document.querySelector('form'))]),[['start','09:30']])
     await host(page).evaluate(el=>el.value='18:30');assert.equal(await host(page).evaluate(el=>el.validity.rangeOverflow),true)
     await segment(page,'hour').focus();await page.locator('#after').focus();assert.equal(await value(page),'17:00')
@@ -298,6 +298,9 @@ for(const engine of engines)for(const mode of ['granular','bundle']){
     await page.evaluate(()=>{window.veto=false;events=[]});await host(page).locator('[slot=clear] a-button').click();assert.equal(await value(page),'');assert.deepEqual((await page.evaluate(()=>events)).slice(0,4),['clearclick','input','change','clearinput'])
     await page.evaluate(()=>{window.echo=true;show({value:'',locale:'en-GB'})});await frames(page)
     await segment(page,'minute').fill('3');await segment(page,'hour').fill('1');assert.equal(await value(page),'01:03')
+    const liveReports = await page.evaluate(() => reports.length)
+    await page.locator('#after').focus();await frames(page)
+    assert.equal(await page.evaluate(() => reports.length), liveReports, 'Blurring a complete time does not repeat the value')
     await page.evaluate(()=>show({value:'14:20',name:'changed'}));await frames(page);assert.equal(await value(page),'14:20');assert.equal(await host(page).getAttribute('name'),'changed')
     await page.evaluate(()=>show({value:'14:20',name:undefined,readOnly:true}));await frames(page);assert.equal(await host(page).evaluate(el=>el.name),'');assert.equal(await segment(page,'hour').evaluate(el=>el.readOnly),true)
     await page.evaluate(()=>{window.echo=false;show({locale:'en-US'})});await frames(page)

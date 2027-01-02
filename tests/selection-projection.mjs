@@ -27,10 +27,10 @@ for(const shim of [false,true])test.fast(`Selection value projection works witho
     for(const [name,tag] of [['Calendar','a-calendar'],['RadioGroup','a-radio-group'],['Tabs','a-tabs']]) {
       const requests=[]
       const controlled=find(runtime[name]({value:'',options:[],locale:'en-US',onStateChange:(e,d)=>requests.push(d)}),tag)
-      const input='state',initial='default-state'
+      const input='VALUE',initial='default-value'
       assert.equal(controlled.props[input],'')
       assert.equal(controlled.props[initial],undefined)
-      assert.equal('VALUE' in controlled.props,false)
+      assert.equal('state' in controlled.props,false)
       assert.equal('defaultvalue' in controlled.props,false)
       assert.equal('value' in controlled.props,false)
       const detail={next:'b',prev:'',reason:'user'}

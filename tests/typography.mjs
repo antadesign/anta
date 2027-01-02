@@ -371,12 +371,12 @@ for (const engine of engines) {
           const fixture = document.createElement('div')
           fixture.id = 'menu-rows'
           fixture.style.width = '240px'
-          const indicators = {plain: '', icon: '<a-icon></a-icon>', checkbox: '<a-checkbox state="checked"></a-checkbox>', radio: '<a-radio></a-radio>', switch: '<a-switch data-menu-item-switch size="small" state="checked"></a-switch>', custom: '<span data-indicator style="font-size:24px"><svg width="16" height="16"></svg></span>'}
+          const indicators = {plain: '', icon: '<a-icon></a-icon>', checkbox: '<a-checkbox value="true"></a-checkbox>', radio: '<a-radio></a-radio>', switch: '<a-switch data-menu-item-switch size="small" value="true"></a-switch>', custom: '<span data-indicator style="font-size:24px"><svg width="16" height="16"></svg></span>'}
           indicators.tag = '<a-tag size="small"><a-tag-value>12</a-tag-value></a-tag>'
           for (const size of ['small', 'large']) {
-            indicators[`checkbox-${size}`] = `<a-checkbox size="${size}" state="checked"></a-checkbox>`
+            indicators[`checkbox-${size}`] = `<a-checkbox size="${size}" value="true"></a-checkbox>`
             indicators[`radio-${size}`] = `<a-radio size="${size}"></a-radio>`
-            indicators[`switch-${size}`] = `<a-switch data-menu-item-switch size="${size}" state="checked"></a-switch>`
+            indicators[`switch-${size}`] = `<a-switch data-menu-item-switch size="${size}" value="true"></a-switch>`
           }
           const rows = Object.entries(indicators).map(([kind, indicator]) => [false, true].map(hint => `<a-menu-item data-kind="${kind}" data-hint="${hint}">${indicator}${hint ? '<a-menu-item-text><a-menu-item-label>Label</a-menu-item-label><a-menu-item-hint>Hint</a-menu-item-hint></a-menu-item-text>' : '<a-menu-item-label>Label</a-menu-item-label>'}</a-menu-item>`).join('')).join('') + '<a-menu-item data-kind="bare">Bare text</a-menu-item>'
           fixture.innerHTML = ['light', 'dark'].map(scheme => `<div class="${scheme}">${rows}</div>`).join('')

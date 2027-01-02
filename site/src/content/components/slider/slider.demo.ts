@@ -11,6 +11,6 @@ export default `import { Slider } from '@antadesign/anta'
     { value: 50, label: 'Comfortable' },
     { value: 100, label: 'Maximum' },
   ]}
-  onValueChange={(_, { value }) => console.log('volume', value)}
+  onValueChange={value => console.log('volume', value)}
 />
 `

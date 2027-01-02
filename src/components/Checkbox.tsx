@@ -3,15 +3,11 @@ import type { BaseProps, ToneScope } from "../general_types"
 import { useNativeEventProps } from '../native-event-props'
 
 /** The wrapper-level checked value: a boolean for the binary axis, the string
- *  `'indeterminate'` for the third state. Mirrors Radix's `Checkbox.Root`. */
+ *  `'indeterminate'` for a mixed selection. */
 export type CheckboxValue = boolean | 'indeterminate'
 
-/** The element-level state enum (the string vocabulary on `<a-checkbox>`'s
- *  `state` / `default-state` attributes and its `statechange` event detail). */
+/** State names reported by the element’s cancelable statechange event. */
 type CheckboxState = 'checked' | 'unchecked' | 'indeterminate'
-
-const valueToState = (v: CheckboxValue): CheckboxState =>
-  v === 'indeterminate' ? 'indeterminate' : v ? 'checked' : 'unchecked'
 
 const stateToValue = (s: CheckboxState): CheckboxValue =>
   s === 'indeterminate' ? 'indeterminate' : s === 'checked'
@@ -20,43 +16,19 @@ const stateToValue = (s: CheckboxState): CheckboxValue =>
 type StateDetail = { next: CheckboxState; prev: CheckboxState }
 type StateChangeEvent = CustomEvent<StateDetail>
 
-/** Snapshot passed as the 2nd argument to `onValueChange` — the new value plus
- *  form-relevant fields, so you don't poke at `event.target`. Mirrors `Input`'s
- *  `onValueChange` convention. */
-export interface CheckboxChangeAttrs {
-  checked: boolean
-  indeterminate: boolean
-  name?: string
-  value: string
-}
-
-const checkboxAttrsOf = (el: any): CheckboxChangeAttrs => ({
-  checked: !!el?.checked,
-  indeterminate: !!el?.indeterminate,
-  name: el?.getAttribute?.('name') ?? undefined,
-  value: el?.getAttribute?.('value') ?? 'on',
-})
-
 export interface CheckboxProps extends BaseProps {
-  /** Visible label — the *value* of the checkbox (clicked along with the box).
-   *  Convenience for the common single-string case; for richer content (markup,
-   *  a link, an info icon) use `children`. When both are supplied, `label`
-   *  renders first. Required unless `children` or `aria-label` is provided
-   *  (a `role="checkbox"` takes its name from the author, not the markup). */
+  /** Visible label. Use children for richer content. Pass an accessible name
+   *  through `label`, children, or `aria-label`. */
   label?: string
   /** Secondary text rendered under the label and exposed as the checkbox's
    *  accessible description. Not part of the accessible name. */
   hint?: React.ReactNode
-  /** Controlled checked state. When provided the checkbox is controlled — it
-   *  renders exactly this and never self-applies; `onStateChange` is a *request*
-   *  the consumer accepts by updating this prop. Use `defaultChecked` for an
-   *  uncontrolled checkbox. `'indeterminate'` shows the minus glyph and takes
-   *  visual precedence; clicking it requests `true`. */
-  checked?: CheckboxValue
-  /** Initial checked state for an uncontrolled checkbox. Read once; later
-   *  changes are ignored and the element updates its state after interaction.
+  /** Controlled selection. A mixed selection displays a minus and requests
+   *  `true` when toggled. Update this prop in `onValueChange`. */
+  value?: CheckboxValue
+  /** Initial selection and form reset value for an uncontrolled checkbox.
    *  @defaultValue false */
-  defaultChecked?: CheckboxValue
+  defaultValue?: CheckboxValue
   /** Disable the checkbox (no interaction, dropped from the tab order). */
   disabled?: boolean
   /** Round the checkbox mark to a circle (`border-radius: 999px` on the box). Pass
@@ -68,7 +40,7 @@ export interface CheckboxProps extends BaseProps {
   form?: string
   /** Value submitted with the form when checked — like a native checkbox.
    *  @defaultValue "on" */
-  value?: string
+  formValue?: string
   /** Color of the **mark**. In the default `all` scope this colors the checked-box
    *  fill and unselected box border. A named tone or any literal CSS color (`'#ff1493'`,
    *  `'rebeccapurple'`) for a one-off custom tone. Named tones track light/dark mode
@@ -89,36 +61,37 @@ export interface CheckboxProps extends BaseProps {
   /** Fired on click / Space *before* the element applies any change. Event-first
    *  so `event.preventDefault()` is the synchronous veto (uncontrolled mode);
    *  `detail` carries `{ next, prev }`. In controlled mode the element never
-   *  self-applies — answer by updating `checked`, reject by doing nothing. */
+   *  self-applies — answer by updating `value`, reject by doing nothing. */
   onStateChange?: (
     event: StateChangeEvent,
     detail: { next: CheckboxValue; prev: CheckboxValue },
   ) => void
   /** Fired *after* the checked state changes — a native `change` event (the
    *  post-apply counterpart to `onStateChange`). Not cancelable. For a controlled
-   *  checkbox this fires once you've updated `checked`. */
+   *  checkbox this fires once you've updated `value`. */
   onChange?: (event: Event) => void
-  /** Like `onChange`, but with a `{ checked, indeterminate, name, value }` snapshot
-   *  as the second argument, matching `Input`'s `onValueChange`. */
-  onValueChange?: (event: Event, attrs: CheckboxChangeAttrs) => void
+  /** Reports the next checked state requested by the user. Toggling an
+   * indeterminate checkbox requests `true`. */
+  onValueChange?: (checked: boolean) => void
 }
 
 /**
  * Checkbox. Renders an `<a-checkbox>` web component that provides visual
- * state; use `checked` with `onStateChange` for controlled use, or
- * `defaultChecked`. Label is `label` (or `children`); `hint` adds secondary
+ * state; use `value` with `onValueChange` for controlled use, or
+ * `defaultValue`. Label is `label` (or `children`); `hint` adds secondary
  * text under the label. Requires `@antadesign/anta/elements`.
  *
  * ```tsx
- * <Checkbox checked={agreed} onStateChange={(e, { next }) => setAgreed(next)}>
+ * <Checkbox value={agreed} onValueChange={setAgreed}>
  *   I agree
  * </Checkbox>
- * <Checkbox defaultChecked label="Remember me" hint="On this device" />
+ * <Checkbox defaultValue label="Remember me" hint="On this device" />
  * ```
  */
 export const Checkbox = ({
-  checked,
-  defaultChecked,
+  value,
+  formValue,
+  defaultValue,
   disabled,
   tone,
   toneScope,
@@ -158,37 +131,19 @@ export const Checkbox = ({
     label ??
     (typeof children === 'string' ? children : undefined)
 
-  const onstatechange = onStateChange
+  const onstatechange = onStateChange || onValueChange
     ? (e: StateChangeEvent) => {
         const { event, detail } = nativeStateChange<StateDetail>(e)
         if (!detail) return
-        onStateChange(event, {
+        onStateChange?.(event, {
           next: stateToValue(detail.next),
           prev: stateToValue(detail.prev),
         })
+        if (!event.defaultPrevented) onValueChange?.(detail.next === 'checked')
       }
     : undefined
 
-  // Native `change` (post-apply). `onValueChange` adds the value snapshot; both read
-  // the new value off the element (`event.currentTarget`).
-  const onchange =
-    onChange || onValueChange
-      ? (e: Event) => {
-          onChange?.(e)
-          onValueChange?.(e, checkboxAttrsOf(e.currentTarget))
-        }
-      : undefined
-
-  // Emit `state` or `default-state`, never both — the DOM never carries a
-  // stale state attribute, and TS narrows `checked` / `defaultChecked` to
-  // non-undefined inside each branch (no casts needed).
-  const stateAttr = checked !== undefined ? valueToState(checked) : undefined
-  const defaultStateAttr =
-    checked === undefined && defaultChecked !== undefined
-      ? valueToState(defaultChecked)
-      : undefined
-
-  const events = useNativeEventProps({ onstatechange, onchange })
+  const events = useNativeEventProps({ onstatechange, onchange: onChange })
 
   const hasLabel = label != null || children != null
 
@@ -198,8 +153,9 @@ export const Checkbox = ({
       aria-disabled={disabled ? 'true' : undefined}
       aria-label={ariaLabel}
       {...rest}
-      state={stateAttr}
-      default-state={defaultStateAttr}
+      {...(value === undefined ? {} : { VALUE: `${value}` })}
+      default-value={value === undefined && defaultValue !== undefined ? `${defaultValue}` : undefined}
+      form-value={formValue}
       disabled={disabled ? '' : undefined}
       tone={neutralToneAttr(tone)}
       tone-scope={toneScope && toneScope !== 'all' ? toneScope : undefined}

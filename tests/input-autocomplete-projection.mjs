@@ -131,7 +131,7 @@ test.fast('Autocomplete retains text ownership through external clearing, reject
   const reports = [], render = renderer({suggestions:['Alpha',''],value:'',defaultValue:'Seed',onValueChange:v=>reports.push(v)})
   let tree = render()
   assert.equal(field(tree).value, '')
-  assert.equal(field(tree).defaultvalue, 'Seed')
+  assert.equal(field(tree)['default-value'], 'Seed')
   rows(tree)[0].props.onmenuselect({})
   assert.deepEqual(reports, ['Alpha'])
   assert.equal(field(render()).value, '')
