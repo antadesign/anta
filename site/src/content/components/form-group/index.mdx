@@ -8,7 +8,8 @@ nav:
 ---
 import { FormGroup, Input } from '@antadesign/anta'
 import Disclosure from '../../../components/Disclosure.astro'
-import Preview from './FormGroupPreview.astro'
+import Preview from '../../../components/Preview.astro'
+import ResizableExample from './ResizableExample.astro'
 import PropsTable from '../../../components/PropsTable.astro'
 import Playground from '../../../components/PlaygroundEmbed.astro'
 import formGroupDemo from './form-group.demo'
@@ -27,6 +28,7 @@ Use FormGroup to arrange fields. Give each field its own label and hint. The gro
 
 By default, each field gets its own row with its label above the control.
 
+<ResizableExample>
 <Preview>
 <FormGroup>
   <Input label="First name" name="first" autoComplete="given-name" />
@@ -42,11 +44,13 @@ By default, each field gets its own row with its label above the control.
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
 ```
+</ResizableExample>
 
 ## Labels beside the controls
 
 Use `labelPosition="start"` to align the labels in one column. The longest label sets the column width, up to 10rem. Below a group width of 24rem, the labels move above their controls.
 
+<ResizableExample>
 <Preview>
 <FormGroup labelPosition="start">
   <Input label="First name" name="first" autoComplete="given-name" />
@@ -62,11 +66,13 @@ Use `labelPosition="start"` to align the labels in one column. The longest label
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
 ```
+</ResizableExample>
 
 ## Equal columns
 
 Use `cols="3"` for three equal columns. The inputs share a top edge even when one label wraps. Drag the lower corner of the preview to see two fields per row, then one.
 
+<ResizableExample>
 <Preview>
 <FormGroup cols="3">
   <Input label="First name" name="first" autoComplete="given-name" />
@@ -82,11 +88,13 @@ Use `cols="3"` for three equal columns. The inputs share a top edge even when on
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
 ```
+</ResizableExample>
 
 ## Mixed layout
 
 Nest a group where the row changes. The street address fills its row. In the next group, City takes two tracks, while State and Postal code each take one. Each track needs 9rem plus the gap between tracks. With three tracks available, Postal code wraps. With two, State and Postal code share the row below City.
 
+<ResizableExample>
 <Preview>
 <FormGroup>
   <Input label="Street address" name="street" autoComplete="street-address" />
@@ -108,11 +116,13 @@ Nest a group where the row changes. The street address fills its row. In the nex
   </FormGroup>
 </FormGroup>
 ```
+</ResizableExample>
 
 ## Keep a row together
 
 Use `wrap="never"` to keep the three fields on one row as the group narrows. Their widths shrink in proportion to their spans.
 
+<ResizableExample>
 <Preview>
 <FormGroup cols="3" wrap="never">
   <Input label="First name" name="first" autoComplete="given-name" />
@@ -128,6 +138,7 @@ Use `wrap="never"` to keep the three fields on one row as the group narrows. The
   <Input label="Last name" name="last" autoComplete="family-name" />
 </FormGroup>
 ```
+</ResizableExample>
 
 <Disclosure title="Component props" referenceHref="/reference/interfaces/index.FormGroupProps.html">
 

@@ -1,0 +1,62 @@
+---
+import corner from '../../../components/CornerGrip.module.css'
+---
+<div class="example">
+  <slot />
+  <span class={corner.grip} data-example-resize role="separator" tabindex="0"
+    aria-label="Resize example" title="Drag or use arrow keys to resize"></span>
+</div>
+
+<style>
+  .example {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: min(12rem, 100%);
+    max-inline-size: 100%;
+  }
+  .example > :global(.preview) {
+    display: block;
+    flex: 1 0 auto;
+  }
+  .example > :global(.expressive-code) { margin: 0; }
+</style>
+
+<script>
+  document.addEventListener('pointerdown', event => {
+    const grip = event.target
+    if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize') || event.button !== 0) return
+    const frame = grip.parentElement!
+    const start = frame.getBoundingClientRect()
+    const { clientX, clientY, pointerId } = event
+    grip.setPointerCapture(pointerId)
+    function move(event: PointerEvent) {
+      if (event.pointerId !== pointerId) return
+      const dx = event.clientX - clientX
+      const dy = event.clientY - clientY
+      frame.style.inlineSize = Math.max(0, start.width + dx) + 'px'
+      if (dy) frame.style.minBlockSize = Math.max(0, start.height + dy) + 'px'
+    }
+    grip.addEventListener('pointermove', move)
+    grip.addEventListener('lostpointercapture', () => {
+      grip.removeEventListener('pointermove', move)
+    }, { once: true })
+  })
+
+  document.addEventListener('keydown', event => {
+    const grip = event.target
+    if (!(grip instanceof HTMLElement) || !grip.hasAttribute('data-example-resize')) return
+    const frame = grip.parentElement!
+    const { width, height } = frame.getBoundingClientRect()
+    switch (event.key) {
+      case 'ArrowLeft': frame.style.inlineSize = Math.max(0, width - 16) + 'px'; break
+      case 'ArrowRight': frame.style.inlineSize = width + 16 + 'px'; break
+      case 'ArrowUp': frame.style.minBlockSize = Math.max(0, height - 16) + 'px'; break
+      case 'ArrowDown': frame.style.minBlockSize = height + 16 + 'px'; break
+      default: return
+    }
+    event.preventDefault()
+  })
+</script>

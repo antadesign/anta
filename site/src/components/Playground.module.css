@@ -130,27 +130,6 @@
   background: var(--border-3);
 }
 
-/* Bottom-right corner grip — resizes the whole widget (width + height).
-   A 16×16 hit area whose 3px line echoes the panel's rounded corner. */
-.cornerResize {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 2;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  touch-action: none;
-  user-select: none;
-  border-right: 3px solid var(--border-3);
-  border-bottom: 3px solid var(--border-3);
-  border-bottom-right-radius: 8px;
-  transition: border-color 120ms ease-out;
-}
-.cornerResize:hover {
-  border-color: var(--text-3);
-}
-
 .preview {
   border: 1px solid var(--border-4);
   border-radius: 8px;
